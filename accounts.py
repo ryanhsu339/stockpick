@@ -745,10 +745,18 @@ def init_accounts(server):
                                 email=email, name=name, status=400)
         _start_session(user)
         _notify_signup_async(user)
+        # CompleteRegistration goes to Meta twice under one event ID: from
+        # here (Conversions API) and from the pixel on the page this lands on,
+        # which reads the ID from tracking.SIGNUP_EVENT_COOKIE. Meta keeps one.
+        event_id = secrets.token_urlsafe(16)
+        req = flask.request
+        tracking.send_meta_event_async(
+            "CompleteRegistration", event_id,
+            source_url=f"{_public_base_url()}/signup", client_ip=_client_ip(),
+            user_agent=req.headers.get("User-Agent"), email=user.email, external_id=user.id,
+            fbp=req.cookies.get("_fbp"), fbc=req.cookies.get("_fbc"))
         resp = flask.redirect("/")
-        # Meta Pixel CompleteRegistration on the page this lands on -- see
-        # tracking.SIGNUP_EVENT_COOKIE.
-        resp.set_cookie(tracking.SIGNUP_EVENT_COOKIE, "1", max_age=600, path="/", samesite="Lax",
+        resp.set_cookie(tracking.SIGNUP_EVENT_COOKIE, event_id, max_age=600, path="/", samesite="Lax",
                         secure=server.config["SESSION_COOKIE_SECURE"], httponly=False)
         return resp
 

@@ -38,6 +38,11 @@ services:
       # committed (this repo is public).
       - key: SIGNUP_NOTIFY_EMAIL
         sync: false
+      # Meta Conversions API access token -- sends CompleteRegistration
+      # server-side (tracking.send_meta_event_async). sync: false -- entered
+      # in Render's dashboard, never committed.
+      - key: META_CAPI_TOKEN
+        sync: false
       # Base of the link in reset emails -- never taken from the request's
       # Host header (see accounts._public_base_url).
       - key: PUBLIC_BASE_URL
