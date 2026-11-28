@@ -238,6 +238,11 @@ ul.links a {{ color: var(--text); }}
             font-weight: 600; padding: 9px 14px; border-radius: 8px; text-decoration: none; font-size: 14px; }}
 footer.seo-foot {{ max-width: 1040px; margin: 0 auto; padding: 24px 16px 40px; box-sizing: border-box;
                   font-size: 12px; color: var(--body-text); border-top: 1px solid var(--border); }}
+footer.seo-foot {{ display: flex; justify-content: space-between; gap: 16px; }}
+footer.seo-foot a {{ color: var(--body-text); flex-shrink: 0; }}
+.policy ul {{ margin: 0 0 12px; padding-left: 22px; max-width: 740px; }}
+.policy li {{ color: var(--body-text); line-height: 1.6; font-size: 15px; margin-bottom: 6px; }}
+.policy a {{ color: var(--text); }}
 </style>
 </head>
 <body>
@@ -254,8 +259,9 @@ footer.seo-foot {{ max-width: 1040px; margin: 0 auto; padding: 24px 16px 40px; b
 {body}
 </main>
 <footer class="seo-foot">
-Data: SEC EDGAR Form 13F-HR filings and House &amp; Senate Periodic Transaction Reports (STOCK Act).
-Figures are derived from public disclosures, may be delayed or incomplete, and are not investment advice.
+<span>Data: SEC EDGAR Form 13F-HR filings and House &amp; Senate Periodic Transaction Reports (STOCK Act).
+Figures are derived from public disclosures, may be delayed or incomplete, and are not investment advice.</span>
+<a href="/privacy">Privacy</a>
 </footer>
 </body>
 </html>"""
@@ -647,6 +653,108 @@ STOCK Act. Each page lists the member's recent trades, largest purchases and sal
 
 
 # ---------------------------------------------------------------------------
+# Privacy policy
+# ---------------------------------------------------------------------------
+# Keep in step with what the site actually does: tracking.py (Meta and TikTok
+# pixels, Meta Conversions API), accounts.py (what an account stores, Resend
+# emails, sign-up notices) and assets/custom.css (Google Fonts). Update
+# _PRIVACY_UPDATED whenever the text changes.
+PRIVACY_CONTACT_EMAIL = "learn2stockpick@gmail.com"
+_PRIVACY_UPDATED = "November 28, 2026"
+
+
+def _privacy_page(site_url):
+    contact = f'<a href="mailto:{_e(PRIVACY_CONTACT_EMAIL)}">{_e(PRIVACY_CONTACT_EMAIL)}</a>'
+    body = f"""<div class="policy">
+<h1>Privacy policy</h1>
+<p class="note">Last updated {_e(_PRIVACY_UPDATED)}</p>
+<p>This policy explains what information Stockpick (stockpick.io) collects, how it is used and the
+choices you have. Questions or requests: {contact}.</p>
+
+<h2>Information you give us</h2>
+<p>You can use Stockpick without an account. If you create one, we store:</p>
+<ul>
+<li>your name and email address;</li>
+<li>your password, stored only as a one-way hash (we can't read it);</li>
+<li>the stocks, investment managers and politicians you save to your watchlist;</li>
+<li>when your account was created.</li>
+</ul>
+
+<h2>Information collected automatically</h2>
+<ul>
+<li><strong>Cookies and browser storage.</strong> We use a cookie to keep you logged in, and your
+browser's local storage to remember your light/dark theme and, before you log in, your watchlist.</li>
+<li><strong>Server logs.</strong> Like most websites, our hosting providers record technical details
+of each request, such as IP address, browser type and the page requested, to run and secure the
+site. We also use IP addresses to limit repeated login and sign-up attempts.</li>
+<li><strong>Advertising pixels.</strong> We use the Meta Pixel and the TikTok Pixel to measure how
+our ads on Facebook, Instagram and TikTok perform and to show our ads to people who may be
+interested. These place cookies and send Meta and TikTok information such as the pages you visit,
+your IP address, browser details and when you create an account.</li>
+<li><strong>Meta Conversions API.</strong> When you create an account, our server also tells Meta
+that a sign-up happened, along with your email address and account number in hashed (scrambled)
+form, your IP address, browser details and Meta's cookie identifiers. Meta uses this to match the
+sign-up to an ad you may have seen. We don't send your name, password or watchlist.</li>
+</ul>
+
+<h2>How we use information</h2>
+<ul>
+<li>to provide your account and keep your watchlist in sync across devices;</li>
+<li>to send account emails, such as password reset links;</li>
+<li>to keep the site secure and prevent abuse;</li>
+<li>to measure and improve our advertising, as described above.</li>
+</ul>
+<p>We don't sell your personal information for money, and we don't send you marketing emails.</p>
+
+<h2>Who we share it with</h2>
+<p>We share information only with services that help us run Stockpick:</p>
+<ul>
+<li><strong>Render</strong> (hosting) and <strong>Cloudflare</strong> (network and security), which
+handle all traffic to the site;</li>
+<li><strong>Resend</strong>, which delivers our emails;</li>
+<li><strong>Meta</strong> and <strong>TikTok</strong>, for advertising measurement as described
+above. They use this information under their own privacy policies:
+<a href="https://www.facebook.com/privacy/policy/" rel="noopener">Meta</a>,
+<a href="https://www.tiktok.com/legal/page/us/privacy-policy/en" rel="noopener">TikTok</a>;</li>
+<li><strong>Google Fonts</strong>, which serves the site's fonts and receives your IP address when
+your browser loads them.</li>
+</ul>
+<p>We may also disclose information if required by law.</p>
+
+<h2>Your choices</h2>
+<ul>
+<li><strong>Ad tracking.</strong> You can block or delete cookies in your browser settings or use a
+content blocker. You can also control how ads are personalized for you in your
+<a href="https://accountscenter.facebook.com/ad_preferences" rel="noopener">Meta ad preferences</a>
+and your TikTok ad settings.</li>
+<li><strong>Your account.</strong> Email {contact} from the address on your account to get a copy of
+your information, correct it, delete your account, or ask us not to share your information with Meta
+or TikTok for advertising. Depending on where you live, you may have additional rights under local
+law, and we will honor requests as that law requires.</li>
+</ul>
+
+<h2>How long we keep information</h2>
+<p>We keep your account information until you delete your account. Information held by Meta, TikTok
+and our service providers is kept under their own retention policies.</p>
+
+<h2>Children</h2>
+<p>Stockpick is not directed to children under 13, and we don't knowingly collect information from
+them. If you believe a child has created an account, contact us and we will delete it.</p>
+
+<h2>Changes</h2>
+<p>If we change this policy, we'll update the date at the top of this page.</p>
+
+<h2>Contact</h2>
+<p>{contact}</p>
+</div>"""
+    title = "Privacy policy | Stockpick"
+    description = "How Stockpick collects, uses and shares information, and the choices you have."
+    json_ld = {"@context": "https://schema.org", "@type": "WebPage", "name": "Privacy policy",
+               "url": f"{site_url}/privacy"}
+    return title, description, body, json_ld
+
+
+# ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 def init_seo_pages(server, site_url):
@@ -684,6 +792,10 @@ def init_seo_pages(server, site_url):
     def seo_politician(slug):
         return respond(f"/politician/{slug}", _politician_page(site_url, slug))
 
+    @server.route("/privacy")
+    def privacy_policy():
+        return respond("/privacy", _privacy_page(site_url))
+
     # Without these, Dash's catch-all route answers /robots.txt and
     # /sitemap.xml with the app's HTML page. Nothing under /_dash-* is
     # disallowed: Google renders "/" by fetching those scripts and POSTing
@@ -699,7 +811,7 @@ def init_seo_pages(server, site_url):
 
     @server.route("/sitemap.xml")
     def seo_sitemap_xml():
-        paths = ["/", "/managers", "/politicians"]
+        paths = ["/", "/managers", "/politicians", "/privacy"]
         paths += [f"/manager/{m['slug']}" for m in _managers()]
         paths += [f"/politician/{p['slug']}" for p in _politicians()]
         urls = "".join(f"  <url><loc>{_e(site_url + p)}</loc></url>\n" for p in paths)

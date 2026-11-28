@@ -454,6 +454,11 @@ button[type=submit] {{ width: 100%; margin-top: 22px; padding: 10px 12px; font-s
     -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
     mask-image: linear-gradient(to bottom, #000 78%, transparent); }}
 @media (max-width: 900px) {{ .auth-aside {{ display: none; }} }}
+/* Discreet bottom-right link, in body's bottom padding (absolute, not fixed,
+   so it never floats over the form on a short phone screen). */
+body {{ position: relative; }}
+.privacy-link {{ position: absolute; right: 16px; bottom: 2px; font-size: 11px;
+                color: var(--body-text); }}
 </style>
 </head>
 <body>
@@ -468,6 +473,7 @@ button[type=submit] {{ width: 100%; margin-top: 22px; padding: 10px 12px; font-s
 </div>
 {aside}
 </div>
+<a class="privacy-link" href="/privacy">Privacy</a>
 <script>
 // Eye toggle on each password field. Fields are switched back to masked
 // on submit, so the browser's "save password?" prompt still sees a

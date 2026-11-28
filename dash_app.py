@@ -4152,9 +4152,17 @@ app.layout = html.Div(
                 html.Div(id="politician-panel", style=_tracker_panel_style("politician"), children=None),
                 # Below whichever panel is showing -- moved out of the
                 # sidebar footer, where it took up room on every screen.
-                html.Div("Data: SEC EDGAR 13F · House & Senate PTRs · OGE 278-Ts.", id="main-data-source",
+                # Privacy link at its right end -- discreet, but on every view
+                # (the sidebar's links are hidden on mobile).
+                html.Div(id="main-data-source",
                          style={"maxWidth": "1400px", "margin": "0 auto", "padding": "0 16px 24px",
-                                "fontSize": "11px", "color": "var(--body-text)"}),
+                                "fontSize": "11px", "color": "var(--body-text)",
+                                "display": "flex", "justifyContent": "space-between", "gap": "16px"},
+                         children=[
+                             html.Span("Data: SEC EDGAR 13F · House & Senate PTRs · OGE 278-Ts."),
+                             html.A("Privacy", href="/privacy",
+                                    style={"color": "var(--body-text)", "flexShrink": "0"}),
+                         ]),
                 # Hidden by default; shown briefly by the sidebar nav
                 # clientside callback below the first time you switch to
                 # Companies or Politicians in a session -- the very first
