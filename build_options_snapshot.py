@@ -15,8 +15,18 @@ Open interest only changes once a session settles. If nearly every stock's
 numbers match the latest entry's (the market was closed yesterday, or Yahoo
 hasn't posted the new numbers yet), no entry is added, so the comparison
 stays between two real sessions.
+
+The numbers are only clean before the open: during a session and for hours
+after the close, Yahoo is partway through refreshing them, and a stock's
+calls or puts can read a fraction of the real figure (a GitHub schedule
+delayed 9 hours once recorded SYF's puts as 723 instead of ~8,300). So on a
+weekday, nothing is recorded from 9:30 ET on. The workflow is scheduled
+several times each morning in case GitHub runs one late; the first that
+records an entry wins, and the rest see today's entry and stop. --force
+skips both checks, replacing today's entry, for a deliberate manual rerun.
 """
 import json
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -53,7 +63,24 @@ def _load_days():
         return []
 
 
-def main():
+def _too_late(now):
+    """True on a weekday from the 9:30 ET open until midnight, when Yahoo's
+    open interest may be half-refreshed."""
+    return now.weekday() < 5 and (now.hour, now.minute) >= (9, 30)
+
+
+def main(force=False):
+    now = datetime.now(ZoneInfo("America/New_York"))
+    today = now.date().isoformat()
+    if not force:
+        if _too_late(now):
+            print(f"It's {now:%H:%M} ET on a weekday -- past the open, when Yahoo's open "
+                  "interest can be half-refreshed. Not recording; run with --force to override.")
+            return
+        if any(d["date"] == today for d in _load_days()):
+            print(f"{today} is already recorded -- an earlier scheduled run got it.")
+            return
+
     symbols = [c["symbol"] for c in json.loads(SP500_SNAPSHOT_PATH.read_text(encoding="utf-8"))]
     started = time.time()
     with ThreadPoolExecutor(max_workers=_YAHOO_WORKERS) as pool:
@@ -68,8 +95,7 @@ def main():
     if len(oi) < _MIN_STOCKS:
         raise RuntimeError(f"Only got open interest for {len(oi)} of {len(symbols)} S&P 500 stocks")
 
-    today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
-    # A re-run on the same day replaces that day's entry rather than
+    # A forced re-run on the same day replaces that day's entry rather than
     # comparing against it.
     days = [d for d in _load_days() if d["date"] != today]
     if days:
@@ -91,4 +117,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(force="--force" in sys.argv[1:])
