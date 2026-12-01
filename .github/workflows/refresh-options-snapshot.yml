@@ -1,17 +1,17 @@
 name: Refresh options snapshot
 
-# Weekdays before the US open, once the previous session's open interest has
-# posted. Scheduled three times (6:23/7:23/8:13 ET in winter, an hour later
-# in summer -- all before the 9:30 open) because GitHub can start a scheduled
-# run hours late: the first run that records today's entry wins, the later
-# ones see it and stop, and any run that starts after the open records
-# nothing. Its own workflow rather than a step in the daily snapshots: it
-# makes a few thousand throttled Yahoo requests. See build_options_snapshot.py.
+# Weekdays mid-session, the only time Yahoo's open interest reads cleanly
+# (build_options_snapshot.py records only between 9:30 and 15:30 ET). The
+# main trigger is an external cron-job.org job calling workflow_dispatch at
+# 9:30/10:00/10:30/11:00 ET, since GitHub starts this repo's scheduled runs 7-15
+# hours late. These schedules (10:47/12:17/14:07 ET in winter, an hour later
+# in summer) are a backup: a late one lands outside the window and records
+# nothing. The first run that records today's entry wins; later ones stop.
 on:
   schedule:
-    - cron: "23 11 * * 1-5"
-    - cron: "23 12 * * 1-5"
-    - cron: "13 13 * * 1-5"
+    - cron: "47 15 * * 1-5"
+    - cron: "17 17 * * 1-5"
+    - cron: "7 19 * * 1-5"
   workflow_dispatch: {}
 
 # Queue overlapping runs rather than racing them, so a later one checks out

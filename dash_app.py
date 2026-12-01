@@ -2183,7 +2183,7 @@ _MOVERS_NOTE = "Today's biggest moves among US-listed stocks with a market cap o
 # The movers cards' "Rank by" toggle (movers-mode): mode -> (pill label,
 # gainers card title, losers card title). "options" ranks S&P 500 stocks by
 # the day-over-day % change in their call/put open-interest ratio, from the
-# snapshot build_options_snapshot.py commits each weekday before the open
+# snapshot build_options_snapshot.py commits each weekday late morning
 # (see stock_price.load_options_movers).
 _MOVERS_MODES = {
     "price": ("Price", "Today's Top Gainers", "Today's Top Losers"),
@@ -5955,10 +5955,10 @@ def _movers_mode_labels(mode, all_records):
     note = _MOVERS_NOTE
     if mode == "options":
         options = (all_records or {}).get("options")
-        note = ("Change in call/put open-interest ratio (next 30 days of expirations) since the prior session, "
+        note = ("Change in call/put open-interest ratio (next 30 days of expirations) since the previous snapshot, "
                 f"among S&P 500 stocks with {OPTIONS_MOVERS_MIN_OI // 1000}K+ contracts open. ")
         note += (f"{_short_date(options['as_of'])} vs. {_short_date(options['prev_date'])}, updated each weekday "
-                 "before the open") if options else "Updated each weekday before the open"
+                 "by midday ET") if options else "Updated each weekday by midday ET"
     return gainers_title, losers_title, note
 
 

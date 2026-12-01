@@ -16,20 +16,30 @@ numbers match the latest entry's (the market was closed yesterday, or Yahoo
 hasn't posted the new numbers yet), no entry is added, so the comparison
 stays between two real sessions.
 
-The numbers are only clean before the open: during a session and for hours
-after the close, Yahoo is partway through refreshing them, and a stock's
-calls or puts can read a fraction of the real figure (a GitHub schedule
-delayed 9 hours once recorded SYF's puts as 723 instead of ~8,300). So on a
-weekday, nothing is recorded from 9:30 ET on. The workflow is scheduled
-several times each morning in case GitHub runs one late; the first that
-records an entry wins, and the rest see today's entry and stop. --force
-skips both checks, replacing today's entry, for a deliberate manual rerun.
+Outside the session, Yahoo's numbers are often half-refreshed: a stock's
+calls or puts can read a fraction of the real figure. A run after Friday's
+close recorded SYF's puts as 723 instead of ~8,300, and a 7 am run recorded
+IVZ's as 150 instead of ~3,600, while the same stocks read correctly
+mid-session. So entries are only recorded on weekdays between the 9:30 ET
+open and 3:30 PM ET, well before the close; the open interest then is the
+prior session's, posted overnight. The trigger fires at 9:30, 10:00, 10:30
+and 11:00; the first run that records an entry wins, and the rest see
+today's entry and stop.
+
+As a second guard, a run is rejected when too many stocks' calls or puts
+collapse against the latest entry -- real positioning doesn't drop 70%+
+for dozens of stocks overnight. The one real exception is the monthly
+expiration (third Friday) leaving the 30-day window, so the check is
+skipped when one fell since the latest entry.
+
+--force skips every check, replacing today's entry, for a deliberate
+manual rerun.
 """
 import json
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from stock_price import OPTIONS_HISTORY_PATH, SP500_SNAPSHOT_PATH, fetch_open_interest
@@ -43,6 +53,15 @@ _MIN_STOCKS = 400
 # Share of stocks whose numbers must match the latest entry's for this run
 # to count as "nothing new" -- not 100%, since Yahoo can revise a few.
 _UNCHANGED_SHARE = 0.9
+# The recording window, ET, on weekdays.
+_WINDOW = ((9, 30), (15, 30))
+# A stock's calls or puts "collapsed" when a side with at least
+# _COLLAPSE_MIN_OI contracts falls below _COLLAPSE_RATIO of its prior
+# figure. Clean day-to-day runs show none; half-refreshed runs showed 31 and
+# 149. More than _COLLAPSE_MAX_SHARE of the stocks rejects the run.
+_COLLAPSE_MIN_OI = 2000
+_COLLAPSE_RATIO = 0.3
+_COLLAPSE_MAX_SHARE = 0.02
 
 
 def _fetch(symbol):
@@ -63,19 +82,41 @@ def _load_days():
         return []
 
 
-def _too_late(now):
-    """True on a weekday from the 9:30 ET open until midnight, when Yahoo's
-    open interest may be half-refreshed."""
-    return now.weekday() < 5 and (now.hour, now.minute) >= (9, 30)
+def _in_window(now):
+    """True on a weekday between _WINDOW's times (ET), when Yahoo's open
+    interest reads cleanly."""
+    return now.weekday() < 5 and _WINDOW[0] <= (now.hour, now.minute) < _WINDOW[1]
+
+
+def _monthly_expiration_between(start, end):
+    """True if a third Friday (the monthly options expiration) falls on or
+    after `start` and before `end` (dates)."""
+    d = start
+    while d < end:
+        if d.weekday() == 4 and 15 <= d.day <= 21:
+            return True
+        d += timedelta(days=1)
+    return False
+
+
+def _collapsed(oi, latest):
+    """Symbols whose calls or puts fell below _COLLAPSE_RATIO of their
+    figure in `latest`."""
+    return sorted(
+        s for s in oi if s in latest
+        if any(latest[s][i] >= _COLLAPSE_MIN_OI and oi[s][i] < _COLLAPSE_RATIO * latest[s][i]
+               for i in (0, 1))
+    )
 
 
 def main(force=False):
     now = datetime.now(ZoneInfo("America/New_York"))
     today = now.date().isoformat()
     if not force:
-        if _too_late(now):
-            print(f"It's {now:%H:%M} ET on a weekday -- past the open, when Yahoo's open "
-                  "interest can be half-refreshed. Not recording; run with --force to override.")
+        if not _in_window(now):
+            print(f"It's {now:%a %H:%M} ET -- outside the weekday 9:30-15:30 window, when "
+                  "Yahoo's open interest can be half-refreshed. Not recording; "
+                  "run with --force to override.")
             return
         if any(d["date"] == today for d in _load_days()):
             print(f"{today} is already recorded -- an earlier scheduled run got it.")
@@ -105,6 +146,13 @@ def main(force=False):
         if shared and unchanged / len(shared) >= _UNCHANGED_SHARE:
             print(f"{unchanged} of {len(shared)} stocks unchanged since {days[-1]['date']} -- "
                   "no new session to record, leaving the history as it was")
+            return
+        collapsed = _collapsed(oi, latest)
+        if (not force and shared and len(collapsed) / len(shared) > _COLLAPSE_MAX_SHARE
+                and not _monthly_expiration_between(date.fromisoformat(days[-1]["date"]), now.date())):
+            print(f"{len(collapsed)} of {len(shared)} stocks' calls or puts collapsed since "
+                  f"{days[-1]['date']} (e.g. {', '.join(collapsed[:8])}) -- Yahoo's numbers look "
+                  "half-refreshed, not recording")
             return
 
     days.append({"date": today, "oi": oi})
