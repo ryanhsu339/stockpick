@@ -240,6 +240,7 @@ def _fetch_ticker_overview_uncached(ticker):
     return {
         "market_cap": info.get("marketCap"),
         "trailing_pe": info.get("trailingPE"),
+        "forward_pe": info.get("forwardPE"),
         "revenue_ttm": info.get("totalRevenue"),
         "net_margin": info.get("profitMargins"),
         "exchange": info.get("fullExchangeName") or info.get("exchange"),
@@ -248,6 +249,18 @@ def _fetch_ticker_overview_uncached(ticker):
         "industry": info.get("industry"),
         "current_price": info.get("currentPrice") or info.get("regularMarketPrice"),
         "target_mean_price": info.get("targetMeanPrice"),
+        # Shares held, as a fraction of shares outstanding. Institutions'
+        # is summed from 13F filings, so it can top 1.0 (lent-out shares
+        # counted twice, stale filings); Yahoo has no retail figure.
+        "pct_institutions": info.get("heldPercentInstitutions"),
+        "pct_insiders": info.get("heldPercentInsiders"),
+        # Short interest, reported twice a month (FINRA), so it lags by a
+        # couple of weeks. short_ratio is days to cover: shares short over
+        # average daily volume.
+        "short_pct_float": info.get("shortPercentOfFloat"),
+        "short_ratio": info.get("shortRatio"),
+        "shares_short": info.get("sharesShort"),
+        "shares_short_prior": info.get("sharesShortPriorMonth"),
         "fiscal_year_end": (date.fromtimestamp(info["lastFiscalYearEnd"]).isoformat()
                             if info.get("lastFiscalYearEnd") else None),
         **_fetch_analyst_split(ticker_obj),

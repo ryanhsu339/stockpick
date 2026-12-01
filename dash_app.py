@@ -6727,6 +6727,48 @@ def _put_call_tile(ticker):
                      title="Put vs. call open interest, options expiring in the next 30 days")
 
 
+def _ownership_tile(overview):
+    """Institutional ownership, with insiders and the implied retail share
+    (whatever's left) underneath. Institutions' 13F-based figure can top 100% (see
+    stock_price._fetch_ticker_overview_uncached), and then there's no
+    meaningful remainder to call retail."""
+    inst, insiders = overview.get("pct_institutions"), overview.get("pct_insiders")
+    value = sub = None
+    if inst is not None:
+        # "Institutions" rides beside the number in body-sized text, like
+        # a unit -- at the value's 19px mono it wouldn't fit the tile.
+        value = ["100%+" if inst >= 1 else f"{inst * 100:.1f}%",
+                 html.Span("Institutions", style={"marginLeft": "5px", "fontFamily": "'Instrument Sans', system-ui, sans-serif", "fontSize": "13px",
+                                                   "color": "var(--body-text)"})]
+        parts = []
+        if insiders is not None:
+            parts.append(f"Insiders {insiders * 100:.1f}%")
+            retail = 1 - inst - insiders
+            if inst < 1 and retail >= 0:
+                parts.append(f"Retail ~{retail * 100:.1f}%")
+        sub = " · ".join(parts) or None
+    return _kpi_tile("Ownership", value, sub)
+
+
+def _short_interest_tile(overview):
+    """Short interest as a % of float, with days to cover and the change
+    in shares short since the prior month's report underneath."""
+    pct = overview.get("short_pct_float")
+    value = f"{pct * 100:.2f}%" if pct is not None else None
+    sub = []
+    if overview.get("short_ratio") is not None:
+        sub.append(f"{overview['short_ratio']:.1f} days to cover")
+    short, prior = overview.get("shares_short"), overview.get("shares_short_prior")
+    if short and prior:
+        change = short / prior - 1
+        if sub:
+            sub.append(" · ")
+        # More shares short is the bearish direction, so it's the red one.
+        sub.append(html.Span(f"{change * 100:+.1f}% vs. prior month",
+                             style={"color": "var(--down)" if change > 0 else "var(--up)"}))
+    return _kpi_tile("Short Interest", value, sub or None)
+
+
 def _analyst_tiles(overview):
     """Analyst Rating (% buy, with hold/sell underneath) and Avg Price
     Target (with upside vs. the current price) tiles for the KPI grid."""
@@ -6792,16 +6834,20 @@ def _company_overview_data(store, rows_store=None, suffix=""):
 
     meta_text = " · ".join(p for p in (overview.get("exchange"), ticker, overview.get("sector")) if p)
     trailing_pe = overview.get("trailing_pe")
+    forward_pe = overview.get("forward_pe")
     net_margin = overview.get("net_margin")
 
     tiles = [
         _kpi_tile("Market Cap", _fmt_big_dollars(overview.get("market_cap"))),
-        _kpi_tile("P/E (TTM)", f"{trailing_pe:.1f}×" if trailing_pe is not None else None),
+        _kpi_tile("P/E (TTM)", f"{trailing_pe:.1f}×" if trailing_pe is not None else None,
+                  f"Forward {forward_pe:.1f}×" if forward_pe is not None else None),
         _kpi_tile("Revenue TTM", _fmt_big_dollars(overview.get("revenue_ttm"))),
         _kpi_tile("Net Margin", f"{net_margin * 100:.1f}%" if net_margin is not None else None),
         _kpi_tile("ROIC", _roic_text(store, rows_store), value_id=f"kpi-roic{suffix}"),
         _put_call_tile(ticker),
         *_analyst_tiles(overview),
+        _ownership_tile(overview),
+        _short_interest_tile(overview),
     ]
     return meta_text, f"{ticker} — {title}", tiles
 
