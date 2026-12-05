@@ -45,7 +45,7 @@ from wtforms import ValidationError
 import tracking
 
 __all__ = ["init_accounts", "current_user", "generate_csrf", "load_watchlist", "save_watchlist",
-           "MERGE_LOCAL_WATCHLIST_KEY"]
+           "load_portfolios", "save_portfolios", "clean_portfolios", "MERGE_LOCAL_WATCHLIST_KEY"]
 
 _DB_PATH = Path(os.environ.get("USER_DB_PATH") or Path(__file__).resolve().parent / "users.db")
 _db_lock = threading.Lock()
@@ -65,6 +65,13 @@ _MAX_PASSWORD_LEN = 128
 _MAX_WATCHLIST_ITEMS = 200
 _MAX_FIELD_LEN = 200
 _WATCHLIST_KINDS = {"company", "manager", "politician"}
+# Portfolio caps, same reasoning (see clean_portfolios).
+_MAX_PORTFOLIOS = 20
+_MAX_PORTFOLIO_TICKERS = 100
+_MAX_PORTFOLIO_NAME_LEN = 60
+_MAX_PORTFOLIO_DOLLARS = 1e12
+_PORTFOLIO_TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,11}$")
+_PORTFOLIO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 _RESET_TOKEN_MAX_AGE = 3600  # seconds
 _RESET_TOKEN_SALT = "password-reset"
@@ -108,6 +115,12 @@ def _init_db():
             CREATE TABLE IF NOT EXISTS watchlists (
                 user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                 items_json TEXT NOT NULL,
+                updated_at REAL NOT NULL
+            )""")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS portfolios (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                portfolios_json TEXT NOT NULL,
                 updated_at REAL NOT NULL
             )""")
 
@@ -228,6 +241,79 @@ def save_watchlist(user_id, items):
             "ON CONFLICT(user_id) DO UPDATE SET items_json = excluded.items_json, updated_at = excluded.updated_at",
             (user_id, json.dumps(items), time.time()))
     return items
+
+
+def _clean_number(value, upper):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:  # NaN
+        return 0.0
+    return float(min(max(value, 0.0), upper))
+
+
+def _clean_tickers(values, seen):
+    out = []
+    for t in values or []:
+        if isinstance(t, str) and _PORTFOLIO_TICKER_RE.match(t) and t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
+def clean_portfolios(portfolios):
+    """portfolios (see dash_app's portfolios-store for the shape) with
+    anything malformed dropped or clamped, and capped. A ticker appears
+    at most once per portfolio, either held or watched."""
+    cleaned, ids = [], set()
+    for p in portfolios or []:
+        if not isinstance(p, dict) or not isinstance(p.get("id"), str) or not _PORTFOLIO_ID_RE.match(p["id"]):
+            continue
+        if p["id"] in ids:
+            continue
+        ids.add(p["id"])
+        name = p.get("name") if isinstance(p.get("name"), str) else ""
+        seen, holdings = set(), []
+        for h in p.get("holdings") or []:
+            if not isinstance(h, dict) or not _clean_tickers([h.get("t")], seen):
+                continue
+            holdings.append({"t": h["t"],
+                             "amt": _clean_number(h.get("amt"), _MAX_PORTFOLIO_DOLLARS),
+                             "pct": _clean_number(h.get("pct"), 1000),
+                             "entry": _clean_number(h.get("entry"), _MAX_PORTFOLIO_DOLLARS)})
+            if len(holdings) >= _MAX_PORTFOLIO_TICKERS:
+                break
+        cleaned.append({
+            "id": p["id"],
+            "name": name.strip()[:_MAX_PORTFOLIO_NAME_LEN] or "Untitled portfolio",
+            "mode": "pct" if p.get("mode") == "pct" else "usd",
+            "capital": _clean_number(p.get("capital"), _MAX_PORTFOLIO_DOLLARS),
+            "holdings": holdings,
+            "watch": _clean_tickers(p.get("watch"), seen)[:_MAX_PORTFOLIO_TICKERS],
+        })
+        if len(cleaned) >= _MAX_PORTFOLIOS:
+            break
+    return cleaned
+
+
+def load_portfolios(user_id):
+    with _connect() as conn:
+        row = conn.execute("SELECT portfolios_json FROM portfolios WHERE user_id = ?", (user_id,)).fetchone()
+    if row is None:
+        return []
+    try:
+        return clean_portfolios(json.loads(row["portfolios_json"]))
+    except json.JSONDecodeError:
+        return []
+
+
+def save_portfolios(user_id, portfolios):
+    """Saves (a cleaned copy of) portfolios and returns what was saved."""
+    portfolios = clean_portfolios(portfolios)
+    with _db_lock, _connect() as conn:
+        conn.execute(
+            "INSERT INTO portfolios (user_id, portfolios_json, updated_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(user_id) DO UPDATE SET portfolios_json = excluded.portfolios_json, "
+            "updated_at = excluded.updated_at",
+            (user_id, json.dumps(portfolios), time.time()))
+    return portfolios
 
 
 def _client_ip():
@@ -843,13 +929,15 @@ def init_accounts(server):
         # log the user straight back in on the next request.
         flask.session.clear()
         logout_user()
-        # The watchlist store in localStorage still holds this account's
-        # list -- clear it so the next person on this browser doesn't see
-        # it (dcc.Store keeps a "-timestamp" key alongside the data).
+        # The watchlist and portfolio stores in localStorage still hold
+        # this account's data -- clear them so the next person on this
+        # browser doesn't see it (dcc.Store keeps a "-timestamp" key
+        # alongside the data).
         return flask.Response(
             """<!DOCTYPE html><html><head><meta charset="utf-8"><title>Logging out</title><script>
-            try { localStorage.removeItem("watchlist-store");
-                  localStorage.removeItem("watchlist-store-timestamp"); } catch (e) {}
+            try { ["watchlist-store", "portfolios-store", "active-portfolio"].forEach(function (k) {
+                      localStorage.removeItem(k); localStorage.removeItem(k + "-timestamp"); });
+            } catch (e) {}
             location.replace("/");
             </script></head><body></body></html>""",
             mimetype="text/html")
