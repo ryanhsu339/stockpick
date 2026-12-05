@@ -49,6 +49,7 @@ from dash.dash_table.Format import Format, Scheme, Sign
 from dash.exceptions import PreventUpdate
 
 import accounts
+import portfolio as portfolio_data
 from fund_holdings import fetch_top_holdings
 import seo_pages
 import tracking
@@ -67,6 +68,7 @@ from company_growth_calc import (
     search_companies,
 )
 from stock_price import (HoldingsDataError, LIVE_RANGE_KEYS, PriceDataError, RANGE_KEYS, fetch_day_change_pcts,
+                          fetch_quotes,
                           fetch_day_movers, fetch_fund_name, fetch_earnings_history, fetch_previous_close,
                           fetch_price_as_of, fetch_price_history, fetch_put_call_ratio, fetch_sp500_industry_returns, fetch_sp500_quotes,
                           fetch_sp500_stocks,
@@ -148,6 +150,13 @@ try:
     load_activity_summary_snapshot()
 except Exception:
     pass
+
+# The Portfolio view's "which tracked funds hold this" index (see
+# portfolio.holders_index) takes a few seconds to build from the 13F
+# snapshot. Built in the background so boot isn't held up; a portfolio
+# opened before it finishes just waits on the same lock.
+threading.Thread(target=lambda: portfolio_data.holders_index(load_ticker_map(_session)),
+                 daemon=True, name="holders-index-warm").start()
 
 # Fixed number of fiscal years the Financials tables (Growth Rates, Income
 # Statement, Balance Sheet, Cash Flow Statement) pull — previously a user-set
@@ -3999,6 +4008,27 @@ def _build_sidebar():
                              children=nav_rows),
                 ],
             ),
+            # Filled by render_portfolio_nav from portfolios-store; a row
+            # click opens the Portfolio view (see the Portfolios notes).
+            html.Div(
+                id="sidebar-portfolios-section",
+                style={"display": "flex", "flexDirection": "column", "gap": "2px"},
+                children=[
+                    html.Div(style={**_SIDEBAR_SECTION_LABEL_STYLE, "display": "flex",
+                                    "justifyContent": "space-between", "alignItems": "center"},
+                             children=[
+                                 html.Span("Portfolios"),
+                                 html.Button("+", id="pf-new-btn", n_clicks=0, type="button",
+                                             title="New portfolio", **{"aria-label": "New portfolio"},
+                                             style={"background": "none", "border": "none", "cursor": "pointer",
+                                                    "color": "var(--body-text)", "fontSize": "16px",
+                                                    "lineHeight": "1", "padding": "0 2px",
+                                                    "fontFamily": "inherit"}),
+                             ]),
+                    html.Div(id="sidebar-portfolios-list",
+                             style={"display": "flex", "flexDirection": "column", "gap": "2px"}),
+                ],
+            ),
             # minHeight 0 + the list's own overflowY: a long watchlist
             # scrolls inside the 100vh sidebar instead of pushing the
             # theme toggle/footer below the fold.
@@ -4067,6 +4097,741 @@ def _build_sidebar():
     )
 
 
+# ---------------------------------------------------------------------------
+# Portfolios
+# ---------------------------------------------------------------------------
+# A portfolio is a set of holdings (sized by dollars invested or by a target
+# % of a portfolio size, each with an entry price) plus its own watchlist of
+# tickers not yet bought. portfolios-store (localStorage) holds the list of
+# them, and when logged in the account does too (accounts.save_portfolios),
+# the same way the sidebar watchlist works. Shape (accounts.clean_portfolios
+# enforces it):
+#   [{"id", "name", "mode": "usd"|"pct", "capital",
+#     "holdings": [{"t", "amt", "pct", "entry"}], "watch": [ticker, ...]}]
+# active-portfolio (localStorage too) is the id of the one on screen. All
+# the math lives in portfolio.py.
+#
+# The Portfolio panel is a fourth view beside the three trackers: opened
+# from the sidebar's Portfolios list, hidden by any tracker nav or search
+# jump (their callbacks also set portfolio-panel's style).
+
+_MONO = "'IBM Plex Mono', monospace"
+_PF_MAX_PORTFOLIOS = 20
+_PF_CARD_STYLE = {"backgroundColor": "var(--card-bg)", "border": "1px solid var(--border)",
+                  "borderRadius": "14px", "overflow": "hidden"}
+_PF_CARD_HEAD_STYLE = {"padding": "14px 20px", "display": "flex", "justifyContent": "space-between",
+                       "alignItems": "center", "gap": "12px", "flexWrap": "wrap",
+                       "borderBottom": "1px solid var(--border)"}
+_PF_H2_STYLE = {"margin": "0", "fontSize": "15px", "fontWeight": "600", "color": "var(--text)"}
+_PF_CARD_SUB_STYLE = {"fontSize": "12px", "color": "var(--body-text)"}
+_PF_LABEL_STYLE = {"fontSize": "11px", "letterSpacing": "0.06em", "textTransform": "uppercase",
+                   "color": "var(--body-text)"}
+_PF_ROW_LINE = "1px solid var(--border)"
+_PF_HIDDEN = {"display": "none"}
+# Categorical colors for holdings (allocation bar, row swatches) -- equal
+# lightness/chroma, hues spread around the wheel, so none dominates.
+_PF_COLORS = [f"oklch(0.72 0.11 {h})" for h in (150, 235, 70, 300, 25, 195, 110, 270, 340, 45)]
+_PF_RANGES = [("1M", "1M"), ("3M", "3M"), ("6M", "6M"), ("YTD", "YTD"), ("1Y", "1Y"), ("3Y", "3Y"),
+              ("ALL", "Max")]
+_PF_DEFAULT_RANGE = "1Y"
+_PF_RANGE_PHRASE = {"1M": "past month", "3M": "past 3 months", "6M": "past 6 months", "YTD": "year to date",
+                    "1Y": "past year", "3Y": "past 3 years", "ALL": "since the newest holding listed"}
+_PF_HOLDINGS_GRID = "minmax(150px,1.4fr) 116px minmax(120px,1fr) 100px 68px 88px 68px 24px"
+_PF_WATCH_GRID = "minmax(170px,1.6fr) 84px 76px 64px 120px 156px 24px"
+_PF_TABLE_HEAD_STYLE = {"display": "grid", "gap": "12px", "padding": "10px 20px", **_PF_LABEL_STYLE,
+                        "borderBottom": _PF_ROW_LINE}
+_PF_ROW_STYLE = {"display": "grid", "gap": "12px", "alignItems": "center", "padding": "10px 20px",
+                 "borderBottom": _PF_ROW_LINE, "fontSize": "13px"}
+_PF_NUM_STYLE = {"fontFamily": _MONO, "textAlign": "right"}
+_PF_INPUT_BOX_STYLE = {"display": "flex", "alignItems": "center", "gap": "4px", "padding": "6px 8px",
+                       "border": "1px solid var(--border)", "borderRadius": "6px",
+                       "backgroundColor": "var(--bg)"}
+_PF_BARE_INPUT_STYLE = {"flex": "1", "minWidth": "0", "width": "100%", "background": "transparent",
+                        "border": "none", "outline": "none", "color": "var(--text)", "fontFamily": _MONO,
+                        "fontSize": "13px", "textAlign": "right", "padding": "0"}
+_PF_ICON_BTN_STYLE = {"background": "none", "border": "none", "cursor": "pointer", "color": "var(--body-text)",
+                      "fontSize": "15px", "lineHeight": "1", "padding": "0", "fontFamily": "inherit"}
+_PF_LINK_BTN_STYLE = {"background": "none", "border": "none", "padding": "0", "cursor": "pointer",
+                      "fontFamily": _MONO, "fontWeight": "500", "fontSize": "13px", "color": "var(--text)",
+                      "textAlign": "left"}
+_PF_CHIP_STYLE = {"fontFamily": _MONO, "fontSize": "12px", "padding": "5px 10px", "borderRadius": "999px",
+                  "border": "1px solid var(--border)", "color": "var(--body-text)", "cursor": "pointer",
+                  "whiteSpace": "nowrap", "backgroundColor": "transparent"}
+_PF_SECONDARY_BTN_STYLE = {"fontFamily": "inherit", "fontSize": "12px", "fontWeight": "500", "padding": "6px 10px",
+                           "borderRadius": "6px", "cursor": "pointer", "whiteSpace": "nowrap",
+                           "backgroundColor": "transparent", "border": "1px solid var(--border)",
+                           "color": "var(--text)"}
+_PF_PRIMARY_BTN_STYLE = {"fontFamily": "inherit", "fontSize": "13px", "fontWeight": "600", "padding": "7px 14px",
+                         "borderRadius": "7px", "cursor": "pointer", "whiteSpace": "nowrap",
+                         "backgroundColor": "transparent", "border": "1px solid var(--accent)",
+                         "color": "var(--accent)"}
+
+
+def _pf_segment_style(active, size="13px", pad="6px 12px"):
+    return {"padding": pad, "borderRadius": "6px", "cursor": "pointer", "whiteSpace": "nowrap",
+            "fontSize": size, "fontFamily": "inherit", "border": "none",
+            "backgroundColor": "var(--pill-active)" if active else "transparent",
+            "color": "var(--text)" if active else "var(--body-text)"}
+
+
+def _pf_range_style(active):
+    return {**_pf_segment_style(active, "12px", "4px 9px"), "fontFamily": _MONO}
+
+
+def _pf_card(children, style=None):
+    return html.Section(style={**_PF_CARD_STYLE, **(style or {})}, children=children)
+
+
+def _pf_card_head(title, sub=None, right=None):
+    left = html.H2(title, style=_PF_H2_STYLE)
+    if sub:
+        left = html.Div(style={"display": "flex", "flexDirection": "column", "gap": "2px"},
+                        children=[left, html.Span(sub, style=_PF_CARD_SUB_STYLE)])
+    return html.Div(style=_PF_CARD_HEAD_STYLE, children=[left] + ([right] if right is not None else []))
+
+
+def _pf_add_row(input_id, placeholder, suggestions_id, msg_id=None):
+    return html.Div(
+        style={"padding": "14px 20px", "display": "flex", "gap": "10px", "alignItems": "center", "flexWrap": "wrap"},
+        children=[
+            html.Div(className="pf-input-box",
+                     style={**_PF_INPUT_BOX_STYLE, "gap": "8px", "padding": "7px 10px", "minWidth": "220px"},
+                     children=[
+                         html.Span("+", style={"color": "var(--body-text)", "fontSize": "14px"}),
+                         dcc.Input(id=input_id, type="text", placeholder=placeholder, autoComplete="off",
+                                   n_submit=0, debounce=False, className="pf-bare-input",
+                                   style={**_PF_BARE_INPUT_STYLE, "textAlign": "left",
+                                          "textTransform": "uppercase"}),
+                     ]),
+            html.Div(id=suggestions_id, style={"display": "flex", "gap": "8px", "flexWrap": "wrap"}),
+        ] + ([html.Span(id=msg_id, style={"fontSize": "12px", "color": "var(--down)"})] if msg_id else []),
+    )
+
+
+def _portfolio_panel_children():
+    header = html.Header(
+        className="pf-header",
+        style={"display": "flex", "justifyContent": "space-between", "alignItems": "flex-end", "gap": "16px",
+               "flexWrap": "wrap"},
+        children=[
+            html.Div(style={"display": "flex", "flexDirection": "column", "gap": "6px", "flex": "1 1 320px",
+                            "minWidth": "0"},
+                     children=[
+                         html.Div(id="pf-subtitle", style={"fontSize": "12px", "color": "var(--body-text)",
+                                                           "fontFamily": _MONO}),
+                         dcc.Input(id="pf-name-input", type="text", debounce=True, className="pf-name-input pf-bare-input",
+                                   maxLength=60,
+                                   style={"fontSize": "30px", "fontWeight": "600", "letterSpacing": "-0.025em",
+                                          "background": "transparent", "border": "none",
+                                          "borderBottom": "1px dashed transparent", "color": "var(--text)",
+                                          "padding": "0", "width": "100%", "fontFamily": "inherit",
+                                          "outline": "none"}),
+                     ]),
+            html.Div(style={"display": "flex", "gap": "10px", "alignItems": "center", "flexWrap": "wrap"},
+                     children=[
+                         html.Span("Size positions by", style={"fontSize": "12px", "color": "var(--body-text)"}),
+                         html.Div(style={"display": "flex", "gap": "4px", "padding": "3px",
+                                         "border": "1px solid var(--border)", "borderRadius": "8px"},
+                                  children=[
+                                      html.Button("$ amount", id="pf-mode-usd", n_clicks=0, type="button",
+                                                  style=_pf_segment_style(True)),
+                                      html.Button("% allocation", id="pf-mode-pct", n_clicks=0, type="button",
+                                                  style=_pf_segment_style(False)),
+                                  ]),
+                         dcc.ConfirmDialogProvider(
+                             id="pf-delete-confirm",
+                             message="Delete this portfolio? This can't be undone.",
+                             children=html.Button("Delete", type="button", title="Delete this portfolio",
+                                                  style={**_PF_SECONDARY_BTN_STYLE, "color": "var(--body-text)"}),
+                         ),
+                     ]),
+        ],
+    )
+
+    chart = _pf_card(style={"padding": "18px 20px 12px", "display": "flex", "flexDirection": "column", "gap": "10px"},
+                     children=[
+        html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "flex-start",
+                        "gap": "12px", "flexWrap": "wrap"},
+                 children=[
+                     html.Div(style={"display": "flex", "flexDirection": "column", "gap": "4px"}, children=[
+                         html.Span("Portfolio value", style=_PF_LABEL_STYLE),
+                         html.Div(style={"display": "flex", "alignItems": "baseline", "gap": "12px",
+                                         "flexWrap": "wrap"},
+                                  children=[
+                                      html.Span(id="pf-chart-value", style={"fontFamily": _MONO, "fontSize": "28px",
+                                                                            "color": "var(--text)"}),
+                                      html.Span(id="pf-chart-change", style={"fontFamily": _MONO,
+                                                                             "fontSize": "13px"}),
+                                  ]),
+                     ]),
+                     html.Div(style={"display": "flex", "flexDirection": "column", "alignItems": "flex-end",
+                                     "gap": "8px"},
+                              children=[
+                                  html.Div(style={"display": "flex", "gap": "2px", "flexWrap": "wrap"},
+                                           children=[html.Button(label, id=f"pf-range-{key}", n_clicks=0,
+                                                                 type="button",
+                                                                 style=_pf_range_style(key == _PF_DEFAULT_RANGE))
+                                                     for key, label in _PF_RANGES]),
+                                  html.Div(style={"display": "flex", "gap": "18px", "fontSize": "12px",
+                                                  "color": "var(--body-text)", "whiteSpace": "nowrap"},
+                                           children=[
+                                               html.Span(["High ", html.Span(id="pf-chart-high", style={
+                                                   "fontFamily": _MONO, "color": "var(--text)"})]),
+                                               html.Span(["Low ", html.Span(id="pf-chart-low", style={
+                                                   "fontFamily": _MONO, "color": "var(--text)"})]),
+                                           ]),
+                              ]),
+                 ]),
+        dcc.Graph(id="pf-value-chart", config={"displayModeBar": False, "responsive": True},
+                  style={"height": "240px"}),
+        html.Div("Add holdings with an amount to see portfolio value over time.", id="pf-chart-empty",
+                 style=_PF_HIDDEN),
+        dcc.Store(id="pf-range", data=_PF_DEFAULT_RANGE),
+    ])
+
+    holdings = _pf_card([
+        _pf_card_head("Holdings", right=html.Label(
+            id="pf-capital-row", style=_PF_HIDDEN,
+            children=[
+                html.Span("Portfolio size"),
+                html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE, "padding": "5px 8px"}, children=[
+                    html.Span("$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+                    dcc.Input(id="pf-capital-input", type="number", min=0, debounce=True, className="pf-bare-input",
+                              style={**_PF_BARE_INPUT_STYLE, "width": "96px", "textAlign": "left"}),
+                ]),
+                html.Span("used to size each target %"),
+            ])),
+        html.Div(style={"overflowX": "auto"}, children=html.Div(style={"minWidth": "840px"}, children=[
+            html.Div(id="pf-holdings-head", style={**_PF_TABLE_HEAD_STYLE, "gridTemplateColumns": _PF_HOLDINGS_GRID}),
+            html.Div(id="pf-holdings-rows"),
+        ])),
+        _pf_add_row("pf-add-input", "Add ticker", "pf-add-suggestions", msg_id="pf-add-msg"),
+    ])
+
+    watchlist = _pf_card([
+        _pf_card_head(
+            html.Span(["Watchlist ", html.Span(id="pf-watch-count", style={
+                "fontFamily": _MONO, "fontSize": "12px", "fontWeight": "400", "color": "var(--body-text)",
+                "marginLeft": "6px"})]),
+            right=html.Button(id="pf-move-all", n_clicks=0, type="button", style=_PF_HIDDEN)),
+        html.Div(id="pf-note", style=_PF_HIDDEN, children=[
+            html.Span(id="pf-note-text"),
+            html.Button("×", id="pf-note-dismiss", n_clicks=0, type="button", title="Dismiss",
+                        **{"aria-label": "Dismiss"}, style=_PF_ICON_BTN_STYLE),
+        ]),
+        html.Div(id="pf-watch-rows"),
+        _pf_add_row("pf-watch-input", "Add to watchlist", "pf-watch-suggestions", msg_id="pf-watch-msg"),
+    ])
+
+    # Stacked beside the tables on wide screens; side by side under them
+    # once they wrap below (each card's own 300px basis decides).
+    side = html.Div(style={"flex": "1 1 300px", "display": "flex", "flexWrap": "wrap", "gap": "20px",
+                           "minWidth": "0", "alignItems": "flex-start"},
+                    children=[
+                        _pf_card([_pf_card_head("Activity on your holdings",
+                                                sub="13F moves by tracked funds · Congress trades, last 90 days"),
+                                  html.Div(id="pf-activity")], style={"flex": "1 1 300px"}),
+                        _pf_card([_pf_card_head("Closest tracked funds",
+                                                sub="Weight overlap with each fund's latest 13F"),
+                                  html.Div(id="pf-overlap")], style={"flex": "1 1 300px"}),
+                    ])
+
+    body = html.Div(id="pf-body", style={"display": "flex", "flexDirection": "column", "gap": "24px"}, children=[
+        header,
+        chart,
+        html.Div(id="pf-stats", style={"display": "grid", "gap": "10px",
+                                       "gridTemplateColumns": "repeat(auto-fit, minmax(170px, 1fr))"}),
+        _pf_card(style={"padding": "18px 20px", "display": "flex", "flexDirection": "column", "gap": "12px",
+                        "overflow": "visible"},
+                 children=[
+                     html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "baseline",
+                                     "gap": "12px", "flexWrap": "wrap"},
+                              children=[html.H2("Allocation", style=_PF_H2_STYLE),
+                                        html.Span(id="pf-alloc-note", style={"fontSize": "12px"})]),
+                     html.Div(id="pf-alloc-bar", style={"display": "flex", "height": "12px", "borderRadius": "6px",
+                                                        "overflow": "hidden", "backgroundColor": "var(--card-bg-2)",
+                                                        "gap": "2px"}),
+                     html.Div(id="pf-alloc-legend", style={"display": "flex", "flexWrap": "wrap", "gap": "8px 18px"}),
+                 ]),
+        html.Div(style={"display": "flex", "flexWrap": "wrap", "gap": "20px", "alignItems": "flex-start"}, children=[
+            # 880px basis: the holdings table's full width -- below that the
+            # side cards wrap underneath instead of squeezing it.
+            html.Div(style={"flex": "2 1 880px", "minWidth": "0", "display": "flex", "flexDirection": "column",
+                            "gap": "20px"},
+                     children=[holdings, watchlist]),
+            side,
+        ]),
+    ])
+    empty = html.Div(id="pf-empty", style=_PF_HIDDEN, children=[
+        html.H1("Portfolios", style={"margin": "0 0 8px", "fontSize": "30px", "fontWeight": "600"}),
+        html.P("Track what you own or plan to buy: P&L from your entry prices, allocation, and what tracked "
+               "funds and members of Congress are doing in the same stocks. Create one with + next to "
+               "Portfolios in the sidebar.", style={"color": "var(--body-text)", "maxWidth": "620px",
+                                                    "lineHeight": "1.6"}),
+    ])
+    return html.Div(style={**_APP_CONTENT_STYLE, "paddingTop": "4px"}, children=[body, empty])
+
+
+# --- Formatting --------------------------------------------------------------
+
+def _pf_usd(v):
+    return f"${v:,.0f}"
+
+
+def _pf_signed_usd(v):
+    if v is None or abs(v) < 0.5:
+        return "—"
+    return f"{'+' if v > 0 else '−'}${abs(v):,.0f}"
+
+
+def _pf_signed_pct(v, digits=2):
+    if v is None:
+        return "—"
+    if round(v, digits) == 0:
+        return f"{0:.{digits}f}%"
+    return f"{'+' if v > 0 else '−'}{abs(v):.{digits}f}%"
+
+
+def _pf_tone(v):
+    if v is None or round(v, 2) == 0:
+        return "var(--body-text)"
+    return "var(--up)" if v > 0 else "var(--down)"
+
+
+def _pf_money_range(low, high):
+    def short(x):
+        if x is None:
+            return "?"
+        if x >= 1e6:
+            return f"${x / 1e6:g}M"
+        return f"${round(x / 1e3):g}K" if x >= 1e3 else f"${x:,.0f}"
+    return f"{short(low)}–{short(high)}"
+
+
+def _pf_short_name(title, limit=34):
+    title = title or ""
+    return title if len(title) <= limit else title[:limit - 1].rstrip() + "…"
+
+
+_ticker_titles_cache = {"companies_id": None, "titles": {}}
+
+
+def _pf_ticker_titles():
+    """{TICKER: company title} from SEC's ticker map (first listing wins)."""
+    companies = load_ticker_map(_session)
+    if _ticker_titles_cache["companies_id"] != id(companies):
+        titles = {}
+        for c in companies:
+            # Drop SEC's state-of-incorporation tag ("Occidental Petroleum Corp /De/").
+            title = re.sub(r"\s*/[A-Za-z]{2,3}/?\s*$", "", c["title"])
+            # Some SEC titles are all caps ("NVIDIA CORP") -- title-case those.
+            titles.setdefault(c["ticker"].upper(), title.title() if title.isupper() else title)
+        _ticker_titles_cache.update(companies_id=id(companies), titles=titles)
+    return _ticker_titles_cache["titles"]
+
+
+def _pf_find(portfolios, active_id):
+    """The portfolio to show: the active one, else the first, else None."""
+    portfolios = portfolios or []
+    return next((p for p in portfolios if p["id"] == active_id), portfolios[0] if portfolios else None)
+
+
+def _pf_link(kind, key, idx, children, style=None, title=None):
+    """A button that opens `key` in a tracker -- handled with the sidebar
+    watchlist's rows by select_global_search_result/select_manager_candidate
+    (same kind/key meanings; idx keeps ids unique across the page)."""
+    btn = html.Button(children, id={"type": "pf-link", "kind": kind, "key": key, "idx": idx}, n_clicks=0,
+                      type="button", className="pf-link", style={**_PF_LINK_BTN_STYLE, **(style or {})})
+    if title:
+        btn.title = title
+    return btn
+
+
+# --- Sidebar -----------------------------------------------------------------
+
+def _render_portfolio_nav(portfolios, active_id, panel_open):
+    if not portfolios:
+        return html.Div("Track holdings, P&L and fund/Congress activity. Start one with +.",
+                        style={"fontSize": "12px", "color": "var(--body-text)", "padding": "0 10px",
+                               "lineHeight": "1.5"})
+    shown = _pf_find(portfolios, active_id)
+    rows = []
+    for p in portfolios:
+        on = panel_open and shown is not None and p["id"] == shown["id"]
+        rows.append(html.Button(
+            id={"type": "pf-nav", "id": p["id"]}, n_clicks=0, type="button", title=p["name"],
+            className="pf-nav-row",
+            style={**_sidebar_nav_row_style(on), "border": "none", "fontFamily": "inherit", "width": "100%",
+                   "textAlign": "left"},
+            children=[
+                html.Span(style={**_sidebar_nav_dot_style(on), "borderRadius": "2px"}),
+                html.Span(p["name"], style={"flex": "1", "minWidth": "0", "overflow": "hidden",
+                                            "textOverflow": "ellipsis", "whiteSpace": "nowrap"}),
+                html.Span(id={"type": "pf-nav-metric", "id": p["id"]}, style=_WATCHLIST_METRIC_STYLE),
+            ],
+        ))
+    return rows
+
+
+def _pf_nav_metric(portfolio, quotes):
+    if not portfolio["holdings"]:
+        return "empty"
+    _rows, totals = portfolio_data.position_rows(portfolio, quotes)
+    if not totals["value"] or totals["day_pct"] is None:
+        return "—"
+    return html.Span(_pf_signed_pct(totals["day_pct"]), style={"color": _pf_tone(totals["day_pct"])})
+
+
+# --- Panel sections ----------------------------------------------------------
+
+def _pf_stat_tiles(portfolio, totals, rows):
+    pct_mode = portfolio["mode"] == "pct"
+    top = max(rows, key=lambda r: r["weight"]) if rows and totals["value"] else None
+    over = pct_mode and totals["allocated"] > 100.05
+    pnl = totals["pnl"] if totals["cost"] else None
+
+    def tile(label, value, sub, value_color="var(--text)", sub_color="var(--body-text)"):
+        return html.Div(style=_KPI_TILE_STYLE, children=[
+            html.Span(label, style=_KPI_TILE_LABEL_STYLE),
+            html.Span(value, style={**_KPI_TILE_VALUE_STYLE, "color": value_color}),
+            html.Span(sub, style={**_KPI_TILE_SUB_STYLE, "color": sub_color}),
+        ])
+
+    return [
+        tile("Value", _pf_usd(totals["value"]),
+             f"{_pf_usd(totals['cost'])} invested" if totals["cost"] else "nothing sized yet"),
+        tile("Total return", _pf_signed_usd(pnl), "no cost basis yet" if pnl is None
+             else f"{_pf_signed_pct(totals['pnl_pct'], 1)} since entry", _pf_tone(pnl), _pf_tone(pnl)),
+        tile("Today", _pf_signed_usd(totals["day_usd"]) if totals["value"] else "—",
+             _pf_signed_pct(totals["day_pct"]) if totals["value"] else " ",
+             _pf_tone(totals["day_usd"]), _pf_tone(totals["day_usd"])),
+        tile("Allocated", f"{totals['allocated']:.1f}%",
+             "of portfolio size" if pct_mode else "always 100% in $ mode",
+             "var(--down)" if over else "var(--text)", "var(--down)" if over else "var(--body-text)"),
+        tile("Top position", top["t"] if top else "—",
+             f"{top['weight']:.1f}% of value" if top else " "),
+    ]
+
+
+def _pf_allocation(portfolio, rows, totals):
+    pct_mode = portfolio["mode"] == "pct"
+    allocated = totals["allocated"]
+    scale = max(100.0, allocated) if pct_mode else (allocated or 100.0)
+    segs = [(r["t"], _PF_COLORS[i % len(_PF_COLORS)], r["alloc"]) for i, r in enumerate(rows) if r["alloc"] > 0]
+    bar = [html.Div(title=f"{t} {a:.1f}%", style={"height": "12px", "backgroundColor": c,
+                                                   "width": f"{a / scale * 100:.3f}%"})
+           for t, c, a in segs]
+    legend = [html.Div(style={"display": "flex", "alignItems": "center", "gap": "6px", "fontSize": "12px"},
+                       children=[html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px",
+                                                  "backgroundColor": c}),
+                                 html.Span(t, style={"fontFamily": _MONO, "color": "var(--text)"}),
+                                 html.Span(f"{a:.1f}%", style={"fontFamily": _MONO, "color": "var(--body-text)"})])
+              for t, c, a in segs]
+    if pct_mode and allocated < 99.95:
+        legend.append(html.Div(style={"display": "flex", "alignItems": "center", "gap": "6px", "fontSize": "12px"},
+                               children=[html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px",
+                                                          "border": "1px solid var(--border)"}),
+                                         html.Span("Unallocated", style={"fontFamily": _MONO,
+                                                                          "color": "var(--text)"}),
+                                         html.Span(f"{100 - allocated:.1f}%",
+                                                   style={"fontFamily": _MONO, "color": "var(--body-text)"})]))
+    if not segs:
+        note, color = "Size a holding to see its share of the portfolio", "var(--body-text)"
+    elif pct_mode and allocated > 100.05:
+        note, color = f"Over-allocated by {allocated - 100:.1f}% — reduce a position", "var(--down)"
+    elif pct_mode and allocated < 99.95:
+        note, color = f"{100 - allocated:.1f}% left to allocate", "var(--body-text)"
+    elif pct_mode:
+        note, color = "Fully allocated", "var(--body-text)"
+    else:
+        note, color = "Weights from today's value of each position", "var(--body-text)"
+    return bar, legend, note, {"fontSize": "12px", "color": color}
+
+
+def _pf_holdings_head(pct_mode):
+    right = {"textAlign": "right"}
+    return [html.Span("Security"), html.Span("Target %" if pct_mode else "Amount", title=(
+                "Share of the portfolio size invested at the entry price" if pct_mode
+                else "Dollars invested at the entry price")),
+            html.Span("Est. value" if pct_mode else "Weight"), html.Span("Entry price"), html.Span("Day", style=right),
+            html.Span("P&L $", style=right), html.Span("P&L %", style=right), html.Span()]
+
+
+def _pf_holding_rows(portfolio, rows, titles):
+    if not rows:
+        return html.Div("No holdings yet. Add a ticker below, or move one in from the watchlist.",
+                        style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)",
+                               "borderBottom": _PF_ROW_LINE})
+    pct_mode = portfolio["mode"] == "pct"
+    max_weight = max((r["weight"] for r in rows), default=0) or 1
+    out = []
+    for i, r in enumerate(rows):
+        t, color = r["t"], _PF_COLORS[i % len(_PF_COLORS)]
+        size = r["pct"] if pct_mode else r["amt"]
+        sized = bool(r["cost"])
+        out.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_HOLDINGS_GRID},
+                            children=[
+            html.Div(style={"display": "flex", "gap": "10px", "alignItems": "center", "minWidth": "0"}, children=[
+                html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px", "flex": "none",
+                                 "backgroundColor": color}),
+                _pf_link("company", t, f"h{i}", t, style={"width": "52px", "flex": "none"},
+                         title=f"Open {t} in Companies"),
+                html.Span(_pf_short_name(titles.get(t, "")), style={"color": "var(--body-text)", "whiteSpace": "nowrap",
+                                                                    "overflow": "hidden", "textOverflow": "ellipsis"}),
+            ]),
+            html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE,
+                            "borderColor": "var(--border)" if sized else "var(--accent)"},
+                     children=[
+                         html.Span("" if pct_mode else "$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+                         dcc.Input(id={"type": "pf-amount", "t": t}, type="number", min=0, debounce=True,
+                                   className="pf-bare-input",
+                                   value=round(size, 2) if size else 0, step=0.1 if pct_mode else 1,
+                                   style=_PF_BARE_INPUT_STYLE),
+                         html.Span("%" if pct_mode else "", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+                     ]),
+            html.Div(style={"display": "flex", "alignItems": "center", "gap": "10px"}, children=[
+                html.Div(style={"flex": "1", "height": "4px", "backgroundColor": "var(--card-bg-2)",
+                                "borderRadius": "2px"},
+                         children=html.Div(style={"height": "4px", "borderRadius": "2px", "backgroundColor": color,
+                                                  "width": f"{r['weight'] / max_weight * 100:.1f}%"})),
+                html.Span((_pf_usd(r["value"]) if pct_mode else f"{r['weight']:.1f}%") if sized else "—",
+                          style={"fontFamily": _MONO, "fontSize": "12px", "color": "var(--text)",
+                                 "minWidth": "58px", "textAlign": "right", "whiteSpace": "nowrap"}),
+            ]),
+            html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE, "gap": "2px"}, children=[
+                html.Span("$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+                dcc.Input(id={"type": "pf-entry", "t": t}, type="number", min=0, debounce=True,
+                          className="pf-bare-input",
+                          value=round(r["entry"], 2) if r["entry"] else None, step=0.01,
+                          style=_PF_BARE_INPUT_STYLE),
+            ]),
+            html.Span(_pf_signed_pct(r["day_pct"]), style={**_PF_NUM_STYLE, "color": _pf_tone(r["day_pct"])}),
+            html.Span(_pf_signed_usd(r["pnl"]) if sized else "—",
+                      style={**_PF_NUM_STYLE, "color": _pf_tone(r["pnl"] if sized else None)}),
+            html.Span(_pf_signed_pct(r["pnl_pct"], 1) if sized else "—",
+                      style={**_PF_NUM_STYLE, "color": _pf_tone(r["pnl_pct"] if sized else None)}),
+            html.Button("×", id={"type": "pf-remove", "t": t}, n_clicks=0, type="button", title=f"Remove {t}",
+                        className="pf-remove-btn", **{"aria-label": f"Remove {t}"}, style=_PF_ICON_BTN_STYLE),
+        ]))
+    return out
+
+
+def _pf_congress_summary(trades):
+    if not trades:
+        return "—", "var(--body-text)"
+    buys = sum(1 for t in trades if t["side"] == "buy")
+    sells = len(trades) - buys
+    parts = ([f"{buys} buy{'s' if buys != 1 else ''}"] if buys else []) + \
+            ([f"{sells} sell{'s' if sells != 1 else ''}"] if sells else [])
+    color = "var(--up)" if buys > sells else "var(--down)" if sells > buys else "var(--body-text)"
+    return " · ".join(parts), color
+
+
+def _pf_watch_rows(portfolio, quotes, titles, index, congress):
+    watch = portfolio["watch"]
+    if not watch:
+        return html.Div("Nothing on this portfolio's watchlist. Add tickers you're tracking but haven't bought.",
+                        style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)",
+                               "borderBottom": _PF_ROW_LINE})
+    right = {"textAlign": "right"}
+    head = html.Div(style={**_PF_TABLE_HEAD_STYLE, "gridTemplateColumns": _PF_WATCH_GRID}, children=[
+        html.Span("Security"), html.Span("Price", style=right), html.Span("Day", style=right),
+        html.Span("Funds", style=right, title=f"How many of the {index.manager_count} largest 13F filers we track "
+                                               "hold it among their top positions"),
+        html.Span("Congress 90d", style=right), html.Span(), html.Span(),
+    ])
+    rows = []
+    for i, t in enumerate(watch):
+        q = quotes.get(t) or {}
+        cong_text, cong_color = _pf_congress_summary(congress.get(t))
+        rows.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_WATCH_GRID},
+                             children=[
+            html.Div(style={"display": "flex", "gap": "10px", "alignItems": "center", "minWidth": "0"}, children=[
+                html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px", "flex": "none",
+                                 "border": "1px solid var(--body-text)"}),
+                _pf_link("company", t, f"w{i}", t, style={"width": "52px", "flex": "none"},
+                         title=f"Open {t} in Companies"),
+                html.Span(_pf_short_name(titles.get(t, "")), style={"color": "var(--body-text)", "whiteSpace": "nowrap",
+                                                                    "overflow": "hidden", "textOverflow": "ellipsis"}),
+            ]),
+            html.Span(f"${q['price']:,.2f}" if q.get("price") else "—", style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+            html.Span(_pf_signed_pct(q.get("day_pct")), style={**_PF_NUM_STYLE, "color": _pf_tone(q.get("day_pct"))}),
+            html.Span(str(index.holder_counts.get(t, 0)), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+            html.Span(cong_text, style={**_PF_NUM_STYLE, "fontSize": "12px", "color": cong_color}),
+            html.Button("Move to holdings →", id={"type": "pf-watch-move", "t": t}, n_clicks=0, type="button",
+                        **{"aria-label": f"Move {t} to holdings"}, style=_PF_SECONDARY_BTN_STYLE),
+            html.Button("×", id={"type": "pf-watch-remove", "t": t}, n_clicks=0, type="button",
+                        title=f"Remove {t} from watchlist", className="pf-remove-btn",
+                        **{"aria-label": f"Remove {t} from watchlist"}, style=_PF_ICON_BTN_STYLE),
+        ]))
+    return html.Div(style={"overflowX": "auto"}, children=html.Div(style={"minWidth": "760px"}, children=[head] + rows))
+
+
+_PF_ACTIVITY_LIMIT = 8
+_PF_MOVES_PER_TICKER = 2
+
+
+def _pf_activity(held, index, congress):
+    """Newest-first list of what tracked funds (latest 13F) and members of
+    Congress (last 90 days) did in the held tickers. Each ticker contributes
+    at most _PF_MOVES_PER_TICKER fund moves -- the biggest by fund weight --
+    so a widely-held stock doesn't crowd out the rest."""
+    items = []
+    for t in held:
+        moves = sorted(index.moves.get(t, []), key=lambda m: -m["weight"])[:_PF_MOVES_PER_TICKER]
+        for m in moves:
+            name = _short_manager_name(m["manager"])
+            if m["kind"] == "new":
+                text = f"{name} opened a position, {m['weight']:.1f}% of fund"
+            else:
+                verb = "added" if m["kind"] == "added" else "trimmed"
+                text = f"{name} {verb} {abs(m['change_pct']):.0f}%, now {m['weight']:.1f}% of fund"
+            try:
+                when = date.fromisoformat(m["date"])
+            except (TypeError, ValueError):
+                when = None
+            items.append({"t": t, "text": text, "src": "13F", "date": when,
+                          "up": m["kind"] != "trimmed", "link": ("manager", m["cik"])})
+        # One line per member and direction (trades come newest first, so
+        # the first seen carries the latest date); repeat trades add up.
+        grouped = {}
+        for tr in congress.get(t, []):
+            g = grouped.setdefault((tr["member_key"], tr["side"]), {**tr, "n": 0, "low": 0, "high": 0})
+            g["n"] += 1
+            g["low"] += tr["low"] or 0
+            g["high"] += tr["high"] or 0
+        for g in list(grouped.values())[:3]:
+            verb = "bought" if g["side"] == "buy" else "sold"
+            chamber = {"house": "House", "senate": "Senate"}.get(g["chamber"], "Congress")
+            times = f" in {g['n']} trades" if g["n"] > 1 else ""
+            items.append({"t": t, "text": f"{g['member']} {verb} {_pf_money_range(g['low'], g['high'])}{times}",
+                          "src": f"Congress · {chamber}", "date": g["date"], "up": g["side"] == "buy",
+                          "link": ("politician", g["member_key"])})
+    if not items:
+        return html.Div("No recent fund moves or Congress trades in these tickers." if held
+                        else "Add holdings to see what funds and Congress are doing in them.",
+                        style={"padding": "16px 20px", "fontSize": "13px", "color": "var(--body-text)"})
+    items.sort(key=lambda it: it["date"] or date.min, reverse=True)
+    out = []
+    for i, it in enumerate(items[:_PF_ACTIVITY_LIMIT]):
+        kind, key = it["link"]
+        out.append(html.Div(
+            style={"display": "grid", "gridTemplateColumns": "52px minmax(0,1fr) auto", "gap": "10px",
+                   "alignItems": "baseline", "padding": "11px 20px", "borderBottom": _PF_ROW_LINE,
+                   "fontSize": "13px"},
+            children=[
+                html.Span(it["t"], style={"fontFamily": _MONO, "fontWeight": "500"}),
+                html.Div(style={"display": "flex", "flexDirection": "column", "gap": "2px", "minWidth": "0"},
+                         children=[
+                             _pf_link(kind, key, f"a{i}", it["text"],
+                                      style={"fontFamily": "inherit", "fontWeight": "400", "color": "var(--text)"},
+                                      title="Open in " + ("Managers" if kind == "manager" else "Politicians")),
+                             html.Span(it["src"], style={"fontSize": "11px", "fontFamily": _MONO,
+                                                         "color": "var(--up)" if it["up"] else "var(--down)"}),
+                         ]),
+                html.Span(f"{it['date']:%b} {it['date'].day}" if it["date"] else "",
+                          style={"fontFamily": _MONO, "fontSize": "11px", "color": "var(--body-text)",
+                                 "whiteSpace": "nowrap"}),
+            ]))
+    return out
+
+
+def _pf_overlap(rows, index):
+    weights = {r["t"]: r["weight"] for r in rows if r["weight"] > 0}
+    funds = portfolio_data.closest_funds(weights, index) if weights else []
+    if not funds:
+        return html.Div("Size some holdings to compare them with tracked funds." if not weights
+                        else "No tracked fund holds these tickers among its top positions.",
+                        style={"padding": "16px 20px", "fontSize": "13px", "color": "var(--body-text)"})
+    out = []
+    for i, f in enumerate(funds):
+        shared = f["shared"]
+        shared_text = "Shared: " + ", ".join(shared[:6]) + (f" +{len(shared) - 6}" if len(shared) > 6 else "")
+        out.append(html.Button(
+            id={"type": "pf-link", "kind": "manager", "key": f["cik"], "idx": f"o{i}"}, n_clicks=0, type="button",
+            className="pf-row", title=f"Open {f['name']} in Managers",
+            style={"display": "flex", "flexDirection": "column", "gap": "6px", "padding": "11px 20px",
+                   "borderTop": "none", "borderLeft": "none", "borderRight": "none", "borderBottom": _PF_ROW_LINE,
+                   "fontSize": "13px", "cursor": "pointer", "width": "100%", "backgroundColor": "transparent",
+                   "color": "var(--text)", "fontFamily": "inherit", "textAlign": "left"},
+            children=[
+                html.Div(style={"display": "flex", "justifyContent": "space-between", "gap": "10px", "width": "100%"},
+                         children=[html.Span(_short_manager_name(f["name"]), style={"fontWeight": "500"}),
+                                   html.Span(f"{f['overlap']:.1f}%", style={"fontFamily": _MONO})]),
+                html.Div(style={"height": "4px", "backgroundColor": "var(--card-bg-2)", "borderRadius": "2px",
+                                "width": "100%"},
+                         children=html.Div(style={"height": "4px", "borderRadius": "2px",
+                                                  "backgroundColor": "var(--body-text)",
+                                                  "width": f"{min(100.0, f['overlap']):.1f}%"})),
+                html.Span(shared_text, style={"fontSize": "11px", "color": "var(--body-text)", "fontFamily": _MONO}),
+            ]))
+    return out
+
+
+def _pf_suggestion_chips(query, exclude, id_type, limit=5):
+    """Ticker chips under an add box: matches for what's typed, else the
+    stocks the most tracked funds hold."""
+    q = (query or "").strip()
+    if q:
+        companies = load_ticker_map(_session)
+        if len(q) >= 2:
+            matches = [c["ticker"].upper() for c in search_companies(q, companies, limit=limit + len(exclude))]
+        else:
+            qu = q.upper()
+            matches = sorted({c["ticker"].upper() for c in companies if c["ticker"].upper().startswith(qu)},
+                             key=lambda t: (len(t), t))
+    else:
+        index = portfolio_data.holders_index(load_ticker_map(_session))
+        matches = [t for t, _n in index.holder_counts.most_common(limit + len(exclude))]
+    titles = _pf_ticker_titles()
+    chips = []
+    for t in matches:
+        if t in exclude:
+            continue
+        first_word = (titles.get(t) or "").split(" ")[0].rstrip(",.")
+        chips.append(html.Button(f"{t} · {first_word}" if first_word else t, id={"type": id_type, "t": t},
+                                 n_clicks=0, type="button", className="pf-chip", style=_PF_CHIP_STYLE))
+        if len(chips) >= limit:
+            break
+    return chips
+
+
+def _empty_portfolio_figure(theme):
+    colors = _chart_colors(theme)
+    fig = go.Figure()
+    fig.update_layout(height=240, paper_bgcolor=colors["surface"], plot_bgcolor=colors["surface"],
+                      margin=dict(l=0, r=0, t=0, b=0), xaxis=dict(visible=False), yaxis=dict(visible=False))
+    return fig
+
+
+def build_portfolio_figure(series, theme="dark", mobile=False):
+    colors = _chart_colors(theme)
+    up = float(series.iloc[-1]) >= float(series.iloc[0])
+    color = _PRICE_UP_COLOR if up else _PRICE_DOWN_COLOR
+    lo, hi = float(series.min()), float(series.max())
+    pad = (hi - lo) * 0.08 or max(hi * 0.01, 1)
+    fig = go.Figure(go.Scatter(
+        x=list(series.index), y=series.values, mode="lines", name="Value",
+        line=dict(width=1.8, color=color), fill="tozeroy",
+        fillcolor="rgba(34,197,94,0.12)" if up else "rgba(239,68,68,0.12)",
+        hovertemplate="%{x|%b %d, %Y}<br>%{y:$,.0f}<extra></extra>",
+    ))
+    fig.update_layout(
+        height=240, margin=dict(l=4, r=4, t=6, b=24) if mobile else dict(l=10, r=10, t=6, b=24),
+        paper_bgcolor=colors["surface"], plot_bgcolor=colors["surface"], showlegend=False,
+        hovermode="x", dragmode=False,
+        hoverlabel=dict(bgcolor=colors["hover_bg"], bordercolor=colors["axis_line"],
+                        font=dict(color=colors["primary_text"], size=12)),
+        xaxis=dict(showgrid=False, showline=False, tickfont=dict(color=colors["muted_text"], size=11),
+                   showspikes=True, spikemode="across", spikedash="dot", spikethickness=1,
+                   spikecolor=colors["muted_text"], fixedrange=True),
+        yaxis=dict(showgrid=False, zeroline=False, range=[lo - pad, hi + pad], side="right",
+                   tickprefix="$", tickformat=",.0f", tickfont=dict(color=colors["muted_text"], size=11),
+                   showticklabels=not mobile, fixedrange=True),
+    )
+    return fig
+
+
 def _tracker_panel_style(view):
     return {"display": "block" if view == _DEFAULT_VIEW else "none"}
 
@@ -4081,6 +4846,9 @@ app.layout = html.Div(
         dcc.Store(id="theme-store", storage_type="local", data="dark"),
         # See the Watchlist notes above _WATCHLIST_RECENT_DAYS for the item shape.
         dcc.Store(id="watchlist-store", storage_type="local", data=[]),
+        # See the Portfolios notes above _MONO for both.
+        dcc.Store(id="portfolios-store", storage_type="local", data=[]),
+        dcc.Store(id="active-portfolio", storage_type="local", data=None),
         # storage_type="session": a refresh keeps whichever tracker was
         # open, but a brand-new tab/session lands back on _DEFAULT_VIEW.
         # Nothing reads this store server-side (see the clientside nav
@@ -4150,6 +4918,8 @@ app.layout = html.Div(
                 html.Div(id="manager-panel", style=_tracker_panel_style("manager"),
                           children=html.Div(style=_APP_CONTENT_STYLE, children=_manager_tracker_children())),
                 html.Div(id="politician-panel", style=_tracker_panel_style("politician"), children=None),
+                html.Div(id="portfolio-panel", style=_tracker_panel_style("portfolio"),
+                         children=_portfolio_panel_children()),
                 # Below whichever panel is showing -- moved out of the
                 # sidebar footer, where it took up room on every screen.
                 # Privacy link at its right end -- discreet, but on every view
@@ -4260,7 +5030,7 @@ app.clientside_callback(
     """
     function(nManagers, nCongress, nCompanies) {
         if (!nManagers && !nCongress && !nCompanies) {
-            return Array(10).fill(window.dash_clientside.no_update);
+            return Array(11).fill(window.dash_clientside.no_update);
         }
         const trig = window.dash_clientside.callback_context.triggered_id;
         const view = trig === "nav-managers" ? "manager" : trig === "nav-congress" ? "politician" : "company";
@@ -4306,7 +5076,8 @@ app.clientside_callback(
         // display swap below) return to the incoming one's -- the top on a
         // first visit. Re-clicking the open tab leaves the scroll alone.
         window.__viewScroll = window.__viewScroll || {};
-        const panelIds = {manager: "manager-panel", politician: "politician-panel", company: "company-panel"};
+        const panelIds = {manager: "manager-panel", politician: "politician-panel", company: "company-panel",
+                          portfolio: "portfolio-panel"};
         const current = Object.keys(panelIds).find(function (v) {
             const el = document.getElementById(panelIds[v]);
             return el && el.style.display !== "none";
@@ -4334,6 +5105,7 @@ app.clientside_callback(
             {display: view === "company" ? "block" : "none"},
             {display: view === "manager" ? "block" : "none"},
             {display: view === "politician" ? "block" : "none"},
+            {display: "none"},
             rowStyle(view === "manager"), dotStyle(view === "manager"),
             rowStyle(view === "politician"), dotStyle(view === "politician"),
             rowStyle(view === "company"), dotStyle(view === "company"),
@@ -4344,6 +5116,7 @@ app.clientside_callback(
     Output("company-panel", "style"),
     Output("manager-panel", "style"),
     Output("politician-panel", "style"),
+    Output("portfolio-panel", "style"),
     Output("nav-managers", "style"),
     Output("nav-managers-dot", "style"),
     Output("nav-congress", "style"),
@@ -4556,6 +5329,7 @@ def update_global_search_suggestions(query):
     Output("company-panel", "style", allow_duplicate=True),
     Output("manager-panel", "style", allow_duplicate=True),
     Output("politician-panel", "style", allow_duplicate=True),
+    Output("portfolio-panel", "style", allow_duplicate=True),
     Output("nav-managers", "style", allow_duplicate=True),
     Output("nav-managers-dot", "style", allow_duplicate=True),
     Output("nav-congress", "style", allow_duplicate=True),
@@ -4591,12 +5365,15 @@ def update_global_search_suggestions(query):
     # A sidebar watchlist row. Manager rows only switch the view here --
     # select_manager_candidate loads them by CIK (see _WATCHLIST_RECENT_DAYS's notes).
     Input({"type": "watchlist-item", "kind": ALL, "key": ALL}, "n_clicks"),
+    # A ticker, fund or member link in the Portfolio view -- same kind/key
+    # meanings as a watchlist row.
+    Input({"type": "pf-link", "kind": ALL, "key": ALL, "idx": ALL}, "n_clicks"),
     State("manager-input", "n_submit"),
     State("all-positions-table", "data"),
     prevent_initial_call=True,
 )
 def select_global_search_result(company_clicks, manager_clicks, member_clicks, holding_clicks,
-                                 top_buy_clicks, active_cell, _watchlist_clicks, manager_n_submit,
+                                 top_buy_clicks, active_cell, _watchlist_clicks, _pf_link_clicks, manager_n_submit,
                                  all_positions_data):
     # IMPORTANT: this callback must never declare company-input,
     # politician-chamber-tabs, or politician-input as Outputs, even
@@ -4634,7 +5411,7 @@ def select_global_search_result(company_clicks, manager_clicks, member_clicks, h
             raise PreventUpdate  # fires with all-zero clicks whenever either list re-renders
         view = "company"
         pending_company_selection = triggered["ticker"]
-    elif isinstance(triggered, dict) and triggered["type"] == "watchlist-item":
+    elif isinstance(triggered, dict) and triggered["type"] in ("watchlist-item", "pf-link"):
         if not ctx.triggered[0]["value"]:
             raise PreventUpdate  # fires with all-zero clicks whenever the watchlist re-renders
         view = triggered["kind"]
@@ -4665,6 +5442,7 @@ def select_global_search_result(company_clicks, manager_clicks, member_clicks, h
         {"display": "block" if view == "company" else "none"},
         {"display": "block" if view == "manager" else "none"},
         {"display": "block" if view == "politician" else "none"},
+        {"display": "none"},
         _sidebar_nav_row_style(view == "manager"), _sidebar_nav_dot_style(view == "manager"),
         _sidebar_nav_row_style(view == "politician"), _sidebar_nav_dot_style(view == "politician"),
         _sidebar_nav_row_style(view == "company"), _sidebar_nav_dot_style(view == "company"),
@@ -4773,21 +5551,28 @@ def clear_pending_politician_selection(_value):
     Output("top-account-bar", "children"),
     Output("mobile-account-bar", "children"),
     Output("watchlist-store", "data", allow_duplicate=True),
+    Output("portfolios-store", "data", allow_duplicate=True),
     Input("page-load-trigger", "data"),
     State("watchlist-store", "data"),
+    State("portfolios-store", "data"),
     prevent_initial_call="initial_duplicate",
 )
-def sync_account_on_load(_trigger, local_items):
+def sync_account_on_load(_trigger, local_items, local_portfolios):
     if not accounts.current_user.is_authenticated:
-        return _render_account_area(), _render_top_account_bar(), _render_top_account_bar(), no_update
+        return _render_account_area(), _render_top_account_bar(), _render_top_account_bar(), no_update, no_update
     user_id = accounts.current_user.id
     items = accounts.load_watchlist(user_id)
+    portfolios = accounts.load_portfolios(user_id)
     if flask.session.pop(accounts.MERGE_LOCAL_WATCHLIST_KEY, False):
         saved = {(i["kind"], str(i["key"])) for i in items}
         items = accounts.save_watchlist(
             user_id, items + [i for i in local_items or []
                               if isinstance(i, dict) and (i.get("kind"), str(i.get("key"))) not in saved])
-    return _render_account_area(), _render_top_account_bar(), _render_top_account_bar(), items
+        # Portfolios made in this browser before logging in join the account's.
+        saved_ids = {p["id"] for p in portfolios}
+        portfolios = accounts.save_portfolios(
+            user_id, portfolios + [p for p in accounts.clean_portfolios(local_portfolios) if p["id"] not in saved_ids])
+    return _render_account_area(), _render_top_account_bar(), _render_top_account_bar(), items, portfolios
 
 
 # Watchlist (see the notes above _WATCHLIST_RECENT_DAYS). Fires on page load too, once
@@ -7745,10 +8530,13 @@ def generate_manager(_n_submit, query):
     # A sidebar watchlist manager row (key is the CIK) --
     # select_global_search_result switches to the Managers view alongside.
     Input({"type": "watchlist-item", "kind": "manager", "key": ALL}, "n_clicks"),
+    # A fund link in the Portfolio view (key is the CIK), same as above.
+    Input({"type": "pf-link", "kind": "manager", "key": ALL, "idx": ALL}, "n_clicks"),
     prevent_initial_call=True,
 )
-def select_manager_candidate(candidate_clicks, suggestion_clicks, top_buy_manager_clicks, _watchlist_clicks):
-    if ctx.triggered_id and ctx.triggered_id["type"] == "watchlist-item":
+def select_manager_candidate(candidate_clicks, suggestion_clicks, top_buy_manager_clicks, _watchlist_clicks,
+                             _pf_link_clicks):
+    if ctx.triggered_id and ctx.triggered_id["type"] in ("watchlist-item", "pf-link"):
         if not ctx.triggered[0]["value"]:
             raise PreventUpdate  # fires with all-zero clicks whenever the watchlist re-renders
         cik = ctx.triggered_id["key"]
@@ -8629,6 +9417,467 @@ def clear_politician_filters(_n_clicks, full_data):
     # replicate that here the way clear_position_filters (manager tracker,
     # which uses sort_action="custom") has to.
     return [None] * (len(_POLITICIAN_FILTER_FIELDS) * 2) + [full_data or []]
+
+
+# ---------------------------------------------------------------------------
+# Portfolio callbacks (see the Portfolios notes above _MONO)
+# ---------------------------------------------------------------------------
+
+_PF_NOTE_STYLE = {"padding": "10px 20px", "display": "flex", "justifyContent": "space-between",
+                  "alignItems": "center", "gap": "12px", "fontSize": "13px", "color": "var(--accent)",
+                  "backgroundColor": "var(--pill-active)", "borderBottom": _PF_ROW_LINE}
+_PF_CAPITAL_ROW_STYLE = {"display": "flex", "alignItems": "center", "gap": "8px", "fontSize": "12px",
+                         "color": "var(--body-text)", "flexWrap": "wrap"}
+_PF_TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,11}$")
+# Two numbers within this are the same edit: inputs show values rounded to
+# cents / hundredths of a percent, and re-rendering them echoes that rounded
+# value back -- which must not overwrite the stored, unrounded one.
+_PF_SAME_VALUE = 0.0051
+
+# Every view switch sets the same 11 props: which view is active, each
+# panel's visibility, and the three tracker nav rows' active styling.
+_VIEW_SWITCH_OUTPUTS = [
+    Output("active-view", "data", allow_duplicate=True),
+    Output("company-panel", "style", allow_duplicate=True),
+    Output("manager-panel", "style", allow_duplicate=True),
+    Output("politician-panel", "style", allow_duplicate=True),
+    Output("portfolio-panel", "style", allow_duplicate=True),
+    Output("nav-managers", "style", allow_duplicate=True),
+    Output("nav-managers-dot", "style", allow_duplicate=True),
+    Output("nav-congress", "style", allow_duplicate=True),
+    Output("nav-congress-dot", "style", allow_duplicate=True),
+    Output("nav-companies", "style", allow_duplicate=True),
+    Output("nav-companies-dot", "style", allow_duplicate=True),
+]
+
+
+def _view_switch_values(view):
+    shown = lambda v: {"display": "block" if view == v else "none"}  # noqa: E731
+    return (view, shown("company"), shown("manager"), shown("politician"), shown("portfolio"),
+            _sidebar_nav_row_style(view == "manager"), _sidebar_nav_dot_style(view == "manager"),
+            _sidebar_nav_row_style(view == "politician"), _sidebar_nav_dot_style(view == "politician"),
+            _sidebar_nav_row_style(view == "company"), _sidebar_nav_dot_style(view == "company"))
+
+
+def _pf_panel_open(style):
+    return (style or {}).get("display") == "block"
+
+
+def _portfolios_base(local):
+    """Same idea as _watchlist_base: the account's saved portfolios when
+    logged in (another device may have changed them), else this browser's."""
+    if accounts.current_user.is_authenticated:
+        return accounts.load_portfolios(accounts.current_user.id)
+    return accounts.clean_portfolios(local)
+
+
+def _commit_portfolios(portfolios):
+    if accounts.current_user.is_authenticated:
+        return accounts.save_portfolios(accounts.current_user.id, portfolios)
+    return accounts.clean_portfolios(portfolios)
+
+
+def _pf_resolve_ticker(text):
+    """A typed ticker or company name -> (TICKER, quote), or (None, reason)."""
+    q = (text or "").strip()
+    if not q:
+        return None, None
+    companies = load_ticker_map(_session)
+    candidates = []
+    if _PF_TICKER_RE.match(q.upper()):
+        candidates.append(q.upper())
+    candidates += [c["ticker"].upper() for c in search_companies(q, companies, limit=1)]
+    for t in dict.fromkeys(candidates):
+        quote = fetch_quotes([t]).get(t)
+        if quote and quote.get("price"):
+            return t, quote
+    return None, (f"No price data for {q.upper()}" if candidates else f"No match for “{q}”")
+
+
+@app.callback(
+    Output("sidebar-portfolios-list", "children"),
+    Input("portfolios-store", "data"),
+    Input("active-portfolio", "data"),
+    Input("portfolio-panel", "style"),
+)
+def render_portfolio_nav(portfolios, active_id, panel_style):
+    return _render_portfolio_nav(accounts.clean_portfolios(portfolios), active_id, _pf_panel_open(panel_style))
+
+
+# Each sidebar portfolio's day change, filled in after the rows render (same
+# pattern as update_watchlist_metrics, and on the same 5-minute refresh).
+@app.callback(
+    Output({"type": "pf-nav-metric", "id": ALL}, "children"),
+    Input("sidebar-portfolios-list", "children"),
+    Input("watchlist-refresh", "n_intervals"),
+    State("portfolios-store", "data"),
+)
+def update_portfolio_nav_metrics(_rows, _n, portfolios):
+    ids = [o["id"]["id"] for o in ctx.outputs_list]
+    if not ids:
+        return []
+    by_id = {p["id"]: p for p in accounts.clean_portfolios(portfolios)}
+    tickers = {h["t"] for p in by_id.values() for h in p["holdings"]}
+    quotes = fetch_quotes(tickers) if tickers else {}
+    return [_pf_nav_metric(by_id[i], quotes) if i in by_id else "" for i in ids]
+
+
+# A sidebar portfolio click: switch to the Portfolio view and show that
+# portfolio. Clientside for the same instant feel as the tracker nav.
+app.clientside_callback(
+    """
+    function(clicks) {
+        const nu = window.dash_clientside.no_update;
+        const cc = window.dash_clientside.callback_context;
+        // Fires with all-zero clicks whenever the list re-renders.
+        const hit = (cc.triggered || []).find(function (t) { return t.value; });
+        if (!hit) { return Array(12).fill(nu); }
+        const id = JSON.parse(hit.prop_id.slice(0, hit.prop_id.lastIndexOf("."))).id;
+        const panel = document.getElementById("portfolio-panel");
+        if (!panel || panel.style.display === "none") {
+            requestAnimationFrame(function () { window.scrollTo(0, 0); });
+        }
+        const hide = {display: "none"};
+        const row = {display: "flex", alignItems: "center", gap: "10px", padding: "9px 10px",
+                     borderRadius: "7px", cursor: "pointer", fontSize: "14px", fontWeight: "500",
+                     backgroundColor: "transparent", color: "var(--body-text)"};
+        const dot = {width: "6px", height: "6px", borderRadius: "50%", flex: "0 0 auto",
+                     backgroundColor: "var(--border)"};
+        return ["portfolio", hide, hide, hide, {display: "block"}, row, dot, row, dot, row, dot, id];
+    }
+    """,
+    *_VIEW_SWITCH_OUTPUTS,
+    Output("active-portfolio", "data", allow_duplicate=True),
+    Input({"type": "pf-nav", "id": ALL}, "n_clicks"),
+    prevent_initial_call=True,
+)
+
+
+@app.callback(
+    Output("portfolios-store", "data", allow_duplicate=True),
+    Output("active-portfolio", "data", allow_duplicate=True),
+    *_VIEW_SWITCH_OUTPUTS,
+    Input("pf-new-btn", "n_clicks"),
+    State("portfolios-store", "data"),
+    prevent_initial_call=True,
+)
+def new_portfolio(n_clicks, local):
+    if not n_clicks:
+        raise PreventUpdate
+    portfolios = _portfolios_base(local)
+    if len(portfolios) >= _PF_MAX_PORTFOLIOS:
+        raise PreventUpdate
+    pid = f"p{int(time.time() * 1000):x}"
+    names = {p["name"] for p in portfolios}
+    name = next(n for n in (["My portfolio"] if not portfolios else []) +
+                [f"Portfolio {i}" for i in range(len(portfolios) + 1, 100)] if n not in names)
+    portfolios.append({"id": pid, "name": name, "mode": "usd", "capital": 10000.0, "holdings": [], "watch": []})
+    return (_commit_portfolios(portfolios), pid, *_view_switch_values("portfolio"))
+
+
+# Every edit to the open portfolio. One callback (rather than one per
+# control) so there's a single writer of portfolios-store per change.
+# Re-rendering the holdings/watchlist rows re-fires the pattern-matched
+# Inputs with their current values, so each change is applied only if it
+# actually differs from what's stored (or is a real click).
+@app.callback(
+    Output("portfolios-store", "data", allow_duplicate=True),
+    Output("active-portfolio", "data", allow_duplicate=True),
+    Output("pf-add-input", "value"),
+    Output("pf-watch-input", "value"),
+    Output("pf-add-msg", "children"),
+    Output("pf-watch-msg", "children"),
+    Output("pf-note-text", "children"),
+    Output("pf-note", "style", allow_duplicate=True),
+    Input("pf-name-input", "value"),
+    Input("pf-mode-usd", "n_clicks"),
+    Input("pf-mode-pct", "n_clicks"),
+    Input("pf-capital-input", "value"),
+    Input({"type": "pf-amount", "t": ALL}, "value"),
+    Input({"type": "pf-entry", "t": ALL}, "value"),
+    Input({"type": "pf-remove", "t": ALL}, "n_clicks"),
+    Input("pf-add-input", "n_submit"),
+    Input({"type": "pf-add-suggest", "t": ALL}, "n_clicks"),
+    Input("pf-watch-input", "n_submit"),
+    Input({"type": "pf-watch-suggest", "t": ALL}, "n_clicks"),
+    Input({"type": "pf-watch-move", "t": ALL}, "n_clicks"),
+    Input({"type": "pf-watch-remove", "t": ALL}, "n_clicks"),
+    Input("pf-move-all", "n_clicks"),
+    Input("pf-delete-confirm", "submit_n_clicks"),
+    State("portfolios-store", "data"),
+    State("active-portfolio", "data"),
+    State("pf-add-input", "value"),
+    State("pf-watch-input", "value"),
+    prevent_initial_call=True,
+)
+def edit_portfolio(*args):
+    local, active_id, add_text, watch_text = args[-4:]
+    portfolios = _portfolios_base(local)
+    p = _pf_find(portfolios, active_id)
+    if p is None:
+        raise PreventUpdate
+    values = {t["prop_id"]: t["value"] for t in ctx.triggered}
+    changed = False
+    out = {"active": no_update, "add_value": no_update, "watch_value": no_update, "add_msg": no_update,
+           "watch_msg": no_update, "note": no_update}
+    held = lambda: {h["t"] for h in p["holdings"]}  # noqa: E731
+
+    def holding(t):
+        return next((h for h in p["holdings"] if h["t"] == t), None)
+
+    def number(v):
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
+
+    def add_holding(t, quote):
+        if t not in held():
+            p["holdings"].append({"t": t, "amt": 0.0, "pct": 0.0, "entry": round(quote["price"], 2)})
+        p["watch"] = [w for w in p["watch"] if w != t]
+
+    def move_to_holdings(tickers):
+        quotes = fetch_quotes(tickers)
+        moved = [t for t in tickers if (quotes.get(t) or {}).get("price")]
+        for t in moved:
+            add_holding(t, quotes[t])
+        if moved:
+            pct_mode = p["mode"] == "pct"
+            size = "a target %" if pct_mode else "an amount"
+            them = "it" if len(moved) == 1 else "them"
+            what = moved[0] if len(moved) == 1 else f"{len(moved)} positions"
+            out["note"] = (f"{what} moved to Holdings at {'0%' if pct_mode else '$0'} — enter {size} to size {them}. "
+                           f"Entry price{'s' if len(moved) > 1 else ''} set to today's.")
+        return bool(moved)
+
+    for prop_id, cid in ctx.triggered_prop_ids.items():
+        value = values.get(prop_id)
+        kind = cid["type"] if isinstance(cid, dict) else cid
+        t = cid.get("t") if isinstance(cid, dict) else None
+        if kind == "pf-name-input":
+            name = (value or "").strip()[:60] or "Untitled portfolio"
+            if name != p["name"]:
+                p["name"], changed = name, True
+        elif kind in ("pf-mode-usd", "pf-mode-pct") and value:
+            mode = "usd" if kind == "pf-mode-usd" else "pct"
+            if mode != p["mode"]:
+                p.update(portfolio_data.convert_mode(p, mode))
+                changed = True
+        elif kind == "pf-capital-input":
+            v = number(value)
+            if v is not None and v >= 0 and abs(v - p["capital"]) > _PF_SAME_VALUE:
+                p["capital"], changed = v, True
+        elif kind == "pf-amount" and holding(t):
+            v = max(number(value) or 0.0, 0.0)
+            field = "pct" if p["mode"] == "pct" else "amt"
+            h = holding(t)
+            if abs(v - h[field]) > _PF_SAME_VALUE:
+                h[field], changed = v, True
+        elif kind == "pf-entry" and holding(t):
+            v = number(value)
+            h = holding(t)
+            if v and v > 0 and abs(v - h["entry"]) > _PF_SAME_VALUE:
+                h["entry"], changed = v, True
+        elif kind == "pf-remove" and value and holding(t):
+            p["holdings"] = [h for h in p["holdings"] if h["t"] != t]
+            changed = True
+        elif kind in ("pf-add-input", "pf-add-suggest") and value:
+            ticker, quote_or_msg = (_pf_resolve_ticker(add_text) if kind == "pf-add-input"
+                                    else _pf_resolve_ticker(t))
+            if ticker:
+                add_holding(ticker, quote_or_msg)
+                changed = True
+                out["add_value"], out["add_msg"] = "", ""
+            elif quote_or_msg:
+                out["add_msg"] = quote_or_msg
+        elif kind in ("pf-watch-input", "pf-watch-suggest") and value:
+            ticker, quote_or_msg = (_pf_resolve_ticker(watch_text) if kind == "pf-watch-input"
+                                    else _pf_resolve_ticker(t))
+            if ticker:
+                if ticker in held():
+                    out["watch_msg"] = f"{ticker} is already in Holdings"
+                else:
+                    if ticker not in p["watch"]:
+                        p["watch"].append(ticker)
+                        changed = True
+                    out["watch_value"], out["watch_msg"] = "", ""
+            elif quote_or_msg:
+                out["watch_msg"] = quote_or_msg
+        elif kind == "pf-watch-move" and value and t in p["watch"]:
+            changed = move_to_holdings([t]) or changed
+        elif kind == "pf-watch-remove" and value and t in p["watch"]:
+            p["watch"] = [w for w in p["watch"] if w != t]
+            changed = True
+        elif kind == "pf-move-all" and value and p["watch"]:
+            changed = move_to_holdings(list(p["watch"])) or changed
+        elif kind == "pf-delete-confirm" and value:
+            portfolios = [x for x in portfolios if x["id"] != p["id"]]
+            out["active"] = portfolios[0]["id"] if portfolios else None
+            changed = True
+            break
+
+    if not changed and all(v is no_update for v in out.values()):
+        raise PreventUpdate
+    store = _commit_portfolios(portfolios) if changed else no_update
+    note_style = _PF_NOTE_STYLE if out["note"] is not no_update else no_update
+    return (store, out["active"], out["add_value"], out["watch_value"], out["add_msg"], out["watch_msg"],
+            out["note"], note_style)
+
+
+@app.callback(
+    Output("pf-note", "style", allow_duplicate=True),
+    Input("pf-note-dismiss", "n_clicks"),
+    Input("active-portfolio", "data"),
+    prevent_initial_call=True,
+)
+def hide_portfolio_note(_n, _active):
+    return _PF_HIDDEN
+
+
+# Fills the Portfolio panel. Only while it's open -- opening it (its style
+# changing) renders it fresh, so nothing is fetched for visitors who never
+# look at it.
+@app.callback(
+    Output("pf-body", "style"),
+    Output("pf-empty", "style"),
+    Output("pf-name-input", "value"),
+    Output("pf-subtitle", "children"),
+    Output("pf-mode-usd", "style"),
+    Output("pf-mode-pct", "style"),
+    Output("pf-capital-row", "style"),
+    Output("pf-capital-input", "value"),
+    Output("pf-stats", "children"),
+    Output("pf-alloc-bar", "children"),
+    Output("pf-alloc-legend", "children"),
+    Output("pf-alloc-note", "children"),
+    Output("pf-alloc-note", "style"),
+    Output("pf-holdings-head", "children"),
+    Output("pf-holdings-rows", "children"),
+    Output("pf-watch-count", "children"),
+    Output("pf-move-all", "children"),
+    Output("pf-move-all", "style"),
+    Output("pf-watch-rows", "children"),
+    Output("pf-activity", "children"),
+    Output("pf-overlap", "children"),
+    Input("portfolios-store", "data"),
+    Input("active-portfolio", "data"),
+    Input("portfolio-panel", "style"),
+    Input("watchlist-refresh", "n_intervals"),
+)
+def render_portfolio(portfolios, active_id, panel_style, _n):
+    if not _pf_panel_open(panel_style):
+        raise PreventUpdate
+    p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
+    if p is None:
+        return (_PF_HIDDEN, {"display": "block"}) + (no_update,) * 19
+    pct_mode = p["mode"] == "pct"
+    held = [h["t"] for h in p["holdings"]]
+    quotes = fetch_quotes(held + p["watch"]) if held or p["watch"] else {}
+    rows, totals = portfolio_data.position_rows(p, quotes)
+    titles = _pf_ticker_titles()
+    index = portfolio_data.holders_index(load_ticker_map(_session))
+    congress = portfolio_data.congress_trades(held + p["watch"])
+    bar, legend, alloc_note, alloc_note_style = _pf_allocation(p, rows, totals)
+    n = len(held)
+    subtitle = f"Portfolio · {n} holding{'s' if n != 1 else ''} · prices delayed up to 15 min"
+    watch_n = len(p["watch"])
+    return (
+        {"display": "flex", "flexDirection": "column", "gap": "24px"}, _PF_HIDDEN,
+        p["name"], subtitle,
+        _pf_segment_style(not pct_mode), _pf_segment_style(pct_mode),
+        _PF_CAPITAL_ROW_STYLE if pct_mode else _PF_HIDDEN, round(p["capital"], 2),
+        _pf_stat_tiles(p, totals, rows),
+        bar, legend, alloc_note, alloc_note_style,
+        _pf_holdings_head(pct_mode), _pf_holding_rows(p, rows, titles),
+        f"{watch_n} not yet held" if watch_n else "",
+        f"Move all {watch_n} to holdings →" if watch_n > 1 else "", _PF_PRIMARY_BTN_STYLE if watch_n > 1 else _PF_HIDDEN,
+        _pf_watch_rows(p, quotes, titles, index, congress),
+        _pf_activity(held, index, congress),
+        _pf_overlap(rows, index),
+    )
+
+
+app.clientside_callback(
+    """
+    function() {
+        const nu = window.dash_clientside.no_update;
+        const trig = window.dash_clientside.callback_context.triggered_id;
+        const keys = %s;
+        if (!trig) { return Array(keys.length + 1).fill(nu); }
+        const key = trig.replace("pf-range-", "");
+        const on = %s, off = %s;
+        return [key].concat(keys.map(function (k) { return k === key ? on : off; }));
+    }
+    """ % (json.dumps([k for k, _ in _PF_RANGES]), json.dumps(_pf_range_style(True)),
+           json.dumps(_pf_range_style(False))),
+    Output("pf-range", "data"),
+    *[Output(f"pf-range-{k}", "style") for k, _ in _PF_RANGES],
+    *[Input(f"pf-range-{k}", "n_clicks") for k, _ in _PF_RANGES],
+    prevent_initial_call=True,
+)
+
+
+@app.callback(
+    Output("pf-value-chart", "figure"),
+    Output("pf-value-chart", "style"),
+    Output("pf-chart-empty", "style"),
+    Output("pf-chart-value", "children"),
+    Output("pf-chart-change", "children"),
+    Output("pf-chart-change", "style"),
+    Output("pf-chart-high", "children"),
+    Output("pf-chart-low", "children"),
+    Input("portfolios-store", "data"),
+    Input("active-portfolio", "data"),
+    Input("pf-range", "data"),
+    Input("portfolio-panel", "style"),
+    Input("theme-store", "data"),
+    Input("viewport-is-mobile", "data"),
+)
+def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme, mobile):
+    if not _pf_panel_open(panel_style):
+        raise PreventUpdate
+    p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
+    if p is None:
+        raise PreventUpdate
+    range_key = range_key or _PF_DEFAULT_RANGE
+    held = [h["t"] for h in p["holdings"]]
+    quotes = fetch_quotes(held) if held else {}
+    rows, totals = portfolio_data.position_rows(p, quotes)
+    series = portfolio_data.value_history(rows, range_key)
+    chart_style = {"height": "240px"}
+    if len(series) < 2:
+        empty_style = {"height": "240px", "display": "flex", "alignItems": "center", "justifyContent": "center",
+                       "fontSize": "13px", "color": "var(--body-text)"}
+        return (_empty_portfolio_figure(theme), _PF_HIDDEN, empty_style, _pf_usd(totals["value"]), "",
+                {}, "—", "—")
+    start = float(series.iloc[0])
+    change = totals["value"] - start
+    pct = change / start * 100 if start else None
+    change_text = f"{_pf_signed_usd(change)} ({_pf_signed_pct(pct)}) {_PF_RANGE_PHRASE.get(range_key, '')}"
+    return (build_portfolio_figure(series, theme or "dark", bool(mobile)), chart_style, _PF_HIDDEN,
+            _pf_usd(totals["value"]), change_text,
+            {"fontFamily": _MONO, "fontSize": "13px", "color": _pf_tone(change)},
+            _pf_usd(float(series.max())), _pf_usd(float(series.min())))
+
+
+@app.callback(
+    Output("pf-add-suggestions", "children"),
+    Output("pf-watch-suggestions", "children"),
+    Input("pf-add-input", "value"),
+    Input("pf-watch-input", "value"),
+    Input("portfolios-store", "data"),
+    Input("active-portfolio", "data"),
+    Input("portfolio-panel", "style"),
+)
+def update_portfolio_suggestions(add_text, watch_text, portfolios, active_id, panel_style):
+    if not _pf_panel_open(panel_style):
+        raise PreventUpdate
+    p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
+    if p is None:
+        raise PreventUpdate
+    held = {h["t"] for h in p["holdings"]}
+    trig = ctx.triggered_id
+    add = _pf_suggestion_chips(add_text, held, "pf-add-suggest") if trig != "pf-watch-input" else no_update
+    watch = (_pf_suggestion_chips(watch_text, held | set(p["watch"]), "pf-watch-suggest")
+             if trig != "pf-add-input" else no_update)
+    return add, watch
 
 
 _rss_at_ready = _rss_mb()

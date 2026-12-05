@@ -120,6 +120,78 @@ a:hover { color: var(--text); }
     display: inline-block;
 }
 
+/* Portfolio view (see the Portfolios notes in dash_app.py). Hover states
+   live here since inline styles can't express :hover/:focus. */
+.pf-nav-row:hover,
+.pf-row:hover {
+    background-color: var(--card-bg-2) !important;
+}
+#pf-new-btn:hover,
+.pf-remove-btn:hover {
+    color: var(--text) !important;
+}
+.pf-remove-btn:hover {
+    color: var(--down) !important;
+}
+.pf-chip:hover {
+    border-color: var(--accent) !important;
+    color: var(--text) !important;
+}
+.pf-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.pf-name-input:hover,
+.pf-name-input:focus {
+    border-bottom-color: var(--border) !important;
+}
+/* dcc.Input puts style/className on a wrapper div; the <input> itself
+   gets the global input look (filled box, own padding/ring). Inside the
+   Portfolio view's own input boxes it should be bare and take its look
+   from the wrapper. Font size is left to the global rule (16px on phones
+   keeps iOS from zooming on focus) except for the name heading. */
+.dash-input-container.pf-bare-input input {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0;
+    width: 100%;
+    color: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    text-transform: inherit;
+}
+.dash-input-container.pf-bare-input input::placeholder {
+    text-transform: none;
+}
+.dash-input-container.pf-name-input input {
+    font-size: inherit !important;
+}
+.pf-input-box:focus-within {
+    border-color: var(--accent) !important;
+}
+/* Clear the absolutely-positioned Log in / Sign up bar, which sits over
+   the header's right-hand controls (it drops into its own row below
+   1100px -- see #top-account-bar). */
+@media (min-width: 1101px) {
+    #portfolio-panel .pf-header {
+        padding-top: 44px;
+    }
+}
+/* Number inputs inside the holdings table: no spinner arrows crowding
+   the right-aligned figures. */
+#pf-holdings-rows input[type=number]::-webkit-inner-spin-button,
+#pf-holdings-rows input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+#pf-holdings-rows input[type=number] {
+    -moz-appearance: textfield;
+}
+
 /* Log in / Sign up (or email + Log out) in the main column's top-right
    corner -- see _render_top_account_bar in dash_app.py. Absolutely
    positioned so it doesn't push the page down; on narrower desktop
@@ -479,6 +551,24 @@ a:hover { color: var(--text); }
        the logo row instead (#mobile-account-bar above). */
     #top-account-bar {
         display: none !important;
+    }
+
+    /* Portfolios: a 5th header row under the watchlist -- one scrolling
+       strip of pills rather than a stacked list. */
+    #sidebar-portfolios-section {
+        grid-row: 5;
+        grid-column: 1 / -1;
+    }
+    #sidebar-portfolios-list {
+        flex-direction: row !important;
+        overflow-x: auto;
+        gap: 6px !important;
+    }
+    #sidebar-portfolios-list .pf-nav-row {
+        width: auto !important;
+        flex: 0 0 auto;
+        border: 1px solid var(--border) !important;
+        max-width: 220px;
     }
 
     /* Watchlist: a 4th header row under the search box, collapsed to a

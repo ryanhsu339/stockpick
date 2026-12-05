@@ -1155,6 +1155,29 @@ def top_managers_snapshot_entry(cik):
         return None
 
 
+def iter_top_managers_snapshot():
+    """(cik, comparison) for every manager in the top-managers snapshot,
+    parsed one line at a time so the whole file is never in memory at once
+    (see write_top_managers_snapshot). Used to build cross-manager indexes,
+    e.g. which tracked funds hold a ticker (portfolio.py)."""
+    if not _top_managers_snapshot_index():
+        yield from _load_top_managers_snapshot().items()
+        return
+    try:
+        with open(_TOP_MANAGERS_SNAPSHOT_PATH, "rb") as f:
+            for line in f:
+                if not line.startswith(b'"'):
+                    continue
+                end = line.find(b'":')
+                try:
+                    comparison = json.loads(line[end + 2:].rstrip().rstrip(b","))
+                except ValueError:
+                    continue
+                yield line[1:end].decode("ascii"), comparison
+    except OSError:
+        return
+
+
 def _load_top_managers_snapshot():
     """The whole top-N-by-AUM snapshot as one dict, cached in-process.
     Live lookups go through top_managers_snapshot_entry instead, which

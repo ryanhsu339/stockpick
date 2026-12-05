@@ -583,28 +583,33 @@ def fetch_previous_close(ticker, session_date):
 # again on every re-render and on its own 5-minute refresh, and a few
 # minutes' staleness is fine for a glanceable "day's return".
 _DAY_CHANGE_CACHE_TTL = 120
-_day_change_cache = {}
+_quote_cache = {}  # TICKER -> (fetched_at, quote dict or None)
 
 
-def _fetch_day_change_pct_uncached(ticker):
+def _fetch_quote_uncached(ticker):
     # Last two daily closes: during market hours Yahoo's last daily bar is
     # today's so-far price, so this is today's move vs. yesterday's close;
     # outside market hours it's the most recent session's move.
     df = yf.Ticker(ticker).history(period="5d", interval="1d", auto_adjust=True)
     closes = df["Close"].dropna() if df is not None and "Close" in df else []
-    if len(closes) < 2 or not closes.iloc[-2]:
+    if len(closes) < 1 or not closes.iloc[-1]:
         return None
-    return float((closes.iloc[-1] / closes.iloc[-2] - 1) * 100)
+    price = float(closes.iloc[-1])
+    prev = float(closes.iloc[-2]) if len(closes) >= 2 and closes.iloc[-2] else None
+    return {"price": price, "prev_close": prev,
+            "day_pct": (price / prev - 1) * 100 if prev else None}
 
 
-def fetch_day_change_pcts(tickers, max_workers=6):
-    """{ticker: today's % change (or the last session's), or None if Yahoo
-    has no data} for each of `tickers`, fetched in parallel. Never raises --
-    a ticker that fails just maps to None."""
+def fetch_quotes(tickers, max_workers=6):
+    """{ticker: {"price", "prev_close", "day_pct"} or None if Yahoo has no
+    data} for each of `tickers`, fetched in parallel and cached for
+    _DAY_CHANGE_CACHE_TTL. price is the latest daily close (today's so-far
+    price during market hours); prev_close/day_pct are None when Yahoo has
+    only one recent bar. Never raises -- a ticker that fails maps to None."""
     now = time.time()
     result, missing = {}, []
     for t in dict.fromkeys(t.upper() for t in tickers):
-        cached = _day_change_cache.get(t)
+        cached = _quote_cache.get(t)
         if cached and now - cached[0] < _DAY_CHANGE_CACHE_TTL:
             result[t] = cached[1]
         else:
@@ -612,16 +617,23 @@ def fetch_day_change_pcts(tickers, max_workers=6):
 
     def fetch(t):
         try:
-            return t, _fetch_day_change_pct_uncached(t)
+            return t, _fetch_quote_uncached(t)
         except Exception:
             return t, None
 
     if missing:
         with ThreadPoolExecutor(max_workers=min(max_workers, len(missing))) as pool:
-            for t, pct in pool.map(fetch, missing):
-                result[t] = pct
-                _day_change_cache[t] = (now, pct)
+            for t, quote in pool.map(fetch, missing):
+                result[t] = quote
+                _quote_cache[t] = (now, quote)
     return result
+
+
+def fetch_day_change_pcts(tickers, max_workers=6):
+    """{ticker: today's % change (or the last session's), or None if Yahoo
+    has no data} for each of `tickers`, fetched in parallel. Never raises --
+    a ticker that fails just maps to None."""
+    return {t: (q or {}).get("day_pct") for t, q in fetch_quotes(tickers, max_workers).items()}
 
 
 # Yahoo's predefined "day_gainers"/"day_losers" screens -- already filtered
