@@ -17,6 +17,7 @@ Prices are Yahoo's split/dividend-adjusted closes, so an entry filled in
 from one (close_on) stays comparable to today's price across splits.
 """
 
+import os
 import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -223,6 +224,22 @@ class HoldersIndex:
 
 _holders_index = None
 _holders_lock = threading.Lock()
+
+
+# Render's gunicorn imports the app in the master and forks the worker from
+# it (preloading), and dash_app starts building this index in a background
+# thread at import. A fork copies the lock as it is -- held, mid-build --
+# but not the thread holding it, so in the worker it would never be
+# released and every portfolio request would wait on it forever. The child
+# gets a fresh lock instead; an index the master finished is kept, one it
+# was still building is rebuilt in the worker (see dash_app's warm-up).
+def _reset_lock_after_fork():
+    global _holders_lock
+    _holders_lock = threading.Lock()
+
+
+if hasattr(os, "register_at_fork"):  # POSIX only; Windows never forks
+    os.register_at_fork(after_in_child=_reset_lock_after_fork)
 
 
 def holders_index(companies):

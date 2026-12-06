@@ -154,9 +154,19 @@ except Exception:
 # The Portfolio view's "which tracked funds hold this" index (see
 # portfolio.holders_index) takes a few seconds to build from the 13F
 # snapshot. Built in the background so boot isn't held up; a portfolio
-# opened before it finishes just waits on the same lock.
-threading.Thread(target=lambda: portfolio_data.holders_index(load_ticker_map(_session)),
-                 daemon=True, name="holders-index-warm").start()
+# opened before it finishes just waits on the same lock. Started again in a
+# forked child (gunicorn preloading on Render imports this module in the
+# master, and threads don't survive a fork -- see portfolio.py's
+# _reset_lock_after_fork), so the worker builds it too, not its first visitor.
+def _warm_holders_index():
+    threading.Thread(target=lambda: portfolio_data.holders_index(load_ticker_map(_session)),
+                     daemon=True, name="holders-index-warm").start()
+
+
+_warm_holders_index()
+if hasattr(os, "register_at_fork"):  # POSIX only
+    # Registered after portfolio.py's lock reset, so it runs after it.
+    os.register_at_fork(after_in_child=_warm_holders_index)
 
 # Fixed number of fiscal years the Financials tables (Growth Rates, Income
 # Statement, Balance Sheet, Cash Flow Statement) pull — previously a user-set
