@@ -12,6 +12,7 @@ import json
 import logging
 import threading
 import time
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -76,6 +77,46 @@ _price_cache_lock = threading.Lock()
 # One lock per key, so concurrent requests for the same ticker/range wait
 # for a single in-flight Yahoo fetch instead of each making their own.
 _price_fetch_locks = {}
+
+# Daily closes for the Portfolio view's value chart (see fetch_daily_closes).
+# Kept apart from _price_cache: a portfolio asks for every holding at once,
+# often over the full history, and full DataFrames for all of those in the
+# shared 500-entry cache could push the 512MB instance out of memory. These
+# are compact (float32 on a plain date index), few, and evicted oldest-first.
+_CLOSES_CACHE_TTL = 3600
+_CLOSES_CACHE_MAX = 150
+_closes_cache = OrderedDict()  # (TICKER, range_key) -> (fetched_at, Series)
+_closes_cache_lock = threading.Lock()
+# At most this many of these Yahoo fetches at once, across all requests --
+# the server has 4 threads, and a slow Yahoo must not tie up every one of
+# them (Render's health check needs one free).
+_closes_fetch_slots = threading.BoundedSemaphore(3)
+
+
+def fetch_daily_closes(ticker, range_key):
+    """Daily closing prices for `ticker` over `range_key` (a daily-bar range:
+    1M and longer) as a float32 Series on a tz-naive, midnight-normalized
+    DatetimeIndex, one value per day. Raises PriceDataError like
+    fetch_price_history. Cached for an hour."""
+    key = (ticker.upper(), range_key)
+    with _closes_cache_lock:
+        cached = _closes_cache.get(key)
+        if cached and time.time() - cached[0] < _CLOSES_CACHE_TTL:
+            _closes_cache.move_to_end(key)
+            return cached[1]
+    with _closes_fetch_slots:
+        closes = _fetch_price_history_uncached(ticker, range_key)["Close"]
+    index = closes.index
+    if getattr(index, "tz", None) is not None:
+        index = index.tz_localize(None)
+    series = pd.Series(closes.to_numpy(dtype="float32"), index=index.normalize())
+    series = series[~series.index.duplicated(keep="last")]
+    with _closes_cache_lock:
+        _closes_cache[key] = (time.time(), series)
+        _closes_cache.move_to_end(key)
+        while len(_closes_cache) > _CLOSES_CACHE_MAX:
+            _closes_cache.popitem(last=False)
+    return series
 
 
 def fetch_price_history(ticker, range_key, extended=False):

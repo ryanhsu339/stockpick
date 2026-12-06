@@ -26,7 +26,7 @@ import pandas as pd
 
 from company_growth_calc import resolve_ticker_for_security
 from congress_trades import load_activity_summary_snapshot
-from stock_price import PriceDataError, fetch_price_history
+from stock_price import PriceDataError, fetch_daily_closes
 from thirteenf import iter_top_managers_snapshot
 
 # A fund's position change counts as a notable "move" on a ticker (shown in
@@ -129,9 +129,11 @@ def parse_day(value):
 def _daily_closes(ticker, range_key):
     """`ticker`'s adjusted closes over `range_key`, one per calendar day
     (tickers can come back in different timezones / bar times, which would
-    never line up on their own). Raises PriceDataError."""
-    closes = fetch_price_history(ticker, range_key)["Close"]
-    return closes.groupby(pd.Index(closes.index.date)).last()
+    never line up on their own). Raises PriceDataError. Comes from
+    stock_price's own small closes cache, not the shared price-history one
+    -- see fetch_daily_closes for why."""
+    closes = fetch_daily_closes(ticker, range_key)
+    return pd.Series(closes.to_numpy(dtype="float64"), index=pd.Index(closes.index.date))
 
 
 # The shortest daily range that reaches back `days` (a margin under each
@@ -175,7 +177,9 @@ def value_history(rows, range_key):
         except PriceDataError:
             return t, None
 
-    with ThreadPoolExecutor(max_workers=min(6, len(held))) as pool:
+    # stock_price caps concurrent Yahoo fetches server-wide at 3; more
+    # workers here would only queue.
+    with ThreadPoolExecutor(max_workers=min(3, len(held))) as pool:
         series = {t: s for t, s in pool.map(fetch, [r["t"] for r in held]) if s is not None and len(s)}
     if not series:
         return pd.Series(dtype=float)
