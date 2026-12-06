@@ -137,13 +137,175 @@ a:hover { color: var(--text); }
     border-color: var(--accent) !important;
     color: var(--text) !important;
 }
+/* The add boxes' dropdown of ticker pills, shown while focus is in the box
+   -- same mechanism as the Companies tab's search (the .ticker-search-wrap
+   rules further down). */
+.pf-search-wrap .pf-suggestions {
+    display: none;
+}
+.pf-search-wrap:focus-within .pf-suggestions {
+    display: block;
+}
 .pf-link:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
 }
-.pf-name-input:hover,
-.pf-name-input:focus {
-    border-bottom-color: var(--border) !important;
+/* The name heading is a read-only input until Rename is clicked, which adds
+   .editing (to dcc.Input's wrapper div): an accent underline while it's
+   being edited, and an ordinary heading otherwise. */
+.pf-name-input input[readonly] {
+    cursor: default;
+}
+/* As wide as the name, so Rename / New / Delete sit right after it (see
+   .pf-title-row in dash_app.py). field-sizing does it exactly where
+   supported; elsewhere width:auto falls back to the input's size attribute,
+   which render_portfolio sets from the name's length. */
+/* Dash 4's input wrapper is a size container (container-type: inline-size)
+   at a fixed 34px: as a container its width ignores what's inside, so sized
+   to fit it came out 0 wide and the name vanished; and 34px clips a 30px
+   heading's descenders. */
+.dash-input-container.pf-name-input {
+    container-type: normal;
+    height: auto;
+    width: auto !important;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+/* flex: none -- inside that wrapper (a flex box) the input grows from a zero
+   basis rather than sizing to its text. A name too long for the row is
+   clipped by the wrapper. */
+.dash-input-container.pf-name-input input {
+    field-sizing: content;
+    flex: none !important;
+    width: auto !important;
+    min-width: 3ch;
+}
+/* On the <input> itself (more specific than the .pf-bare-input reset that
+   strips its border): the wrapper's own border doesn't take. */
+.dash-input-container.pf-name-input.editing input {
+    border-bottom: 2px solid var(--accent) !important;
+    padding-bottom: 2px !important;
+}
+.pf-header-btn:hover {
+    border-color: var(--accent) !important;
+}
+
+/* Companies tab: one "+ Add to list" pill whose menu saves the stock to the
+   watchlist or a portfolio (see add-to-wrap in dash_app.py). custom.js
+   sets data-open on the wrapper. */
+.add-to-wrap {
+    position: relative;
+}
+.add-to-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background-color: var(--card-bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.add-to-btn:hover,
+.add-to-wrap[data-open="1"] .add-to-btn {
+    background-color: var(--card-bg-2);
+}
+.add-to-icon,
+.add-to-caret {
+    color: var(--accent);
+}
+.add-to-icon {
+    font-size: 15px;
+    line-height: 1;
+}
+.add-to-caret {
+    font-size: 11px;
+    transition: transform 0.15s ease;
+}
+.add-to-wrap[data-open="1"] .add-to-caret {
+    transform: rotate(180deg);
+}
+.add-to-btn.saved {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.add-to-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 60;
+    min-width: 240px;
+    max-width: min(320px, calc(100vw - 32px));
+    padding: 6px;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.add-to-wrap[data-open="1"] .add-to-menu {
+    display: block;
+}
+.add-to-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+.add-to-item:hover,
+.add-to-item:focus-visible {
+    background-color: var(--pill-active);
+    outline: none;
+}
+.add-to-check {
+    flex: none;
+    width: 16px;
+    text-align: center;
+    color: var(--accent);
+    font-weight: 600;
+}
+.add-to-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.add-to-aside {
+    flex: none;
+    font-size: 12px;
+    color: var(--body-text);
+    white-space: nowrap;
+}
+.add-to-section {
+    margin-top: 4px;
+    padding: 8px 10px 4px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--body-text);
+}
+.add-to-empty {
+    padding: 10px;
+    font-size: 13px;
+    color: var(--body-text);
 }
 /* dcc.Input puts style/className on a wrapper div; the <input> itself
    gets the global input look (filled box, own padding/ring). Inside the
@@ -181,6 +343,70 @@ a:hover { color: var(--text); }
         padding-top: 44px;
     }
 }
+/* Holdings' Bought column (dcc.DatePickerSingle): the same box as the
+   amount / entry price inputs beside it. Dash 4 themes its picker with its
+   own --Dash-* variables (a white field, white calendar); the calendar
+   popover is portaled to <body>, so they're set on it directly. */
+.dash-datepicker:has(> .pf-date) {
+    background: transparent;
+}
+.dash-datepicker-input-wrapper.pf-date {
+    width: 100%;
+    gap: 2px;
+    padding: 0 6px 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+}
+.dash-datepicker-input-wrapper.pf-date-missing {
+    border-color: var(--accent);
+}
+.dash-datepicker-input-wrapper.pf-date:focus-within,
+.dash-datepicker-input-wrapper.pf-date[aria-expanded="true"] {
+    border-color: var(--accent);
+    outline: none;
+}
+.dash-datepicker-input-wrapper.pf-date:has(:focus-visible) {
+    outline: none;
+}
+.pf-date input.dash-datepicker-input {
+    height: 46px;  /* 48px box, the height of the amount / entry boxes */
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0;
+    color: inherit;
+    font-family: 'IBM Plex Mono', monospace;
+    cursor: pointer;  /* font size: the global input rule (16px on phones) */
+}
+.pf-date input.dash-datepicker-input::placeholder {
+    color: var(--body-text);
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+}
+.pf-date .dash-datepicker-caret-icon {
+    color: var(--body-text);
+    fill: var(--body-text);
+}
+.dash-datepicker-content {
+    --Dash-Fill-Inverse-Strong: var(--card-bg);
+    --Dash-Text-Strong: var(--text);
+    --Dash-Text-Weak: var(--body-text);
+    --Dash-Text-Disabled: var(--body-text);
+    --Dash-Stroke-Strong: var(--border);
+    --Dash-Fill-Interactive-Strong: var(--accent);
+    --Dash-Fill-Interactive-Weak: color-mix(in oklab, var(--accent) 16%, transparent);
+    color: var(--text);
+}
+.dash-datepicker-content button {
+    color: var(--text);
+}
+.dash-datepicker-content td.dash-datepicker-calendar-date-disabled {
+    opacity: 0.3;
+}
+
 /* Number inputs inside the holdings table: no spinner arrows crowding
    the right-aligned figures. */
 #pf-holdings-rows input[type=number]::-webkit-inner-spin-button,

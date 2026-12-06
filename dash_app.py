@@ -1971,7 +1971,17 @@ def _company_tracker_children():
                         html.Div(id="company-suggestions-2", style=_SUGGESTIONS_CONTAINER_STYLE),
                     ],
                 ),
-                _watchlist_add_button("watchlist-add-company"),
+                # One "+ Add to list" pill for the stock on screen: its menu
+                # (filled by render_add_to_menu) toggles the sidebar watchlist
+                # and adds to any portfolio. Opened/closed by custom.js (a
+                # data-open attribute on the wrapper), not a Dash prop, so a
+                # click outside or Escape can close it without a round trip.
+                html.Div(id="add-to-wrap", className="add-to-wrap", children=[
+                    html.Button(id="add-to-btn", n_clicks=0, type="button", className="add-to-btn",
+                                **{"aria-haspopup": "menu", "aria-expanded": "false"},
+                                children=_add_to_button_children(None)),
+                    html.Div(id="add-to-menu", className="add-to-menu", role="menu"),
+                ]),
             ],
         ),
         dcc.Loading(
@@ -4107,7 +4117,8 @@ def _build_sidebar():
 # the same way the sidebar watchlist works. Shape (accounts.clean_portfolios
 # enforces it):
 #   [{"id", "name", "mode": "usd"|"pct", "capital",
-#     "holdings": [{"t", "amt", "pct", "entry"}], "watch": [ticker, ...]}]
+#     "holdings": [{"t", "amt", "pct", "entry", "date"}], "watch": [ticker, ...]}]
+# ("date" is the buy date, YYYY-MM-DD, or "" when unknown.)
 # active-portfolio (localStorage too) is the id of the one on screen. All
 # the math lives in portfolio.py.
 #
@@ -4136,7 +4147,7 @@ _PF_RANGES = [("1M", "1M"), ("3M", "3M"), ("6M", "6M"), ("YTD", "YTD"), ("1Y", "
 _PF_DEFAULT_RANGE = "1Y"
 _PF_RANGE_PHRASE = {"1M": "past month", "3M": "past 3 months", "6M": "past 6 months", "YTD": "year to date",
                     "1Y": "past year", "3Y": "past 3 years", "ALL": "since the newest holding listed"}
-_PF_HOLDINGS_GRID = "minmax(150px,1.4fr) 116px minmax(120px,1fr) 100px 68px 88px 68px 24px"
+_PF_HOLDINGS_GRID = "minmax(150px,1.4fr) 116px minmax(120px,1fr) 140px 100px 68px 88px 68px 24px"
 _PF_WATCH_GRID = "minmax(170px,1.6fr) 84px 76px 64px 120px 156px 24px"
 _PF_TABLE_HEAD_STYLE = {"display": "grid", "gap": "12px", "padding": "10px 20px", **_PF_LABEL_STYLE,
                         "borderBottom": _PF_ROW_LINE}
@@ -4154,9 +4165,6 @@ _PF_ICON_BTN_STYLE = {"background": "none", "border": "none", "cursor": "pointer
 _PF_LINK_BTN_STYLE = {"background": "none", "border": "none", "padding": "0", "cursor": "pointer",
                       "fontFamily": _MONO, "fontWeight": "500", "fontSize": "13px", "color": "var(--text)",
                       "textAlign": "left"}
-_PF_CHIP_STYLE = {"fontFamily": _MONO, "fontSize": "12px", "padding": "5px 10px", "borderRadius": "999px",
-                  "border": "1px solid var(--border)", "color": "var(--body-text)", "cursor": "pointer",
-                  "whiteSpace": "nowrap", "backgroundColor": "transparent"}
 _PF_SECONDARY_BTN_STYLE = {"fontFamily": "inherit", "fontSize": "12px", "fontWeight": "500", "padding": "6px 10px",
                            "borderRadius": "6px", "cursor": "pointer", "whiteSpace": "nowrap",
                            "backgroundColor": "transparent", "border": "1px solid var(--border)",
@@ -4191,21 +4199,32 @@ def _pf_card_head(title, sub=None, right=None):
 
 
 def _pf_add_row(input_id, placeholder, suggestions_id, msg_id=None):
+    # A dropdown of up to 5 ticker pills under the box (filled by
+    # update_portfolio_suggestions; _pf_suggestions_dropdown), shown while
+    # focus is inside .pf-search-wrap (custom.css), like the Companies tab's
+    # search. Enter adds the best match for whatever's typed.
     return html.Div(
         style={"padding": "14px 20px", "display": "flex", "gap": "10px", "alignItems": "center", "flexWrap": "wrap"},
         children=[
-            html.Div(className="pf-input-box",
-                     style={**_PF_INPUT_BOX_STYLE, "gap": "8px", "padding": "7px 10px", "minWidth": "220px"},
+            html.Div(className="pf-search-wrap", style={"position": "relative", "flex": "0 1 320px", "minWidth": "0"},
                      children=[
-                         html.Span("+", style={"color": "var(--body-text)", "fontSize": "14px"}),
-                         dcc.Input(id=input_id, type="text", placeholder=placeholder, autoComplete="off",
-                                   n_submit=0, debounce=False, className="pf-bare-input",
-                                   style={**_PF_BARE_INPUT_STYLE, "textAlign": "left",
-                                          "textTransform": "uppercase"}),
+                         html.Div(className="pf-input-box",
+                                  style={**_PF_INPUT_BOX_STYLE, "gap": "8px", "padding": "7px 10px"},
+                                  children=[
+                                      html.Span("+", style={"color": "var(--body-text)", "fontSize": "14px"}),
+                                      dcc.Input(id=input_id, type="text", placeholder=placeholder,
+                                                autoComplete="off", n_submit=0, debounce=False,
+                                                className="pf-bare-input",
+                                                style={**_PF_BARE_INPUT_STYLE, "textAlign": "left"}),
+                                  ]),
+                         html.Div(id=suggestions_id, className="pf-suggestions",
+                                  style={**_SUGGESTIONS_CONTAINER_STYLE, "width": "min(380px, calc(100vw - 48px))"}),
                      ]),
-            html.Div(id=suggestions_id, style={"display": "flex", "gap": "8px", "flexWrap": "wrap"}),
         ] + ([html.Span(id=msg_id, style={"fontSize": "12px", "color": "var(--down)"})] if msg_id else []),
     )
+
+
+_PF_NAME_CLASS = "pf-name-input pf-bare-input"
 
 
 def _portfolio_panel_children():
@@ -4219,13 +4238,42 @@ def _portfolio_panel_children():
                      children=[
                          html.Div(id="pf-subtitle", style={"fontSize": "12px", "color": "var(--body-text)",
                                                            "fontFamily": _MONO}),
-                         dcc.Input(id="pf-name-input", type="text", debounce=True, className="pf-name-input pf-bare-input",
-                                   maxLength=60,
-                                   style={"fontSize": "30px", "fontWeight": "600", "letterSpacing": "-0.025em",
-                                          "background": "transparent", "border": "none",
-                                          "borderBottom": "1px dashed transparent", "color": "var(--text)",
-                                          "padding": "0", "width": "100%", "fontFamily": "inherit",
-                                          "outline": "none"}),
+                         # The name, then its actions right beside it (wrapping
+                         # under it on a narrow screen).
+                         html.Div(className="pf-title-row",
+                                  style={"display": "flex", "alignItems": "center", "gap": "8px 16px",
+                                         "flexWrap": "wrap", "minWidth": "0"},
+                                  children=[
+                             # Read-only until Rename is clicked (see the rename
+                             # toggle with the portfolio callbacks; custom.js
+                             # focuses and selects it). Saved on Enter, blur or
+                             # Save; Escape puts the old name back. As wide as
+                             # its text (custom.css) so the buttons sit right
+                             # after it; `size` (render_portfolio) is the
+                             # fallback where CSS can't size it.
+                             dcc.Input(id="pf-name-input", type="text", debounce=True, className=_PF_NAME_CLASS,
+                                       maxLength=60, readOnly=True, n_blur=0, n_submit=0,
+                                       style={"fontSize": "30px", "fontWeight": "600", "letterSpacing": "-0.025em",
+                                              "background": "transparent", "border": "none",
+                                              "color": "var(--text)", "padding": "0",
+                                              "fontFamily": "inherit", "outline": "none"}),
+                             html.Div(style={"display": "flex", "gap": "8px", "alignItems": "center"}, children=[
+                                 html.Button("Rename", id="pf-rename-btn", n_clicks=0, type="button",
+                                             title="Rename this portfolio", className="pf-header-btn",
+                                             style=_PF_SECONDARY_BTN_STYLE),
+                                 html.Button("+ New portfolio", id="pf-new-header-btn", n_clicks=0, type="button",
+                                             title="Start another portfolio", className="pf-header-btn",
+                                             style=_PF_SECONDARY_BTN_STYLE),
+                                 dcc.ConfirmDialogProvider(
+                                     id="pf-delete-confirm",
+                                     message="Delete this portfolio? This can't be undone.",
+                                     children=html.Button("Delete", type="button", title="Delete this portfolio",
+                                                          className="pf-header-btn",
+                                                          style={**_PF_SECONDARY_BTN_STYLE,
+                                                                 "color": "var(--body-text)"}),
+                                 ),
+                             ]),
+                         ]),
                      ]),
             html.Div(style={"display": "flex", "gap": "10px", "alignItems": "center", "flexWrap": "wrap"},
                      children=[
@@ -4238,12 +4286,6 @@ def _portfolio_panel_children():
                                       html.Button("% allocation", id="pf-mode-pct", n_clicks=0, type="button",
                                                   style=_pf_segment_style(False)),
                                   ]),
-                         dcc.ConfirmDialogProvider(
-                             id="pf-delete-confirm",
-                             message="Delete this portfolio? This can't be undone.",
-                             children=html.Button("Delete", type="button", title="Delete this portfolio",
-                                                  style={**_PF_SECONDARY_BTN_STYLE, "color": "var(--body-text)"}),
-                         ),
                      ]),
         ],
     )
@@ -4275,17 +4317,29 @@ def _portfolio_panel_children():
                                   html.Div(style={"display": "flex", "gap": "18px", "fontSize": "12px",
                                                   "color": "var(--body-text)", "whiteSpace": "nowrap"},
                                            children=[
-                                               html.Span(["High ", html.Span(id="pf-chart-high", style={
+                                               html.Span(["High ", html.Span("—", id="pf-chart-high", style={
                                                    "fontFamily": _MONO, "color": "var(--text)"})]),
-                                               html.Span(["Low ", html.Span(id="pf-chart-low", style={
+                                               html.Span(["Low ", html.Span("—", id="pf-chart-low", style={
                                                    "fontFamily": _MONO, "color": "var(--text)"})]),
                                            ]),
                               ]),
                  ]),
-        dcc.Graph(id="pf-value-chart", config={"displayModeBar": False, "responsive": True},
-                  style={"height": "240px"}),
-        html.Div("Add holdings with an amount to see portfolio value over time.", id="pf-chart-empty",
-                 style=_PF_HIDDEN),
+        # The graph starts hidden (an unfilled dcc.Graph draws a white, axis-
+        # numbered placeholder) under the app's usual loading spinner; the
+        # overlay comes back over the old chart while a new range or
+        # portfolio loads (see show_portfolio_chart_loading /
+        # update_portfolio_chart).
+        html.Div(style={"position": "relative", "minHeight": "240px"}, children=[
+            dcc.Graph(id="pf-value-chart", config={"displayModeBar": False, "responsive": True},
+                      style=_PF_HIDDEN),
+            html.Div("Add holdings with an amount to see portfolio value over time.", id="pf-chart-empty",
+                     style=_PF_HIDDEN),
+            html.Div(id="pf-chart-loading", className="section-loading", style={"display": "flex"},
+                     children=html.Div(className="spinner")),
+        ]),
+        # How the series counts positions (buy dates, undated ones) --
+        # filled in by update_portfolio_chart.
+        html.Div(id="pf-chart-caption", style=_PF_HIDDEN),
         dcc.Store(id="pf-range", data=_PF_DEFAULT_RANGE),
     ])
 
@@ -4301,12 +4355,14 @@ def _portfolio_panel_children():
                 ]),
                 html.Span("used to size each target %"),
             ])),
-        html.Div(style={"overflowX": "auto"}, children=html.Div(style={"minWidth": "840px"}, children=[
+        html.Div(style={"overflowX": "auto"}, children=html.Div(style={"minWidth": "990px"}, children=[
             html.Div(id="pf-holdings-head", style={**_PF_TABLE_HEAD_STYLE, "gridTemplateColumns": _PF_HOLDINGS_GRID}),
             html.Div(id="pf-holdings-rows"),
         ])),
-        _pf_add_row("pf-add-input", "Add ticker", "pf-add-suggestions", msg_id="pf-add-msg"),
-    ])
+        _pf_add_row("pf-add-input", "Add a holding — ticker or company", "pf-add-suggestions", msg_id="pf-add-msg"),
+    # overflow visible (not the card default): the add box's dropdown hangs
+    # below the card's bottom edge. Same for the watchlist card below.
+    ], style={"overflow": "visible"})
 
     watchlist = _pf_card([
         _pf_card_head(
@@ -4320,8 +4376,8 @@ def _portfolio_panel_children():
                         **{"aria-label": "Dismiss"}, style=_PF_ICON_BTN_STYLE),
         ]),
         html.Div(id="pf-watch-rows"),
-        _pf_add_row("pf-watch-input", "Add to watchlist", "pf-watch-suggestions", msg_id="pf-watch-msg"),
-    ])
+        _pf_add_row("pf-watch-input", "Watch a ticker or company", "pf-watch-suggestions", msg_id="pf-watch-msg"),
+    ], style={"overflow": "visible"})
 
     # Stacked beside the tables on wide screens; side by side under them
     # once they wrap below (each card's own 300px basis decides).
@@ -4365,9 +4421,11 @@ def _portfolio_panel_children():
     empty = html.Div(id="pf-empty", style=_PF_HIDDEN, children=[
         html.H1("Portfolios", style={"margin": "0 0 8px", "fontSize": "30px", "fontWeight": "600"}),
         html.P("Track what you own or plan to buy: P&L from your entry prices, allocation, and what tracked "
-               "funds and members of Congress are doing in the same stocks. Create one with + next to "
-               "Portfolios in the sidebar.", style={"color": "var(--body-text)", "maxWidth": "620px",
-                                                    "lineHeight": "1.6"}),
+               "funds and members of Congress are doing in the same stocks. You can also start one from "
+               "+ Add to list on any stock in Companies.",
+               style={"color": "var(--body-text)", "maxWidth": "620px", "lineHeight": "1.6"}),
+        html.Button("+ Create a portfolio", id="pf-new-empty-btn", n_clicks=0, type="button",
+                    style={**_PF_PRIMARY_BTN_STYLE, "marginTop": "8px"}),
     ])
     return html.Div(style={**_APP_CONTENT_STYLE, "paddingTop": "4px"}, children=[body, empty])
 
@@ -4434,6 +4492,40 @@ def _pf_find(portfolios, active_id):
     """The portfolio to show: the active one, else the first, else None."""
     portfolios = portfolios or []
     return next((p for p in portfolios if p["id"] == active_id), portfolios[0] if portfolios else None)
+
+
+def _pf_new_portfolio(portfolios):
+    """A fresh, empty portfolio named so it doesn't clash with `portfolios`."""
+    names = {p["name"] for p in portfolios}
+    name = next(n for n in (["My portfolio"] if not portfolios else []) +
+                [f"Portfolio {i}" for i in range(len(portfolios) + 1, 100)] if n not in names)
+    return {"id": f"p{int(time.time() * 1000):x}", "name": name, "mode": "usd", "capital": 10000.0,
+            "holdings": [], "watch": []}
+
+
+def _pf_add_holding(portfolio, ticker, price):
+    """Adds `ticker` to `portfolio` as an unsized holding bought today at
+    `price` (the user changes the date if they bought earlier, which fills
+    in that day's close -- see edit_portfolio), and takes it off the
+    portfolio's own watchlist."""
+    if all(h["t"] != ticker for h in portfolio["holdings"]):
+        portfolio["holdings"].append({"t": ticker, "amt": 0.0, "pct": 0.0,
+                                      "entry": round(price, 2) if price else 0.0,
+                                      "date": date.today().isoformat()})
+    portfolio["watch"] = [w for w in portfolio["watch"] if w != ticker]
+
+
+def _pf_day(day):
+    """`day` as "Nov 28, 2026"."""
+    return f"{day:%b} {day.day}, {day.year}"
+
+
+def _pf_sized_note(portfolio, what, them="it"):
+    pct_mode = portfolio["mode"] == "pct"
+    return (f"{what} added to Holdings at {'0%' if pct_mode else '$0'} — enter "
+            f"{'a target %' if pct_mode else 'the amount you invested'} to size {them}. "
+            "Bought today at today's price; if you bought earlier, change the date and the entry price "
+            "fills in from that day's close.")
 
 
 def _pf_link(kind, key, idx, children, style=None, title=None):
@@ -4553,13 +4645,17 @@ def _pf_holdings_head(pct_mode):
     return [html.Span("Security"), html.Span("Target %" if pct_mode else "Amount", title=(
                 "Share of the portfolio size invested at the entry price" if pct_mode
                 else "Dollars invested at the entry price")),
-            html.Span("Est. value" if pct_mode else "Weight"), html.Span("Entry price"), html.Span("Day", style=right),
+            html.Span("Est. value" if pct_mode else "Weight"),
+            html.Span("Bought", title="The day you bought it. The value chart counts the position from this day; "
+                                      "changing it fills in that day's closing price as the entry price."),
+            html.Span("Entry price"), html.Span("Day", style=right),
             html.Span("P&L $", style=right), html.Span("P&L %", style=right), html.Span()]
 
 
 def _pf_holding_rows(portfolio, rows, titles):
     if not rows:
-        return html.Div("No holdings yet. Add a ticker below, or move one in from the watchlist.",
+        return html.Div("No holdings yet. Add a ticker below, move one in from the watchlist, or use "
+                        "+ Add to list on any stock in Companies.",
                         style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)",
                                "borderBottom": _PF_ROW_LINE})
     pct_mode = portfolio["mode"] == "pct"
@@ -4598,6 +4694,11 @@ def _pf_holding_rows(portfolio, rows, titles):
                           style={"fontFamily": _MONO, "fontSize": "12px", "color": "var(--text)",
                                  "minWidth": "58px", "textAlign": "right", "whiteSpace": "nowrap"}),
             ]),
+            dcc.DatePickerSingle(id={"type": "pf-date", "t": t}, date=r["date"] or None,
+                                 max_date_allowed=date.today().isoformat(), min_date_allowed="1970-01-01",
+                                 initial_visible_month=r["date"] or date.today().isoformat(),
+                                 display_format="MMM D, YYYY", placeholder="Add date",
+                                 className="pf-date" + ("" if r["date"] else " pf-date-missing")),
             html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE, "gap": "2px"}, children=[
                 html.Span("$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
                 dcc.Input(id={"type": "pf-entry", "t": t}, type="number", min=0, debounce=True,
@@ -4627,10 +4728,34 @@ def _pf_congress_summary(trades):
     return " · ".join(parts), color
 
 
-def _pf_watch_rows(portfolio, quotes, titles, index, congress):
-    watch = portfolio["watch"]
+def _sidebar_watch_tickers(watch_items):
+    """Company tickers on the sidebar watchlist (watchlist-store), in order."""
+    out = []
+    for i in watch_items or []:
+        if isinstance(i, dict) and i.get("kind") == "company":
+            t = str(i.get("key") or "").strip().upper()
+            if _PF_TICKER_RE.match(t) and t not in out:
+                out.append(t)
+    return out
+
+
+def _pf_watch_tickers(portfolio, watch_items):
+    """What a portfolio's Watchlist section shows: its own watch tickers,
+    then the sidebar watchlist's stocks -- minus anything already held.
+    The sidebar ones are merged in at render time, never copied into the
+    portfolio, so the two lists can't drift apart."""
+    held = {h["t"] for h in portfolio["holdings"]}
+    out = []
+    for t in portfolio["watch"] + _sidebar_watch_tickers(watch_items):
+        if t not in held and t not in out:
+            out.append(t)
+    return out
+
+
+def _pf_watch_rows(watch, quotes, titles, index, congress):
     if not watch:
-        return html.Div("Nothing on this portfolio's watchlist. Add tickers you're tracking but haven't bought.",
+        return html.Div("Nothing on this portfolio's watchlist. Add tickers you're tracking but haven't bought "
+                        "— stocks on your sidebar Watchlist show up here too.",
                         style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)",
                                "borderBottom": _PF_ROW_LINE})
     right = {"textAlign": "right"}
@@ -4768,32 +4893,48 @@ def _pf_overlap(rows, index):
     return out
 
 
-def _pf_suggestion_chips(query, exclude, id_type, limit=5):
-    """Ticker chips under an add box: matches for what's typed, else the
-    stocks the most tracked funds hold."""
+_PF_CHIP_STYLE = {"fontFamily": _MONO, "fontSize": "12px", "padding": "5px 10px", "borderRadius": "999px",
+                  "border": "1px solid var(--border)", "color": "var(--body-text)", "cursor": "pointer",
+                  "whiteSpace": "nowrap", "backgroundColor": "transparent"}
+_PF_SUGGEST_CARD_STYLE = {**_SUGGESTIONS_CARD_STYLE, "padding": "10px", "display": "flex", "flexWrap": "wrap",
+                          "gap": "8px"}
+
+
+def _pf_suggestions_dropdown(query, exclude, id_type, limit=5):
+    """The dropdown under an add box: up to `limit` ticker pills -- matches
+    for what's typed (a single letter matches ticker prefixes, so F or T
+    aren't buried by a name search), or before typing, the stocks the most
+    tracked funds hold -- leaving out tickers in `exclude` (already held /
+    watched). None (no dropdown) when there's nothing to suggest."""
     q = (query or "").strip()
-    if q:
+    try:
         companies = load_ticker_map(_session)
-        if len(q) >= 2:
-            matches = [c["ticker"].upper() for c in search_companies(q, companies, limit=limit + len(exclude))]
-        else:
-            qu = q.upper()
-            matches = sorted({c["ticker"].upper() for c in companies if c["ticker"].upper().startswith(qu)},
-                             key=lambda t: (len(t), t))
+    except requests.RequestException:
+        return None  # a transient SEC hiccup shouldn't break typing
+    if len(q) >= 2:
+        matches = [c["ticker"].upper() for c in search_companies(q, companies, limit=limit + len(exclude))]
+    elif q:
+        qu = q.upper()
+        matches = sorted({c["ticker"].upper() for c in companies if c["ticker"].upper().startswith(qu)},
+                         key=lambda t: (len(t), t))
     else:
-        index = portfolio_data.holders_index(load_ticker_map(_session))
+        index = portfolio_data.holders_index(companies)
         matches = [t for t, _n in index.holder_counts.most_common(limit + len(exclude))]
     titles = _pf_ticker_titles()
     chips = []
-    for t in matches:
+    for t in dict.fromkeys(matches):
         if t in exclude:
             continue
         first_word = (titles.get(t) or "").split(" ")[0].rstrip(",.")
         chips.append(html.Button(f"{t} · {first_word}" if first_word else t, id={"type": id_type, "t": t},
-                                 n_clicks=0, type="button", className="pf-chip", style=_PF_CHIP_STYLE))
+                                 n_clicks=0, type="button", className="pf-chip", style=_PF_CHIP_STYLE,
+                                 title=titles.get(t) or t))
         if len(chips) >= limit:
             break
-    return chips
+    if not chips:
+        return None
+    label = [] if q else [html.Div("Most held by tracked funds", style={**_PF_LABEL_STYLE, "flexBasis": "100%"})]
+    return html.Div(label + chips, style=_PF_SUGGEST_CARD_STYLE)
 
 
 def _empty_portfolio_figure(theme):
@@ -4849,6 +4990,9 @@ app.layout = html.Div(
         # See the Portfolios notes above _MONO for both.
         dcc.Store(id="portfolios-store", storage_type="local", data=[]),
         dcc.Store(id="active-portfolio", storage_type="local", data=None),
+        # The portfolio id the open pf-note was written for, if a note came
+        # with switching to it (see hide_portfolio_note).
+        dcc.Store(id="pf-note-owner", data=None),
         # storage_type="session": a refresh keeps whichever tracker was
         # open, but a brand-new tab/session lands back on _DEFAULT_VIEW.
         # Nothing reads this store server-side (see the clientside nav
@@ -5681,21 +5825,8 @@ def remove_watchlist_item(_clicks, items):
 # Companies and Politicians panels are built lazily, and a callback whose
 # Inputs/States span panels that don't all exist yet never fires (see
 # select_global_search_result's comment). Each toggle acts on whatever
-# that tracker currently has loaded, not the raw search-box text.
-@app.callback(
-    Output("watchlist-store", "data", allow_duplicate=True),
-    Input("watchlist-add-company", "n_clicks"),
-    State("ticker-store", "data"),
-    State("watchlist-store", "data"),
-    prevent_initial_call=True,
-)
-def toggle_watchlist_company(n_clicks, ticker_store, items):
-    if not n_clicks or not ticker_store:
-        raise PreventUpdate
-    return _commit_watchlist(_toggle_watchlist_item(_watchlist_base(items), "company", ticker_store["ticker"],
-                                                    ticker_store["title"]))
-
-
+# that tracker currently has loaded, not the raw search-box text. (The
+# Companies tab's lives in its "+ Add to list" menu -- see add_to_list.)
 @app.callback(
     Output("watchlist-store", "data", allow_duplicate=True),
     Input("watchlist-add-manager", "n_clicks"),
@@ -5725,16 +5856,6 @@ def toggle_watchlist_politician(n_clicks, member_key, options, items):
         _, last, first = member_key.split("|", 2)
         label = f"{first} {last}".strip()
     return _commit_watchlist(_toggle_watchlist_item(_watchlist_base(items), "politician", member_key, label))
-
-
-@app.callback(
-    Output("watchlist-add-company", "children"),
-    Output("watchlist-add-company", "style"),
-    Input("ticker-store", "data"),
-    Input("watchlist-store", "data"),
-)
-def sync_watchlist_company_button(ticker_store, items):
-    return _watchlist_add_button_state(items, "company", (ticker_store or {}).get("ticker"))
 
 
 @app.callback(
@@ -9557,22 +9678,178 @@ app.clientside_callback(
     Output("portfolios-store", "data", allow_duplicate=True),
     Output("active-portfolio", "data", allow_duplicate=True),
     *_VIEW_SWITCH_OUTPUTS,
+    # The sidebar's "+", the Portfolio view header's "+ New portfolio", and
+    # the empty state's "Create a portfolio".
     Input("pf-new-btn", "n_clicks"),
+    Input("pf-new-header-btn", "n_clicks"),
+    Input("pf-new-empty-btn", "n_clicks"),
     State("portfolios-store", "data"),
     prevent_initial_call=True,
 )
-def new_portfolio(n_clicks, local):
-    if not n_clicks:
+def new_portfolio(_sidebar_clicks, _header_clicks, _empty_clicks, local):
+    if not ctx.triggered or not ctx.triggered[0]["value"]:
         raise PreventUpdate
     portfolios = _portfolios_base(local)
     if len(portfolios) >= _PF_MAX_PORTFOLIOS:
         raise PreventUpdate
-    pid = f"p{int(time.time() * 1000):x}"
-    names = {p["name"] for p in portfolios}
-    name = next(n for n in (["My portfolio"] if not portfolios else []) +
-                [f"Portfolio {i}" for i in range(len(portfolios) + 1, 100)] if n not in names)
-    portfolios.append({"id": pid, "name": name, "mode": "usd", "capital": 10000.0, "holdings": [], "watch": []})
-    return (_commit_portfolios(portfolios), pid, *_view_switch_values("portfolio"))
+    p = _pf_new_portfolio(portfolios)
+    portfolios.append(p)
+    return (_commit_portfolios(portfolios), p["id"], *_view_switch_values("portfolio"))
+
+
+# --- Companies tab: "+ Add to list" -------------------------------------------
+# One pill next to the ticker search (see add-to-wrap) whose menu saves the
+# stock on screen to the sidebar watchlist (a toggle) or to any portfolio.
+# Adding to an existing portfolio keeps you on the stock, the menu open, so
+# several lists can be ticked in a row; a portfolio that already holds it
+# opens instead (removing a sized position from a menu would be too easy to
+# do by accident -- that's the holdings table's ×). "New portfolio" creates
+# one holding the stock and opens it to be sized and renamed.
+
+def _add_to_ticker(ticker_store):
+    t = str((ticker_store or {}).get("ticker") or "").strip().upper()
+    return t if _PF_TICKER_RE.match(t) else None
+
+
+def _add_to_lists(ticker, watch_items, portfolios):
+    """(is `ticker` on the sidebar watchlist, [portfolios holding it])."""
+    if not ticker:
+        return False, []
+    return (ticker in _sidebar_watch_tickers(watch_items),
+            [p for p in portfolios if any(h["t"] == ticker for h in p["holdings"])])
+
+
+def _add_to_button_children(saved_on):
+    """The pill: "+ Add to list ▾", or a check and where the stock is saved."""
+    caret = html.Span("▾", className="add-to-caret", **{"aria-hidden": "true"})
+    if not saved_on:
+        return [html.Span("+", className="add-to-icon", **{"aria-hidden": "true"}), html.Span("Add to list"), caret]
+    label = _pf_short_name(saved_on[0], 22) if len(saved_on) == 1 else f"In {len(saved_on)} lists"
+    return [html.Span("✓", className="add-to-icon", **{"aria-hidden": "true"}), html.Span(label), caret]
+
+
+def _add_to_item(kind, pid, label, checked, aside=None, navigates=False, title=None):
+    # data-closes-menu: custom.js closes the menu on these clicks, since
+    # they switch to the Portfolio view.
+    extra = {"data-closes-menu": "1"} if navigates else {}
+    if kind == "new":
+        mark, extra["role"] = "+", "menuitem"
+    else:
+        mark = "✓" if checked else ""
+        extra.update({"role": "menuitemcheckbox", "aria-checked": "true" if checked else "false"})
+    btn = html.Button(
+        id={"type": "add-to-item", "kind": kind, "pid": pid}, n_clicks=0, type="button", className="add-to-item",
+        children=[html.Span(mark, className="add-to-check", **{"aria-hidden": "true"}),
+                  html.Span(label, className="add-to-label")]
+                 + ([html.Span(aside, className="add-to-aside")] if aside else []),
+        **extra)
+    if title:
+        btn.title = title
+    return btn
+
+
+def _render_add_to_menu_items(ticker, watch_items, portfolios):
+    if not ticker:
+        return html.Div("Look up a stock to save it to a list.", className="add-to-empty")
+    on_watch, holding = _add_to_lists(ticker, watch_items, portfolios)
+    held_ids = {p["id"] for p in holding}
+    items = [_add_to_item("watchlist", "", "Watchlist", on_watch, aside="sidebar",
+                          title=f"Remove {ticker} from your watchlist" if on_watch
+                          else f"Add {ticker} to your watchlist"),
+             html.Div("Portfolios", className="add-to-section")]
+    for p in portfolios:
+        if p["id"] in held_ids:
+            h = next(h for h in p["holdings"] if h["t"] == ticker)
+            sized = bool(h["pct"] if p["mode"] == "pct" else h["amt"])
+            items.append(_add_to_item("portfolio", p["id"], p["name"], True,
+                                      aside="Open →" if sized else "Enter amount →", navigates=True,
+                                      title=f"{ticker} is in {p['name']} — open it"))
+        else:
+            items.append(_add_to_item("portfolio", p["id"], p["name"], False, title=f"Add {ticker} to {p['name']}"))
+    if len(portfolios) < _PF_MAX_PORTFOLIOS:
+        items.append(_add_to_item("new", "", "New portfolio" if portfolios else "Create a portfolio", False,
+                                  navigates=True, title=f"Start a new portfolio with {ticker} in it"))
+    return items
+
+
+@app.callback(
+    Output("add-to-btn", "children"),
+    Output("add-to-btn", "className"),
+    Output("add-to-menu", "children"),
+    Input("ticker-store", "data"),
+    Input("watchlist-store", "data"),
+    Input("portfolios-store", "data"),
+)
+def render_add_to_menu(ticker_store, watch_items, portfolios):
+    ticker = _add_to_ticker(ticker_store)
+    portfolios = accounts.clean_portfolios(portfolios)
+    on_watch, holding = _add_to_lists(ticker, watch_items, portfolios)
+    saved_on = (["Watchlist"] if on_watch else []) + [p["name"] for p in holding]
+    return (_add_to_button_children(saved_on), "add-to-btn saved" if saved_on else "add-to-btn",
+            _render_add_to_menu_items(ticker, watch_items, portfolios))
+
+
+_NO_VIEW_SWITCH = (no_update,) * len(_VIEW_SWITCH_OUTPUTS)
+
+
+@app.callback(
+    Output("watchlist-store", "data", allow_duplicate=True),
+    Output("portfolios-store", "data", allow_duplicate=True),
+    Output("active-portfolio", "data", allow_duplicate=True),
+    *_VIEW_SWITCH_OUTPUTS,
+    Output("pf-note-text", "children", allow_duplicate=True),
+    Output("pf-note", "style", allow_duplicate=True),
+    Output("pf-note-owner", "data", allow_duplicate=True),
+    Input({"type": "add-to-item", "kind": ALL, "pid": ALL}, "n_clicks"),
+    State("ticker-store", "data"),
+    State("watchlist-store", "data"),
+    State("portfolios-store", "data"),
+    prevent_initial_call=True,
+)
+def add_to_list(_clicks, ticker_store, local_watch, local_portfolios):
+    if not ctx.triggered or not ctx.triggered[0]["value"]:
+        raise PreventUpdate  # fires with all-zero clicks whenever the menu re-renders
+    ticker = _add_to_ticker(ticker_store)
+    if not ticker:
+        raise PreventUpdate
+    kind, pid = ctx.triggered_id["kind"], ctx.triggered_id["pid"]
+
+    if kind == "watchlist":
+        items = _watchlist_base(local_watch)
+        kept = [i for i in items
+                if not (i.get("kind") == "company" and str(i.get("key") or "").strip().upper() == ticker)]
+        if len(kept) == len(items):
+            kept.append({"kind": "company", "key": ticker_store["ticker"],
+                         "label": ticker_store.get("title") or ticker})
+        return (_commit_watchlist(kept), no_update, no_update, *_NO_VIEW_SWITCH, no_update, no_update, no_update)
+
+    portfolios = _portfolios_base(local_portfolios)
+    if kind == "new":
+        if len(portfolios) >= _PF_MAX_PORTFOLIOS:
+            raise PreventUpdate
+        p = _pf_new_portfolio(portfolios)
+        portfolios.append(p)
+    else:
+        p = next((x for x in portfolios if x["id"] == pid), None)
+        if p is None:
+            raise PreventUpdate
+        held = next((h for h in p["holdings"] if h["t"] == ticker), None)
+        if held is not None:
+            # Already held: open it -- with the sizing nudge if it's still at $0.
+            sized = held["pct"] if p["mode"] == "pct" else held["amt"]
+            if sized:
+                return (no_update, no_update, p["id"], *_view_switch_values("portfolio"), no_update, no_update,
+                        no_update)
+            return (no_update, no_update, p["id"], *_view_switch_values("portfolio"), _pf_sized_note(p, ticker),
+                    _PF_NOTE_STYLE, p["id"])
+
+    price = (fetch_quotes([ticker]).get(ticker) or {}).get("price")
+    _pf_add_holding(p, ticker, price)
+    store = _commit_portfolios(portfolios)
+    if kind != "new":
+        return (no_update, store, no_update, *_NO_VIEW_SWITCH, no_update, no_update, no_update)
+    note = _pf_sized_note(p, ticker) + " Click Rename to name the portfolio."
+    return (no_update, store, p["id"], *_view_switch_values("portfolio"), note, _PF_NOTE_STYLE, p["id"])
 
 
 # Every edit to the open portfolio. One callback (rather than one per
@@ -9589,12 +9866,14 @@ def new_portfolio(n_clicks, local):
     Output("pf-watch-msg", "children"),
     Output("pf-note-text", "children"),
     Output("pf-note", "style", allow_duplicate=True),
+    Output("watchlist-store", "data", allow_duplicate=True),
     Input("pf-name-input", "value"),
     Input("pf-mode-usd", "n_clicks"),
     Input("pf-mode-pct", "n_clicks"),
     Input("pf-capital-input", "value"),
     Input({"type": "pf-amount", "t": ALL}, "value"),
     Input({"type": "pf-entry", "t": ALL}, "value"),
+    Input({"type": "pf-date", "t": ALL}, "date"),
     Input({"type": "pf-remove", "t": ALL}, "n_clicks"),
     Input("pf-add-input", "n_submit"),
     Input({"type": "pf-add-suggest", "t": ALL}, "n_clicks"),
@@ -9608,18 +9887,21 @@ def new_portfolio(n_clicks, local):
     State("active-portfolio", "data"),
     State("pf-add-input", "value"),
     State("pf-watch-input", "value"),
+    State("watchlist-store", "data"),
     prevent_initial_call=True,
 )
 def edit_portfolio(*args):
-    local, active_id, add_text, watch_text = args[-4:]
+    local, active_id, add_text, watch_text, local_watchlist = args[-5:]
     portfolios = _portfolios_base(local)
     p = _pf_find(portfolios, active_id)
     if p is None:
         raise PreventUpdate
+    sidebar_items = _watchlist_base(local_watchlist)
     values = {t["prop_id"]: t["value"] for t in ctx.triggered}
     changed = False
     out = {"active": no_update, "add_value": no_update, "watch_value": no_update, "add_msg": no_update,
-           "watch_msg": no_update, "note": no_update}
+           "watch_msg": no_update, "note": no_update, "watchlist": no_update}
+    watch_all = lambda: _pf_watch_tickers(p, sidebar_items)  # noqa: E731
     held = lambda: {h["t"] for h in p["holdings"]}  # noqa: E731
 
     def holding(t):
@@ -9629,9 +9911,7 @@ def edit_portfolio(*args):
         return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
 
     def add_holding(t, quote):
-        if t not in held():
-            p["holdings"].append({"t": t, "amt": 0.0, "pct": 0.0, "entry": round(quote["price"], 2)})
-        p["watch"] = [w for w in p["watch"] if w != t]
+        _pf_add_holding(p, t, quote["price"])
 
     def move_to_holdings(tickers):
         quotes = fetch_quotes(tickers)
@@ -9639,12 +9919,8 @@ def edit_portfolio(*args):
         for t in moved:
             add_holding(t, quotes[t])
         if moved:
-            pct_mode = p["mode"] == "pct"
-            size = "a target %" if pct_mode else "an amount"
-            them = "it" if len(moved) == 1 else "them"
-            what = moved[0] if len(moved) == 1 else f"{len(moved)} positions"
-            out["note"] = (f"{what} moved to Holdings at {'0%' if pct_mode else '$0'} — enter {size} to size {them}. "
-                           f"Entry price{'s' if len(moved) > 1 else ''} set to today's.")
+            out["note"] = _pf_sized_note(p, moved[0] if len(moved) == 1 else f"{len(moved)} positions",
+                                         "it" if len(moved) == 1 else "them")
         return bool(moved)
 
     for prop_id, cid in ctx.triggered_prop_ids.items():
@@ -9675,6 +9951,19 @@ def edit_portfolio(*args):
             h = holding(t)
             if v and v > 0 and abs(v - h["entry"]) > _PF_SAME_VALUE:
                 h["entry"], changed = v, True
+        elif kind == "pf-date" and holding(t):
+            # A new buy date also sets the entry price to that day's close
+            # (the user overrides it if they paid something else).
+            h = holding(t)
+            day = portfolio_data.parse_day(value)
+            if day and day <= date.today() and day.isoformat() != h["date"]:
+                h["date"], changed = day.isoformat(), True
+                close = portfolio_data.close_on(t, day)
+                if close:
+                    h["entry"] = round(close, 2)
+                    out["note"] = (f"{t}'s entry price is now its close on {_pf_day(day)}: ${close:,.2f} "
+                                   "(adjusted for later splits and dividends). Change it if you paid a different "
+                                   "price.")
         elif kind == "pf-remove" and value and holding(t):
             p["holdings"] = [h for h in p["holdings"] if h["t"] != t]
             changed = True
@@ -9694,19 +9983,25 @@ def edit_portfolio(*args):
                 if ticker in held():
                     out["watch_msg"] = f"{ticker} is already in Holdings"
                 else:
-                    if ticker not in p["watch"]:
+                    if ticker not in watch_all():
                         p["watch"].append(ticker)
                         changed = True
                     out["watch_value"], out["watch_msg"] = "", ""
             elif quote_or_msg:
                 out["watch_msg"] = quote_or_msg
-        elif kind == "pf-watch-move" and value and t in p["watch"]:
+        elif kind == "pf-watch-move" and value and t in watch_all():
             changed = move_to_holdings([t]) or changed
-        elif kind == "pf-watch-remove" and value and t in p["watch"]:
-            p["watch"] = [w for w in p["watch"] if w != t]
-            changed = True
-        elif kind == "pf-move-all" and value and p["watch"]:
-            changed = move_to_holdings(list(p["watch"])) or changed
+        elif kind == "pf-watch-remove" and value and t in watch_all():
+            if t in p["watch"]:
+                p["watch"] = [w for w in p["watch"] if w != t]
+                changed = True
+            # A sidebar watchlist stock comes off the sidebar watchlist too.
+            if t in _sidebar_watch_tickers(sidebar_items):
+                sidebar_items = [i for i in sidebar_items
+                                 if not (i.get("kind") == "company" and str(i.get("key") or "").strip().upper() == t)]
+                out["watchlist"] = _commit_watchlist(sidebar_items)
+        elif kind == "pf-move-all" and value and watch_all():
+            changed = move_to_holdings(watch_all()) or changed
         elif kind == "pf-delete-confirm" and value:
             portfolios = [x for x in portfolios if x["id"] != p["id"]]
             out["active"] = portfolios[0]["id"] if portfolios else None
@@ -9718,17 +10013,54 @@ def edit_portfolio(*args):
     store = _commit_portfolios(portfolios) if changed else no_update
     note_style = _PF_NOTE_STYLE if out["note"] is not no_update else no_update
     return (store, out["active"], out["add_value"], out["watch_value"], out["add_msg"], out["watch_msg"],
-            out["note"], note_style)
+            out["note"], note_style, out["watchlist"])
 
 
+# Dismissed by its ×, or by switching portfolio -- except when the switch
+# came with a note for the portfolio being switched to (add_to_list sets
+# pf-note-owner in the same response, so it's already in place here).
 @app.callback(
     Output("pf-note", "style", allow_duplicate=True),
+    Output("pf-note-owner", "data"),
     Input("pf-note-dismiss", "n_clicks"),
     Input("active-portfolio", "data"),
+    State("pf-note-owner", "data"),
     prevent_initial_call=True,
 )
-def hide_portfolio_note(_n, _active):
-    return _PF_HIDDEN
+def hide_portfolio_note(_n, active, owner):
+    if ctx.triggered_id == "active-portfolio" and owner and active == owner:
+        raise PreventUpdate
+    return _PF_HIDDEN, None
+
+
+# The portfolio name is read-only until Rename is clicked; Rename then reads
+# Save. Enter, blur or Save end the edit (dcc.Input's debounce commits the
+# value on Enter/blur, and edit_portfolio saves it). custom.js does the
+# focusing: on Rename it unlocks the field itself too (so a phone keyboard
+# opens on that tap) and selects the name; on Save it blurs the field, having
+# kept the Save mousedown from blurring it first -- otherwise this callback
+# would see the blur end the edit and then the click start a new one.
+app.clientside_callback(
+    """
+    function(_renameClicks, _blurs, _submits, readOnly) {
+        // Any of the triggers, not just the first: pressing Rename while the
+        // (read-only) name has focus blurs it, and Dash can hand both
+        // changes to one call.
+        const triggered = window.dash_clientside.callback_context.triggered || [];
+        const clicked = triggered.some(function (t) { return t.prop_id === "pf-rename-btn.n_clicks"; });
+        const editing = clicked && readOnly !== false;
+        return [!editing, %s + (editing ? " editing" : ""), editing ? "Save" : "Rename"];
+    }
+    """ % json.dumps(_PF_NAME_CLASS),
+    Output("pf-name-input", "readOnly"),
+    Output("pf-name-input", "className"),
+    Output("pf-rename-btn", "children"),
+    Input("pf-rename-btn", "n_clicks"),
+    Input("pf-name-input", "n_blur"),
+    Input("pf-name-input", "n_submit"),
+    State("pf-name-input", "readOnly"),
+    prevent_initial_call=True,
+)
 
 
 # Fills the Portfolio panel. Only while it's open -- opening it (its style
@@ -9738,6 +10070,7 @@ def hide_portfolio_note(_n, _active):
     Output("pf-body", "style"),
     Output("pf-empty", "style"),
     Output("pf-name-input", "value"),
+    Output("pf-name-input", "size"),
     Output("pf-subtitle", "children"),
     Output("pf-mode-usd", "style"),
     Output("pf-mode-pct", "style"),
@@ -9760,27 +10093,29 @@ def hide_portfolio_note(_n, _active):
     Input("active-portfolio", "data"),
     Input("portfolio-panel", "style"),
     Input("watchlist-refresh", "n_intervals"),
+    Input("watchlist-store", "data"),
 )
-def render_portfolio(portfolios, active_id, panel_style, _n):
+def render_portfolio(portfolios, active_id, panel_style, _n, watch_items):
     if not _pf_panel_open(panel_style):
         raise PreventUpdate
     p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
     if p is None:
-        return (_PF_HIDDEN, {"display": "block"}) + (no_update,) * 19
+        return (_PF_HIDDEN, {"display": "block"}) + (no_update,) * 20
     pct_mode = p["mode"] == "pct"
     held = [h["t"] for h in p["holdings"]]
-    quotes = fetch_quotes(held + p["watch"]) if held or p["watch"] else {}
+    watch = _pf_watch_tickers(p, watch_items)
+    quotes = fetch_quotes(held + watch) if held or watch else {}
     rows, totals = portfolio_data.position_rows(p, quotes)
     titles = _pf_ticker_titles()
     index = portfolio_data.holders_index(load_ticker_map(_session))
-    congress = portfolio_data.congress_trades(held + p["watch"])
+    congress = portfolio_data.congress_trades(held + watch)
     bar, legend, alloc_note, alloc_note_style = _pf_allocation(p, rows, totals)
     n = len(held)
     subtitle = f"Portfolio · {n} holding{'s' if n != 1 else ''} · prices delayed up to 15 min"
-    watch_n = len(p["watch"])
+    watch_n = len(watch)
     return (
         {"display": "flex", "flexDirection": "column", "gap": "24px"}, _PF_HIDDEN,
-        p["name"], subtitle,
+        p["name"], str(max(len(p["name"]), 4)), subtitle,
         _pf_segment_style(not pct_mode), _pf_segment_style(pct_mode),
         _PF_CAPITAL_ROW_STYLE if pct_mode else _PF_HIDDEN, round(p["capital"], 2),
         _pf_stat_tiles(p, totals, rows),
@@ -9788,7 +10123,7 @@ def render_portfolio(portfolios, active_id, panel_style, _n):
         _pf_holdings_head(pct_mode), _pf_holding_rows(p, rows, titles),
         f"{watch_n} not yet held" if watch_n else "",
         f"Move all {watch_n} to holdings →" if watch_n > 1 else "", _PF_PRIMARY_BTN_STYLE if watch_n > 1 else _PF_HIDDEN,
-        _pf_watch_rows(p, quotes, titles, index, congress),
+        _pf_watch_rows(watch, quotes, titles, index, congress),
         _pf_activity(held, index, congress),
         _pf_overlap(rows, index),
     )
@@ -9823,6 +10158,10 @@ app.clientside_callback(
     Output("pf-chart-change", "style"),
     Output("pf-chart-high", "children"),
     Output("pf-chart-low", "children"),
+    Output("pf-chart-caption", "style"),
+    Output("pf-chart-loading", "style"),
+    Output("pf-chart-empty", "children"),
+    Output("pf-chart-caption", "children"),
     Input("portfolios-store", "data"),
     Input("active-portfolio", "data"),
     Input("pf-range", "data"),
@@ -9842,19 +10181,71 @@ def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme,
     rows, totals = portfolio_data.position_rows(p, quotes)
     series = portfolio_data.value_history(rows, range_key)
     chart_style = {"height": "240px"}
+    caption_style = {"fontSize": "11px", "color": "var(--body-text)"}
+    sized = [r for r in rows if r["shares"] > 0]
     if len(series) < 2:
         empty_style = {"height": "240px", "display": "flex", "alignItems": "center", "justifyContent": "center",
-                       "fontSize": "13px", "color": "var(--body-text)"}
+                       "fontSize": "13px", "color": "var(--body-text)", "textAlign": "center", "padding": "0 20px"}
+        # One point (or none) with sized holdings: everything was bought
+        # after the last close Yahoo has.
+        empty_text = ("Add holdings with an amount to see portfolio value over time." if not sized
+                      else "Bought today — the chart starts after the next market close." if len(series)
+                      else "No price history available for these holdings yet.")
         return (_empty_portfolio_figure(theme), _PF_HIDDEN, empty_style, _pf_usd(totals["value"]), "",
-                {}, "—", "—")
-    start = float(series.iloc[0])
-    change = totals["value"] - start
+                {}, "—", "—", _PF_HIDDEN, _PF_HIDDEN, empty_text, no_update)
+    # Change measured along the series itself, start to end: totals["value"]
+    # also counts holdings Yahoo has no history for (series leaves them out),
+    # which would book their whole value as a gain over the range.
+    start, end = float(series.iloc[0]), float(series.iloc[-1])
+    change = end - start
     pct = change / start * 100 if start else None
-    change_text = f"{_pf_signed_usd(change)} ({_pf_signed_pct(pct)}) {_PF_RANGE_PHRASE.get(range_key, '')}"
+    since = series.attrs.get("since")
+    phrase = f"since you first bought ({_pf_day(since)})" if since else _PF_RANGE_PHRASE.get(range_key, "")
+    change_text = f"{_pf_signed_usd(change) if abs(change) >= 0.5 else '$0'} ({_pf_signed_pct(pct)}) {phrase}"
+    undated = [r["t"] for r in sized if not r["date"]]
+    if not undated:
+        caption = ("Each position counts from the day you bought it, at your entry price — so this is what the "
+                   "portfolio made over the period. Prices are adjusted for splits and dividends.")
+    else:
+        caption = (f"Each position counts from the day you bought it, at your entry price. "
+                   f"{_pf_join(undated)} {'has' if len(undated) == 1 else 'have'} no buy date, so "
+                   f"{'it counts' if len(undated) == 1 else 'they count'} for the whole period — add "
+                   f"{'one' if len(undated) == 1 else 'them'} in Holdings for an accurate return.")
     return (build_portfolio_figure(series, theme or "dark", bool(mobile)), chart_style, _PF_HIDDEN,
             _pf_usd(totals["value"]), change_text,
             {"fontFamily": _MONO, "fontSize": "13px", "color": _pf_tone(change)},
-            _pf_usd(float(series.max())), _pf_usd(float(series.min())))
+            _pf_usd(float(series.max())), _pf_usd(float(series.min())), caption_style, _PF_HIDDEN,
+            no_update, caption)
+
+
+def _pf_join(tickers, most=3):
+    """"AAPL", "AAPL and MSFT", "AAPL, MSFT and NVDA", "AAPL, MSFT, NVDA and 2 more"."""
+    if len(tickers) <= most:
+        return " and ".join([", ".join(tickers[:-1]), tickers[-1]]) if len(tickers) > 1 else tickers[0]
+    return f"{', '.join(tickers[:most])} and {len(tickers) - most} more"
+
+
+# Puts the loading spinner back over the value chart the moment something
+# that means fetching new price history happens -- a range click, another
+# portfolio, opening the view -- until update_portfolio_chart (sent off by
+# the same change) hides it. Not on edits to the open portfolio: the chart
+# just redraws then, and a spinner on every keystroke-sized change would flicker.
+app.clientside_callback(
+    """
+    function(_range, _active, panelStyle) {
+        const trig = window.dash_clientside.callback_context.triggered_id;
+        if (trig === "portfolio-panel" && !(panelStyle && panelStyle.display === "block")) {
+            return window.dash_clientside.no_update;
+        }
+        return {display: "flex"};
+    }
+    """,
+    Output("pf-chart-loading", "style", allow_duplicate=True),
+    Input("pf-range", "data"),
+    Input("active-portfolio", "data"),
+    Input("portfolio-panel", "style"),
+    prevent_initial_call=True,
+)
 
 
 @app.callback(
@@ -9865,8 +10256,9 @@ def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme,
     Input("portfolios-store", "data"),
     Input("active-portfolio", "data"),
     Input("portfolio-panel", "style"),
+    State("watchlist-store", "data"),
 )
-def update_portfolio_suggestions(add_text, watch_text, portfolios, active_id, panel_style):
+def update_portfolio_suggestions(add_text, watch_text, portfolios, active_id, panel_style, watch_items):
     if not _pf_panel_open(panel_style):
         raise PreventUpdate
     p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
@@ -9874,8 +10266,8 @@ def update_portfolio_suggestions(add_text, watch_text, portfolios, active_id, pa
         raise PreventUpdate
     held = {h["t"] for h in p["holdings"]}
     trig = ctx.triggered_id
-    add = _pf_suggestion_chips(add_text, held, "pf-add-suggest") if trig != "pf-watch-input" else no_update
-    watch = (_pf_suggestion_chips(watch_text, held | set(p["watch"]), "pf-watch-suggest")
+    add = _pf_suggestions_dropdown(add_text, held, "pf-add-suggest") if trig != "pf-watch-input" else no_update
+    watch = (_pf_suggestions_dropdown(watch_text, held | set(_pf_watch_tickers(p, watch_items)), "pf-watch-suggest")
              if trig != "pf-add-input" else no_update)
     return add, watch
 

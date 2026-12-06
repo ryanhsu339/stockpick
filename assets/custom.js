@@ -32,7 +32,7 @@ document.addEventListener("keydown", function (e) {
 // dropdown never disappears mid-tap, and the click that follows on
 // mouseup/touchend still fires and reaches Dash normally.
 document.addEventListener("mousedown", function (e) {
-    if (e.target.closest("#company-suggestions, #company-suggestions-2, #manager-suggestions, #global-search-suggestions")) {
+    if (e.target.closest("#company-suggestions, #company-suggestions-2, #manager-suggestions, #global-search-suggestions, #pf-add-suggestions, #pf-watch-suggestions")) {
         e.preventDefault();
     }
 });
@@ -46,7 +46,7 @@ document.addEventListener("mousedown", function (e) {
 // Dash by then) closes it; harmless on desktop, which has no on-screen
 // keyboard to dismiss in the first place.
 document.addEventListener("click", function (e) {
-    if (e.target.closest("#company-suggestions, #company-suggestions-2, #manager-suggestions, #global-search-suggestions")) {
+    if (e.target.closest("#company-suggestions, #company-suggestions-2, #manager-suggestions, #global-search-suggestions, #pf-add-suggestions, #pf-watch-suggestions")) {
         if (document.activeElement && document.activeElement.blur) {
             document.activeElement.blur();
         }
@@ -788,4 +788,113 @@ document.addEventListener("focusin", function (e) {
             goTo(c, cardIndex(track) + 1, true);
         }
     }, ROTATE_MS);
+})();
+
+// Companies tab's "+ Add to list" menu (add-to-wrap in dash_app.py). Open
+// state lives in a data-open attribute on the wrapper rather than a Dash
+// prop, so closing it on an outside click or Escape needs no round trip and
+// can't drift out of step with Dash. Items that navigate away (opening a
+// portfolio, "New portfolio") carry data-closes-menu; the rest (watchlist,
+// adding to a portfolio) leave it open so several lists can be ticked.
+(function () {
+    function setOpen(wrap, open) {
+        wrap.dataset.open = open ? "1" : "0";
+        var btn = wrap.querySelector("#add-to-btn");
+        if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    // The server-side view switch keeps the window's scroll, so a portfolio
+    // opened from deep in the Companies tab would land mid-page, its name
+    // and Rename button out of sight: go to the top once it's showing.
+    function scrollTopWhenPortfolioShows() {
+        var deadline = Date.now() + 8000;
+        (function poll() {
+            var panel = document.getElementById("portfolio-panel");
+            if (panel && panel.style.display === "block") {
+                window.scrollTo(0, 0);
+            } else if (Date.now() < deadline) {
+                setTimeout(poll, 50);
+            }
+        })();
+    }
+
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest) return;
+        // Menu items that open a portfolio, and the sidebar's "+" (new portfolio).
+        if (e.target.closest("[data-closes-menu], #pf-new-btn")) scrollTopWhenPortfolioShows();
+        var wrap = document.getElementById("add-to-wrap");
+        if (!wrap) return;
+        if (e.target.closest("#add-to-btn")) {
+            setOpen(wrap, wrap.dataset.open !== "1");
+        } else if (e.target.closest("[data-closes-menu]") || !wrap.contains(e.target)) {
+            setOpen(wrap, false);
+        }
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        var wrap = document.getElementById("add-to-wrap");
+        if (wrap && wrap.dataset.open === "1") {
+            setOpen(wrap, false);
+            var btn = wrap.querySelector("#add-to-btn");
+            if (btn) btn.focus();
+        }
+    });
+})();
+
+// Portfolio view's Rename / Save button and the name heading -- a read-only
+// input until Rename (see toggle in dash_app.py's portfolio callbacks, which
+// flips readOnly and the button label).
+(function () {
+    function nameInput() {
+        var el = document.getElementById("pf-name-input");
+        return el && (el.tagName === "INPUT" ? el : el.querySelector("input"));
+    }
+
+    // While editing, pressing Save mustn't blur the field on mousedown (that
+    // would end the edit before the click, and the click would start another).
+    document.addEventListener("mousedown", function (e) {
+        if (!e.target.closest || !e.target.closest("#pf-rename-btn")) return;
+        var input = nameInput();
+        if (input && !input.readOnly) e.preventDefault();
+    });
+
+    document.addEventListener("click", function (e) {
+        if (!e.target.closest || !e.target.closest("#pf-rename-btn")) return;
+        var input = nameInput();
+        if (!input) return;
+        if (input.readOnly) {
+            // Rename: unlock now (Dash's own update follows) so the tap that
+            // focuses it can open a phone keyboard, and select the old name
+            // so typing replaces it.
+            input.dataset.original = input.value;
+            input.readOnly = false;
+            input.focus();
+            input.select();
+        } else {
+            input.blur();  // Save: commits the typed name
+        }
+    });
+
+    // Grow/shrink the name box with what's typed where CSS field-sizing
+    // isn't supported (it's ignored where it is).
+    document.addEventListener("input", function (e) {
+        var input = nameInput();
+        if (input && e.target === input) input.size = Math.max(input.value.length, 4);
+    });
+
+    document.addEventListener("keydown", function (e) {
+        var input = nameInput();
+        if (!input || e.target !== input || input.readOnly) return;
+        if (e.key === "Escape") {
+            // Cancel: put the old name back (through React's value setter, so
+            // the component sees it), then end the edit.
+            var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+            setter.call(input, input.dataset.original || input.value);
+            input.dispatchEvent(new Event("input", {bubbles: true}));
+            input.blur();
+        } else if (e.key === "Enter") {
+            setTimeout(function () { input.blur(); }, 0);
+        }
+    });
 })();

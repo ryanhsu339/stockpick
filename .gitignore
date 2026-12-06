@@ -20,3 +20,6 @@ Semiconductor Notes.docx
 # Ad creatives and manually downloaded trade exports (not used by the app)
 ads/
 data/senate_trades_latest.csv
+
+# Local virtualenv
+.venv/

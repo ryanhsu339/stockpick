@@ -8,6 +8,13 @@ target share of the portfolio size ("pct", % mode), plus an entry price.
 Either way that's a cost basis: shares = cost / entry, today's value =
 shares x price, P&L = value - cost. So value tracks the market on its own,
 and switching modes (amt <-> pct of capital) never changes a position.
+
+A holding can also carry its buy date ("date", YYYY-MM-DD; "" for ones
+saved before dates existed). The value chart counts a dated position from
+that day only -- at its cost before -- so a range's change is what the
+portfolio actually made over it, not how today's positions would have done.
+Prices are Yahoo's split/dividend-adjusted closes, so an entry filled in
+from one (close_on) stays comparable to today's price across splits.
 """
 
 import threading
@@ -52,9 +59,16 @@ def position_rows(portfolio, quotes):
         shares = cost / entry if entry and cost else 0.0
         value = shares * price if price else cost
         day_pct = q.get("day_pct")
-        day_usd = value - value / (1 + day_pct / 100) if (day_pct is not None and value) else 0.0
+        bought = parse_day(h.get("date"))
+        if bought and bought >= date.today() and cost:
+            # Bought today: today's gain is from the entry, not from
+            # yesterday's close (which this position never had).
+            day_usd = value - cost
+        else:
+            day_usd = value - value / (1 + day_pct / 100) if (day_pct is not None and value) else 0.0
         rows.append({
             "t": h["t"], "amt": h["amt"], "pct": h["pct"], "entry": entry, "price": price,
+            "date": bought.isoformat() if bought else "",
             "cost": cost, "shares": shares, "value": value, "day_pct": day_pct, "day_usd": day_usd,
             "pnl": value - cost,
             "pnl_pct": (value / cost - 1) * 100 if cost else None,
@@ -102,32 +116,89 @@ def convert_mode(portfolio, new_mode):
     return p
 
 
+def parse_day(value):
+    """A YYYY-MM-DD string as a date, or None."""
+    if isinstance(value, date) and not isinstance(value, datetime):
+        return value
+    try:
+        return date.fromisoformat(str(value)[:10]) if value else None
+    except ValueError:
+        return None
+
+
+def _daily_closes(ticker, range_key):
+    """`ticker`'s adjusted closes over `range_key`, one per calendar day
+    (tickers can come back in different timezones / bar times, which would
+    never line up on their own). Raises PriceDataError."""
+    closes = fetch_price_history(ticker, range_key)["Close"]
+    return closes.groupby(pd.Index(closes.index.date)).last()
+
+
+# The shortest daily range that reaches back `days` (a margin under each
+# range's length for weekends/holidays at its start), else everything.
+_CLOSE_ON_RANGES = (("1M", 26), ("3M", 85), ("6M", 175), ("1Y", 355), ("3Y", 1085))
+
+
+def close_on(ticker, day):
+    """`ticker`'s adjusted close on `day` -- the last trading day on or
+    before it (a weekend buy gets Friday's close), or the first one after
+    if `day` is before its history starts. None if Yahoo has no prices."""
+    age = (date.today() - day).days
+    range_key = next((k for k, days in _CLOSE_ON_RANGES if age <= days), "ALL")
+    try:
+        closes = _daily_closes(ticker, range_key)
+    except PriceDataError:
+        return None
+    if closes.empty:
+        return None
+    upto = closes[[d <= day for d in closes.index]]
+    return float(upto.iloc[-1] if len(upto) else closes.iloc[0])
+
+
 def value_history(rows, range_key):
     """pd.Series of the portfolio's daily value over `range_key` (a
-    stock_price.RANGE_KEYS daily range): today's share counts priced at each
-    day's close. Starts where every holding has a price (a recent IPO
-    shortens a long range). Tickers Yahoo has no history for are left out.
-    Empty when nothing is sized."""
-    held = [(r["t"], r["shares"]) for r in rows if r["shares"] > 0]
+    stock_price.RANGE_KEYS daily range): each position's share count at
+    each day's close -- from its buy date on, and at its cost before (an
+    undated one counts the whole range). When every position has a buy
+    date and the first is inside the range, the series starts there instead,
+    at a point the day before holding the total cost; its attrs["since"] is
+    then that first buy date. Starts where every holding has a price (a
+    recent IPO shortens a long range). Tickers Yahoo has no history for are
+    left out. Empty when nothing is sized."""
+    held = [r for r in rows if r["shares"] > 0]
     if not held:
         return pd.Series(dtype=float)
 
     def fetch(t):
         try:
-            closes = fetch_price_history(t, range_key)["Close"]
+            return t, _daily_closes(t, range_key)
         except PriceDataError:
             return t, None
-        # One value per calendar day: tickers can come back in different
-        # timezones / bar times, which would never line up on their own.
-        return t, closes.groupby(pd.Index(closes.index.date)).last()
 
     with ThreadPoolExecutor(max_workers=min(6, len(held))) as pool:
-        series = {t: s for t, s in pool.map(fetch, [t for t, _ in held]) if s is not None and len(s)}
+        series = {t: s for t, s in pool.map(fetch, [r["t"] for r in held]) if s is not None and len(s)}
     if not series:
         return pd.Series(dtype=float)
     frame = pd.concat(series, axis=1).sort_index().ffill().dropna()
-    shares = pd.Series({t: n for t, n in held if t in series})
-    return (frame[shares.index] * shares).sum(axis=1)
+    held = [r for r in held if r["t"] in series]
+    if frame.empty or not held:
+        return pd.Series(dtype=float)
+    days = list(frame.index)
+    total = pd.Series(0.0, index=frame.index)
+    for r in held:
+        value = frame[r["t"]] * r["shares"]
+        bought = parse_day(r.get("date"))
+        if bought:
+            value = value.where([d >= bought for d in days], r["cost"])
+        total += value
+    bought_days = [parse_day(r.get("date")) for r in held]
+    if all(bought_days):
+        first = min(bought_days)
+        if first > days[0]:
+            total = pd.concat([pd.Series([sum(r["cost"] for r in held)], index=[first - timedelta(days=1)]),
+                               total[[d >= first for d in days]]])
+            total.attrs["since"] = first
+    return total
 
 
 # ---------------------------------------------------------------------------

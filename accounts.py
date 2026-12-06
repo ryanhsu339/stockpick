@@ -29,7 +29,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
@@ -249,6 +249,20 @@ def _clean_number(value, upper):
     return float(min(max(value, 0.0), upper))
 
 
+def _clean_day(value):
+    """A holding's buy date: YYYY-MM-DD, 1970 through tomorrow (a browser
+    a timezone ahead of the server may already be there), else ""."""
+    if not isinstance(value, str):
+        return ""
+    try:
+        day = date.fromisoformat(value[:10])
+    except ValueError:
+        return ""
+    if not date(1970, 1, 1) <= day <= date.today() + timedelta(days=1):
+        return ""
+    return day.isoformat()
+
+
 def _clean_tickers(values, seen):
     out = []
     for t in values or []:
@@ -277,7 +291,8 @@ def clean_portfolios(portfolios):
             holdings.append({"t": h["t"],
                              "amt": _clean_number(h.get("amt"), _MAX_PORTFOLIO_DOLLARS),
                              "pct": _clean_number(h.get("pct"), 1000),
-                             "entry": _clean_number(h.get("entry"), _MAX_PORTFOLIO_DOLLARS)})
+                             "entry": _clean_number(h.get("entry"), _MAX_PORTFOLIO_DOLLARS),
+                             "date": _clean_day(h.get("date"))})
             if len(holdings) >= _MAX_PORTFOLIO_TICKERS:
                 break
         cleaned.append({
