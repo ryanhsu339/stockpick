@@ -30,6 +30,7 @@ import json
 import math
 import os
 import re
+import secrets
 import threading
 import time
 from datetime import date, timedelta
@@ -4120,15 +4121,20 @@ def _build_sidebar():
 # ---------------------------------------------------------------------------
 # Portfolios
 # ---------------------------------------------------------------------------
-# A portfolio is a set of holdings (sized by dollars invested or by a target
-# % of a portfolio size, each with an entry price) plus its own watchlist of
-# tickers not yet bought. portfolios-store (localStorage) holds the list of
-# them, and when logged in the account does too (accounts.save_portfolios),
-# the same way the sidebar watchlist works. Shape (accounts.clean_portfolios
-# enforces it):
-#   [{"id", "name", "mode": "usd"|"pct", "capital",
-#     "holdings": [{"t", "amt", "pct", "entry", "date"}], "watch": [ticker, ...]}]
-# ("date" is the buy date, YYYY-MM-DD, or "" when unknown.)
+# A portfolio is a set of holdings -- each a list of buy / sell transactions,
+# with an optional target weight -- plus a cash balance and its own
+# watchlist of tickers not yet bought. portfolios-store
+# (localStorage) holds the list of them, and when logged in the account does
+# too (accounts.save_portfolios), the same way the sidebar watchlist works.
+# Shape (accounts.clean_portfolios enforces it, and converts the older
+# one-buy-per-holding shape):
+#   [{"id", "name", "cash", "uc" (tick "Pay from cash" by default),
+#     "holdings": [{"t", "target" (% or 0),
+#                   "tx": [{"id", "k": "b"|"s", "d", "sh", "px", "sd"}]}],
+#     "watch": [ticker, ...]}]
+# A transaction's "d" is its trade date (YYYY-MM-DD, or "" when unknown);
+# "sh"/"px" are shares and price per share in the share terms of "sd", the
+# day it was recorded (see portfolio.py's notes on splits).
 # active-portfolio (localStorage too) is the id of the one on screen. All
 # the math lives in portfolio.py.
 #
@@ -4157,8 +4163,13 @@ _PF_RANGES = [("1M", "1M"), ("3M", "3M"), ("6M", "6M"), ("YTD", "YTD"), ("1Y", "
 _PF_DEFAULT_RANGE = "1Y"
 _PF_RANGE_PHRASE = {"1M": "past month", "3M": "past 3 months", "6M": "past 6 months", "YTD": "year to date",
                     "1Y": "past year", "3Y": "past 3 years", "ALL": "since the newest holding listed"}
-_PF_HOLDINGS_GRID = "minmax(150px,1.4fr) 116px minmax(120px,1fr) 140px 100px 68px 88px 68px 24px"
-_PF_WATCH_GRID = "minmax(170px,1.6fr) 84px 76px 64px 120px 156px 24px"
+# Holdings tabs: Open positions, Closed ones, and every transaction.
+_PF_OPEN_GRID = "minmax(190px,1.6fr) 76px 84px 84px 96px minmax(104px,1fr) 64px 100px 92px"
+_PF_CLOSED_GRID = "minmax(190px,1.6fr) minmax(170px,1fr) 100px 100px 92px 108px"
+_PF_TXLIST_GRID = "104px 56px minmax(150px,1fr) 84px 88px 100px 100px 52px"
+_PF_LOT_GRID = "52px 112px minmax(150px,1fr) 100px minmax(120px,1fr) 52px"
+_PF_TABLE_MIN_WIDTH = "940px"
+_PF_WATCH_GRID = "minmax(170px,1.6fr) 84px 76px 64px 120px 92px 24px"
 _PF_TABLE_HEAD_STYLE = {"display": "grid", "gap": "12px", "padding": "10px 20px", **_PF_LABEL_STYLE,
                         "borderBottom": _PF_ROW_LINE}
 _PF_ROW_STYLE = {"display": "grid", "gap": "12px", "alignItems": "center", "padding": "10px 20px",
@@ -4237,6 +4248,121 @@ def _pf_add_row(input_id, placeholder, suggestions_id, msg_id=None):
 _PF_NAME_CLASS = "pf-name-input pf-bare-input"
 
 
+def _pf_tab_button(key, label, active):
+    return html.Button(label, id=f"pf-tab-{key}", n_clicks=0, type="button", style=_pf_tab_style(active))
+
+
+def _pf_tab_style(active):
+    return {**_pf_segment_style(active, "12px", "5px 10px"), "fontWeight": "500"}
+
+
+def _pf_kind_style(kind, active):
+    """The dialog's Buy / Sell toggle: the chosen side tinted green / red."""
+    if not active:
+        return _pf_segment_style(False)
+    tone = "var(--up)" if kind == "b" else "var(--down)"
+    return {**_pf_segment_style(True), "color": tone, "fontWeight": "600",
+            "backgroundColor": f"color-mix(in oklab, {tone} 16%, transparent)"}
+
+
+def _pf_field(label, control, hint_id=None):
+    return html.Div(style={"display": "flex", "flexDirection": "column", "gap": "6px", "minWidth": "0"}, children=[
+        html.Span(label, style=_PF_LABEL_STYLE), control,
+    ] + ([html.Span(id=hint_id, style={"fontSize": "11px", "color": "var(--body-text)", "minHeight": "14px"})]
+         if hint_id else []))
+
+
+def _pf_trade_dialog():
+    """The one dialog every buy and sell goes through (see the Trade
+    dialog callbacks): opened from the add box, a row's Buy / Sell, a
+    transaction's edit, or the watchlist's Buy. Hidden until then."""
+    seg = {"display": "flex", "gap": "4px", "padding": "3px", "border": "1px solid var(--border)",
+           "borderRadius": "8px"}
+    return html.Div(id="pf-tx-modal", className="pf-modal", style=_PF_HIDDEN, children=[
+        html.Div(id="pf-tx-backdrop", className="pf-modal-backdrop", n_clicks=0),
+        html.Div(className="pf-modal-card", role="dialog", **{"aria-modal": "true", "aria-labelledby": "pf-tx-title"},
+                 children=[
+            html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "center",
+                            "gap": "12px"},
+                     children=[
+                         html.H2(id="pf-tx-title", style={**_PF_H2_STYLE, "fontSize": "17px"}),
+                         html.Button("×", id="pf-tx-close", n_clicks=0, type="button", title="Close",
+                                     className="pf-remove-btn", **{"aria-label": "Close"},
+                                     style={**_PF_ICON_BTN_STYLE, "fontSize": "20px"}),
+                     ]),
+            html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "center",
+                            "gap": "12px", "flexWrap": "wrap"},
+                     children=[
+                         html.Div(style={"display": "flex", "flexDirection": "column", "gap": "2px", "minWidth": "0"},
+                                  children=[html.Span(id="pf-tx-stock", style={"fontSize": "14px",
+                                                                               "fontWeight": "500"}),
+                                            html.Span(id="pf-tx-held", style={"fontSize": "12px",
+                                                                              "color": "var(--body-text)"})]),
+                         html.Div(style=seg, children=[
+                             html.Button("Buy", id="pf-tx-buy", n_clicks=0, type="button",
+                                         style=_pf_kind_style("b", True)),
+                             html.Button("Sell", id="pf-tx-sell", n_clicks=0, type="button",
+                                         style=_pf_kind_style("s", False)),
+                         ]),
+                     ]),
+            html.Div(style={"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(170px, 1fr))",
+                            "gap": "12px"}, children=[
+                _pf_field("Date", dcc.DatePickerSingle(
+                    id="pf-tx-date", max_date_allowed=date.today().isoformat(), min_date_allowed="1970-01-01",
+                    display_format="MMM D, YYYY", placeholder="Trade date", className="pf-date")),
+                _pf_field("Price per share", html.Div(
+                    className="pf-input-box", style={**_PF_INPUT_BOX_STYLE, "height": "48px", "padding": "0 10px"},
+                    children=[html.Span("$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+                              dcc.Input(id="pf-tx-price", type="number", min=0, step="any", debounce=False,
+                                        className="pf-bare-input", style=_PF_BARE_INPUT_STYLE)]),
+                          hint_id="pf-tx-hint"),
+            ]),
+            html.Div(style={"display": "flex", "flexDirection": "column", "gap": "6px"}, children=[
+                html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "center"},
+                         children=[
+                             html.Span("Quantity", style=_PF_LABEL_STYLE),
+                             html.Div(style={**seg, "padding": "2px"}, children=[
+                                 html.Button("Shares", id="pf-tx-unit-sh", n_clicks=0, type="button",
+                                             style=_pf_segment_style(True, "12px", "3px 9px")),
+                                 html.Button("$ amount", id="pf-tx-unit-usd", n_clicks=0, type="button",
+                                             style=_pf_segment_style(False, "12px", "3px 9px")),
+                             ]),
+                         ]),
+                html.Div(style={"display": "flex", "gap": "8px", "alignItems": "stretch"}, children=[
+                    html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE, "flex": "1", "height": "48px",
+                                                              "padding": "0 10px"},
+                             children=[html.Span(id="pf-tx-qty-pre", style={"fontFamily": _MONO,
+                                                                           "color": "var(--body-text)"}),
+                                       dcc.Input(id="pf-tx-qty", type="number", min=0, step="any", debounce=False,
+                                                 className="pf-bare-input", placeholder="0",
+                                                 style=_PF_BARE_INPUT_STYLE),
+                                       html.Span(id="pf-tx-qty-post", style={"fontFamily": _MONO, "fontSize": "12px",
+                                                                            "color": "var(--body-text)"})]),
+                    html.Button("Sell all", id="pf-tx-all", n_clicks=0, type="button",
+                                style={**_PF_SECONDARY_BTN_STYLE, "display": "none"}),
+                ]),
+            ]),
+            html.Div(id="pf-tx-preview", className="pf-tx-preview"),
+            dcc.Checklist(id="pf-tx-cash", options=[{"label": "Pay from cash", "value": "on"}], value=[],
+                          className="pf-check", inputStyle={"marginRight": "8px"},
+                          labelStyle={"display": "flex", "alignItems": "center", "fontSize": "13px",
+                                      "cursor": "pointer"}),
+            html.Div(id="pf-tx-split", style={"fontSize": "12px", "color": "var(--body-text)", "lineHeight": "1.5"}),
+            html.Div(id="pf-tx-msg", style={"fontSize": "12px", "color": "var(--down)"}),
+            html.Div(style={"display": "flex", "justifyContent": "flex-end", "gap": "8px"}, children=[
+                html.Button("Cancel", id="pf-tx-cancel", n_clicks=0, type="button", className="pf-header-btn",
+                            style={**_PF_SECONDARY_BTN_STYLE, "fontSize": "13px", "padding": "7px 14px"}),
+                html.Button("Add buy", id="pf-tx-save", n_clicks=0, type="button", className="pf-save-btn",
+                            style={**_PF_PRIMARY_BTN_STYLE, "backgroundColor": "var(--accent)",
+                                   "color": "var(--bg)"}),
+            ]),
+        ]),
+        dcc.Store(id="pf-tx-ctx", data=None),
+        dcc.Store(id="pf-tx-kind", data="b"),
+        dcc.Store(id="pf-tx-unit", data="sh"),
+    ])
+
+
 def _portfolio_panel_children():
     header = html.Header(
         className="pf-header",
@@ -4285,18 +4411,6 @@ def _portfolio_panel_children():
                              ]),
                          ]),
                      ]),
-            html.Div(style={"display": "flex", "gap": "10px", "alignItems": "center", "flexWrap": "wrap"},
-                     children=[
-                         html.Span("Size positions by", style={"fontSize": "12px", "color": "var(--body-text)"}),
-                         html.Div(style={"display": "flex", "gap": "4px", "padding": "3px",
-                                         "border": "1px solid var(--border)", "borderRadius": "8px"},
-                                  children=[
-                                      html.Button("$ amount", id="pf-mode-usd", n_clicks=0, type="button",
-                                                  style=_pf_segment_style(True)),
-                                      html.Button("% allocation", id="pf-mode-pct", n_clicks=0, type="button",
-                                                  style=_pf_segment_style(False)),
-                                  ]),
-                     ]),
         ],
     )
 
@@ -4306,7 +4420,7 @@ def _portfolio_panel_children():
                         "gap": "12px", "flexWrap": "wrap"},
                  children=[
                      html.Div(style={"display": "flex", "flexDirection": "column", "gap": "4px"}, children=[
-                         html.Span("Portfolio value", style=_PF_LABEL_STYLE),
+                         html.Span("Portfolio value", id="pf-chart-label", style=_PF_LABEL_STYLE),
                          html.Div(style={"display": "flex", "alignItems": "baseline", "gap": "12px",
                                          "flexWrap": "wrap"},
                                   children=[
@@ -4325,8 +4439,13 @@ def _portfolio_panel_children():
                                                                  style=_pf_range_style(key == _PF_DEFAULT_RANGE))
                                                      for key, label in _PF_RANGES]),
                                   html.Div(style={"display": "flex", "gap": "18px", "fontSize": "12px",
-                                                  "color": "var(--body-text)", "whiteSpace": "nowrap"},
+                                                  "color": "var(--body-text)", "whiteSpace": "nowrap",
+                                                  "alignItems": "center"},
                                            children=[
+                                               html.Span(className="pf-legend-key", children=[
+                                                   html.Span(className="pf-legend-line"), "Value"]),
+                                               html.Span(className="pf-legend-key", children=[
+                                                   html.Span(className="pf-legend-line dashed"), "Net invested"]),
                                                html.Span(["High ", html.Span("—", id="pf-chart-high", style={
                                                    "fontFamily": _MONO, "color": "var(--text)"})]),
                                                html.Span(["Low ", html.Span("—", id="pf-chart-low", style={
@@ -4342,34 +4461,38 @@ def _portfolio_panel_children():
         html.Div(style={"position": "relative", "minHeight": "240px"}, children=[
             dcc.Graph(id="pf-value-chart", config={"displayModeBar": False, "responsive": True},
                       style=_PF_HIDDEN),
-            html.Div("Add holdings with an amount to see portfolio value over time.", id="pf-chart-empty",
+            html.Div("Record a buy to see portfolio value over time.", id="pf-chart-empty",
                      style=_PF_HIDDEN),
             html.Div(id="pf-chart-loading", className="section-loading", style={"display": "flex"},
                      children=html.Div(className="spinner")),
         ]),
-        # How the series counts positions (buy dates, undated ones) --
-        # filled in by update_portfolio_chart.
+        # How the series counts positions -- filled in by
+        # update_portfolio_chart.
         html.Div(id="pf-chart-caption", style=_PF_HIDDEN),
         dcc.Store(id="pf-range", data=_PF_DEFAULT_RANGE),
     ])
 
+    tabs = html.Div(style={"display": "flex", "gap": "2px", "padding": "3px", "border": "1px solid var(--border)",
+                           "borderRadius": "8px"},
+                    children=[_pf_tab_button("open", "Open", True), _pf_tab_button("closed", "Closed", False),
+                              _pf_tab_button("all", "Transactions", False)])
+
+    def tab_panel(key, shown):
+        return html.Div(style={"overflowX": "auto", **({} if shown else _PF_HIDDEN)}, id=f"pf-tabpanel-{key}",
+                        children=html.Div(id=f"pf-{key}-rows", style={"minWidth": _PF_TABLE_MIN_WIDTH}))
+
     holdings = _pf_card([
-        _pf_card_head("Holdings", right=html.Label(
-            id="pf-capital-row", style=_PF_HIDDEN,
-            children=[
-                html.Span("Portfolio size"),
-                html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE, "padding": "5px 8px"}, children=[
-                    html.Span("$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
-                    dcc.Input(id="pf-capital-input", type="number", min=0, debounce=True, className="pf-bare-input",
-                              style={**_PF_BARE_INPUT_STYLE, "width": "96px", "textAlign": "left"}),
-                ]),
-                html.Span("used to size each target %"),
-            ])),
-        html.Div(style={"overflowX": "auto"}, children=html.Div(style={"minWidth": "990px"}, children=[
-            html.Div(id="pf-holdings-head", style={**_PF_TABLE_HEAD_STYLE, "gridTemplateColumns": _PF_HOLDINGS_GRID}),
-            html.Div(id="pf-holdings-rows"),
-        ])),
-        _pf_add_row("pf-add-input", "Add a holding — ticker or company", "pf-add-suggestions", msg_id="pf-add-msg"),
+        _pf_card_head("Holdings", right=tabs),
+        html.Div(id="pf-note", style=_PF_HIDDEN, children=[
+            html.Span(id="pf-note-text"),
+            html.Button("×", id="pf-note-dismiss", n_clicks=0, type="button", title="Dismiss",
+                        **{"aria-label": "Dismiss"}, style=_PF_ICON_BTN_STYLE),
+        ]),
+        tab_panel("open", True), tab_panel("closed", False), tab_panel("all", False),
+        _pf_add_row("pf-add-input", "Buy a stock — ticker or company", "pf-add-suggestions", msg_id="pf-add-msg"),
+        # Which rows are expanded to show their transactions ("TICKER|tab"
+        # keys), kept across re-renders -- see toggle_portfolio_row.
+        dcc.Store(id="pf-expanded", data=[]),
     # overflow visible (not the card default): the add box's dropdown hangs
     # below the card's bottom edge. Same for the watchlist card below.
     ], style={"overflow": "visible"})
@@ -4378,13 +4501,7 @@ def _portfolio_panel_children():
         _pf_card_head(
             html.Span(["Watchlist ", html.Span(id="pf-watch-count", style={
                 "fontFamily": _MONO, "fontSize": "12px", "fontWeight": "400", "color": "var(--body-text)",
-                "marginLeft": "6px"})]),
-            right=html.Button(id="pf-move-all", n_clicks=0, type="button", style=_PF_HIDDEN)),
-        html.Div(id="pf-note", style=_PF_HIDDEN, children=[
-            html.Span(id="pf-note-text"),
-            html.Button("×", id="pf-note-dismiss", n_clicks=0, type="button", title="Dismiss",
-                        **{"aria-label": "Dismiss"}, style=_PF_ICON_BTN_STYLE),
-        ]),
+                "marginLeft": "6px"})])),
         html.Div(id="pf-watch-rows"),
         _pf_add_row("pf-watch-input", "Watch a ticker or company", "pf-watch-suggestions", msg_id="pf-watch-msg"),
     ], style={"overflow": "visible"})
@@ -4420,9 +4537,9 @@ def _portfolio_panel_children():
                      html.Div(id="pf-alloc-legend", style={"display": "flex", "flexWrap": "wrap", "gap": "8px 18px"}),
                  ]),
         html.Div(style={"display": "flex", "flexWrap": "wrap", "gap": "20px", "alignItems": "flex-start"}, children=[
-            # 880px basis: the holdings table's full width -- below that the
+            # 940px basis: the holdings table's full width -- below that the
             # side cards wrap underneath instead of squeezing it.
-            html.Div(style={"flex": "2 1 880px", "minWidth": "0", "display": "flex", "flexDirection": "column",
+            html.Div(style={"flex": "2 1 940px", "minWidth": "0", "display": "flex", "flexDirection": "column",
                             "gap": "20px"},
                      children=[holdings, watchlist]),
             side,
@@ -4430,14 +4547,14 @@ def _portfolio_panel_children():
     ])
     empty = html.Div(id="pf-empty", style=_PF_HIDDEN, children=[
         html.H1("Portfolios", style={"margin": "0 0 8px", "fontSize": "30px", "fontWeight": "600"}),
-        html.P("Track what you own or plan to buy: P&L from your entry prices, allocation, and what tracked "
-               "funds and members of Congress are doing in the same stocks. You can also start one from "
-               "+ Add to list on any stock in Companies.",
+        html.P("Track what you own: every buy and sell, average cost, realized and unrealized gains, dividends "
+               "and cash — plus what tracked funds and members of Congress are doing in the same stocks. You can "
+               "also start one from + Add to list on any stock in Companies.",
                style={"color": "var(--body-text)", "maxWidth": "620px", "lineHeight": "1.6"}),
         html.Button("+ Create a portfolio", id="pf-new-empty-btn", n_clicks=0, type="button",
                     style={**_PF_PRIMARY_BTN_STYLE, "marginTop": "8px"}),
     ])
-    return html.Div(style={**_APP_CONTENT_STYLE, "paddingTop": "4px"}, children=[body, empty])
+    return html.Div(style={**_APP_CONTENT_STYLE, "paddingTop": "4px"}, children=[body, empty, _pf_trade_dialog()])
 
 
 # --- Formatting --------------------------------------------------------------
@@ -4509,19 +4626,16 @@ def _pf_new_portfolio(portfolios):
     names = {p["name"] for p in portfolios}
     name = next(n for n in (["My portfolio"] if not portfolios else []) +
                 [f"Portfolio {i}" for i in range(len(portfolios) + 1, 100)] if n not in names)
-    return {"id": f"p{int(time.time() * 1000):x}", "name": name, "mode": "usd", "capital": 10000.0,
+    return {"id": f"p{int(time.time() * 1000):x}", "name": name, "cash": 0.0, "uc": False,
             "holdings": [], "watch": []}
 
 
-def _pf_add_holding(portfolio, ticker, price):
-    """Adds `ticker` to `portfolio` as an unsized holding bought today at
-    `price` (the user changes the date if they bought earlier, which fills
-    in that day's close -- see edit_portfolio), and takes it off the
-    portfolio's own watchlist."""
+def _pf_add_holding(portfolio, ticker):
+    """Adds `ticker` to `portfolio` as a holding with no transactions yet
+    (its row offers "Record your buy"), and takes it off the portfolio's
+    own watchlist."""
     if all(h["t"] != ticker for h in portfolio["holdings"]):
-        portfolio["holdings"].append({"t": ticker, "amt": 0.0, "pct": 0.0,
-                                      "entry": round(price, 2) if price else 0.0,
-                                      "date": date.today().isoformat()})
+        portfolio["holdings"].append({"t": ticker, "target": 0.0, "tx": []})
     portfolio["watch"] = [w for w in portfolio["watch"] if w != ticker]
 
 
@@ -4530,12 +4644,8 @@ def _pf_day(day):
     return f"{day:%b} {day.day}, {day.year}"
 
 
-def _pf_sized_note(portfolio, what, them="it"):
-    pct_mode = portfolio["mode"] == "pct"
-    return (f"{what} added to Holdings at {'0%' if pct_mode else '$0'} — enter "
-            f"{'a target %' if pct_mode else 'the amount you invested'} to size {them}. "
-            "Bought today at today's price; if you bought earlier, change the date and the entry price "
-            "fills in from that day's close.")
+def _pf_sized_note(_portfolio, what, them="it"):
+    return f"{what} added to Holdings — click Record your buy to enter the shares and price you paid."
 
 
 def _pf_link(kind, key, idx, children, style=None, title=None):
@@ -4579,150 +4689,395 @@ def _pf_nav_metric(portfolio, quotes):
     if not portfolio["holdings"]:
         return "empty"
     _rows, totals = portfolio_data.position_rows(portfolio, quotes)
-    if not totals["value"] or totals["day_pct"] is None:
+    if not totals["holdings_value"] or totals["day_pct"] is None:
         return "—"
     return html.Span(_pf_signed_pct(totals["day_pct"]), style={"color": _pf_tone(totals["day_pct"])})
 
 
+def _pf_shares(v):
+    """A share count: whole numbers plain, fractions to 4 places."""
+    if v is None:
+        return "—"
+    return f"{v:,.0f}" if abs(v - round(v)) < 5e-5 else f"{v:,.4f}".rstrip("0").rstrip(".")
+
+
+def _pf_price(v):
+    return f"${v:,.2f}" if v else "—"
+
+
+def _pf_cents(v):
+    return f"${v:,.2f}"
+
+
 # --- Panel sections ----------------------------------------------------------
 
-def _pf_stat_tiles(portfolio, totals, rows):
-    pct_mode = portfolio["mode"] == "pct"
-    top = max(rows, key=lambda r: r["weight"]) if rows and totals["value"] else None
-    over = pct_mode and totals["allocated"] > 100.05
-    pnl = totals["pnl"] if totals["cost"] else None
-
-    def tile(label, value, sub, value_color="var(--text)", sub_color="var(--body-text)"):
-        return html.Div(style=_KPI_TILE_STYLE, children=[
+def _pf_stat_tiles(totals):
+    def tile(label, value, sub, value_color="var(--text)", sub_color="var(--body-text)", title=None):
+        return html.Div(style=_KPI_TILE_STYLE, title=title, children=[
             html.Span(label, style=_KPI_TILE_LABEL_STYLE),
             html.Span(value, style={**_KPI_TILE_VALUE_STYLE, "color": value_color}),
             html.Span(sub, style={**_KPI_TILE_SUB_STYLE, "color": sub_color}),
         ])
 
+    n = totals["open"]
+    has_trades = bool(totals["bought"])
+    ret = totals["total_return"] if has_trades else None
+    parts = [f"{_pf_signed_usd(totals['unrealized'])} unrealized"] if totals["unrealized"] else []
+    if abs(totals["realized"]) >= 0.5:
+        parts.append(f"{_pf_signed_usd(totals['realized'])} realized")
+    cash_sub = (f"{totals['cash_weight']:.1f}% of value" if totals["cash"] else "none recorded")
     return [
         tile("Value", _pf_usd(totals["value"]),
-             f"{_pf_usd(totals['cost'])} invested" if totals["cost"] else "nothing sized yet"),
-        tile("Total return", _pf_signed_usd(pnl), "no cost basis yet" if pnl is None
-             else f"{_pf_signed_pct(totals['pnl_pct'], 1)} since entry", _pf_tone(pnl), _pf_tone(pnl)),
-        tile("Today", _pf_signed_usd(totals["day_usd"]) if totals["value"] else "—",
-             _pf_signed_pct(totals["day_pct"]) if totals["value"] else " ",
+             f"{n} position{'s' if n != 1 else ''}" + (" + cash" if totals["cash"] else "")),
+        tile("Today", _pf_signed_usd(totals["day_usd"]) if totals["holdings_value"] else "—",
+             _pf_signed_pct(totals["day_pct"]) if totals["holdings_value"] else " ",
              _pf_tone(totals["day_usd"]), _pf_tone(totals["day_usd"])),
-        tile("Allocated", f"{totals['allocated']:.1f}%",
-             "of portfolio size" if pct_mode else "always 100% in $ mode",
-             "var(--down)" if over else "var(--text)", "var(--down)" if over else "var(--body-text)"),
-        tile("Top position", top["t"] if top else "—",
-             f"{top['weight']:.1f}% of value" if top else " "),
+        tile("Total return", _pf_signed_usd(ret) if ret is not None else "—",
+             " · ".join(parts) or ("price gains + dividends" if has_trades else "record a buy to start"),
+             _pf_tone(ret), title="Unrealized gains on what you hold, plus realized gains on what you sold, "
+                                  "plus dividends received"),
+        tile("Dividends", _pf_usd(totals["div_12m"]) if totals["dividends"] else "$0",
+             f"past 12 months · {_pf_usd(totals['dividends'])} in all" if totals["dividends"]
+             else "none received yet",
+             title="Cash dividends on the shares you held on each ex-dividend date"),
+        tile("Cash", _pf_usd(totals["cash"]), cash_sub),
     ]
 
 
-def _pf_allocation(portfolio, rows, totals):
-    pct_mode = portfolio["mode"] == "pct"
-    allocated = totals["allocated"]
-    scale = max(100.0, allocated) if pct_mode else (allocated or 100.0)
-    segs = [(r["t"], _PF_COLORS[i % len(_PF_COLORS)], r["alloc"]) for i, r in enumerate(rows) if r["alloc"] > 0]
-    bar = [html.Div(title=f"{t} {a:.1f}%", style={"height": "12px", "backgroundColor": c,
-                                                   "width": f"{a / scale * 100:.3f}%"})
-           for t, c, a in segs]
-    legend = [html.Div(style={"display": "flex", "alignItems": "center", "gap": "6px", "fontSize": "12px"},
-                       children=[html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px",
-                                                  "backgroundColor": c}),
-                                 html.Span(t, style={"fontFamily": _MONO, "color": "var(--text)"}),
-                                 html.Span(f"{a:.1f}%", style={"fontFamily": _MONO, "color": "var(--body-text)"})])
-              for t, c, a in segs]
-    if pct_mode and allocated < 99.95:
+_PF_CASH_COLOR = "var(--body-text)"
+
+
+def _pf_allocation(rows, totals):
+    open_rows = [(i, r) for i, r in enumerate(rows) if r["status"] == "open" and r["weight"] > 0]
+    segs = [(r["t"], _PF_COLORS[i % len(_PF_COLORS)], r["weight"], r["target"]) for i, r in open_rows]
+    if totals["cash_weight"] > 0:
+        segs.append(("Cash", _PF_CASH_COLOR, totals["cash_weight"], 0.0))
+    bar = [html.Div(title=f"{t} {w:.1f}%" + (f" · target {g:g}%" if g else ""),
+                    className="pf-alloc-cash" if t == "Cash" else None,
+                    style={"height": "12px", "backgroundColor": c, "width": f"{w:.3f}%"})
+           for t, c, w, g in segs]
+    legend = []
+    for t, c, w, g in segs:
+        drift = w - g if g else None
         legend.append(html.Div(style={"display": "flex", "alignItems": "center", "gap": "6px", "fontSize": "12px"},
-                               children=[html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px",
-                                                          "border": "1px solid var(--border)"}),
-                                         html.Span("Unallocated", style={"fontFamily": _MONO,
-                                                                          "color": "var(--text)"}),
-                                         html.Span(f"{100 - allocated:.1f}%",
-                                                   style={"fontFamily": _MONO, "color": "var(--body-text)"})]))
+                               children=[
+            html.Span(className="pf-alloc-cash" if t == "Cash" else None,
+                      style={"width": "8px", "height": "8px", "borderRadius": "2px", "backgroundColor": c}),
+            html.Span(t, style={"fontFamily": _MONO if t != "Cash" else "inherit", "color": "var(--text)"}),
+            html.Span(f"{w:.1f}%", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+        ] + ([html.Span(f"→ {g:g}%", title=f"Target {g:g}% ({'+' if drift > 0 else '−'}{abs(drift):.1f} pts)",
+                        style={"fontFamily": _MONO, "fontSize": "11px",
+                               "color": "var(--down)" if abs(drift) >= 5 else "var(--body-text)"})]
+             if g else [])))
+    targeted = [(t, w - g) for t, _c, w, g in segs if g]
     if not segs:
-        note, color = "Size a holding to see its share of the portfolio", "var(--body-text)"
-    elif pct_mode and allocated > 100.05:
-        note, color = f"Over-allocated by {allocated - 100:.1f}% — reduce a position", "var(--down)"
-    elif pct_mode and allocated < 99.95:
-        note, color = f"{100 - allocated:.1f}% left to allocate", "var(--body-text)"
-    elif pct_mode:
-        note, color = "Fully allocated", "var(--body-text)"
+        note, color = "Record a buy to see your allocation", "var(--body-text)"
+    elif targeted:
+        t, drift = max(targeted, key=lambda x: abs(x[1]))
+        note = (f"Largest drift: {t} {'+' if drift > 0 else '−'}{abs(drift):.1f} pts vs target"
+                if abs(drift) >= 0.05 else "On target")
+        color = "var(--down)" if abs(drift) >= 5 else "var(--body-text)"
     else:
-        note, color = "Weights from today's value of each position", "var(--body-text)"
+        note, color = "Share of today's value, cash included · set targets in each holding's details", \
+            "var(--body-text)"
     return bar, legend, note, {"fontSize": "12px", "color": color}
 
 
-def _pf_holdings_head(pct_mode):
-    right = {"textAlign": "right"}
-    return [html.Span("Security"), html.Span("Target %" if pct_mode else "Amount", title=(
-                "Share of the portfolio size invested at the entry price" if pct_mode
-                else "Dollars invested at the entry price")),
-            html.Span("Est. value" if pct_mode else "Weight"),
-            html.Span("Bought", title="The day you bought it. The value chart counts the position from this day; "
-                                      "changing it fills in that day's closing price as the entry price."),
-            html.Span("Entry price"), html.Span("Day", style=right),
-            html.Span("P&L $", style=right), html.Span("P&L %", style=right), html.Span()]
+def _pf_head(cells, grid):
+    return html.Div(style={**_PF_TABLE_HEAD_STYLE, "gridTemplateColumns": grid}, children=[
+        html.Span(c, style={"textAlign": "right"} if right else None, title=title)
+        for c, right, title in cells])
 
 
-def _pf_holding_rows(portfolio, rows, titles):
-    if not rows:
-        return html.Div("No holdings yet. Add a ticker below, move one in from the watchlist, or use "
-                        "+ Add to list on any stock in Companies.",
-                        style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)",
-                               "borderBottom": _PF_ROW_LINE})
-    pct_mode = portfolio["mode"] == "pct"
-    max_weight = max((r["weight"] for r in rows), default=0) or 1
-    out = []
-    for i, r in enumerate(rows):
+def _pf_two_line(top, bottom, color):
+    """A right-aligned figure with a smaller one under it (e.g. $ and %)."""
+    return html.Div(style={"display": "flex", "flexDirection": "column", "alignItems": "flex-end", "gap": "1px"},
+                    children=[html.Span(top, style={**_PF_NUM_STYLE, "color": color}),
+                              html.Span(bottom, style={**_PF_NUM_STYLE, "fontSize": "11px", "color": color})])
+
+
+def _pf_return_cell(r):
+    tip = [f"Unrealized {_pf_signed_cents(r['unrealized'])}"] if r["status"] == "open" else []
+    tip += [f"Realized {_pf_signed_cents(r['realized'])}", f"Dividends {_pf_cents(r['dividends'])}"]
+    cell = _pf_two_line(_pf_signed_usd(r["total_return"]), _pf_signed_pct(r["return_pct"], 1),
+                        _pf_tone(r["total_return"]))
+    cell.title = " · ".join(tip) + (" (undated buys aren't counted for dividends)" if r["undated"] else "")
+    return cell
+
+
+def _pf_signed_cents(v):
+    return "$0.00" if abs(v) < 0.005 else f"{'+' if v > 0 else '−'}${abs(v):,.2f}"
+
+
+def _pf_security_cell(t, i, titles, color, v, expandable=True, sub=None):
+    """Chevron (expands the row's transactions), swatch, ticker link, name."""
+    chev = (html.Button("›", id={"type": "pf-expand", "t": t, "v": v}, n_clicks=0, type="button",
+                        className="pf-chev", title=f"Show {t}'s transactions",
+                        **{"aria-label": f"Show {t}'s transactions"})
+            if expandable else html.Span(className="pf-chev-spacer"))
+    name = html.Span(_pf_short_name(titles.get(t, "")), style={"color": "var(--body-text)", "whiteSpace": "nowrap",
+                                                                "overflow": "hidden", "textOverflow": "ellipsis"})
+    if sub:
+        name = html.Div(style={"display": "flex", "flexDirection": "column", "minWidth": "0"}, children=[
+            name, html.Span(sub, style={"fontSize": "11px", "color": "var(--body-text)"})])
+    return html.Div(style={"display": "flex", "gap": "8px", "alignItems": "center", "minWidth": "0"}, children=[
+        chev,
+        html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px", "flex": "none",
+                         "backgroundColor": color}),
+        _pf_link("company", t, f"{v}{i}", t, style={"width": "50px", "flex": "none"}, title=f"Open {t} in Companies"),
+        name,
+    ])
+
+
+def _pf_tx_kind_badge(k):
+    return html.Span("Buy" if k == "b" else "Sell", className=f"pf-badge {'buy' if k == 'b' else 'sell'}")
+
+
+def _pf_tx_actions(t, lot, v):
+    what = (f"{'buy' if lot['k'] == 'b' else 'sale'} of {_pf_shares(lot['sh'])} {t}"
+            + (f" on {_pf_day(lot['d'])}" if lot["d"] else ""))
+    return html.Div(className="pf-row-actions", style={"display": "flex", "gap": "10px", "justifyContent": "flex-end"},
+                    children=[
+        html.Button("✎", id={"type": "pf-tx-edit", "t": t, "id": lot["id"], "v": v}, n_clicks=0, type="button",
+                    title=f"Edit this {what}", className="pf-icon-btn", **{"aria-label": f"Edit this {what}"},
+                    style=_PF_ICON_BTN_STYLE),
+        dcc.ConfirmDialogProvider(
+            id={"type": "pf-tx-del", "t": t, "id": lot["id"], "v": v},
+            message=f"Delete this {what}? Cash isn't changed.",
+            children=html.Button("×", type="button", title=f"Delete this {what}", className="pf-remove-btn",
+                                 **{"aria-label": f"Delete this {what}"}, style=_PF_ICON_BTN_STYLE)),
+    ])
+
+
+def _pf_lot_text(lot):
+    return html.Span([_pf_shares(lot["sh"]), html.Span(" sh @ ", style={"color": "var(--body-text)"}),
+                      _pf_cents(lot["px"])], style={"fontFamily": _MONO})
+
+
+def _pf_detail(r, v):
+    """A row's expansion: its transactions oldest first, then dividends,
+    realized gain, its target weight and removing it. Hidden until the
+    row's chevron is clicked (see apply_portfolio_expanded)."""
+    t = r["t"]
+    lot_rows = []
+    for lot in r["lots"]:
+        realized = lot.get("realized")
+        lot_rows.append(html.Div(className="pf-row pf-lot", style={
+            "display": "grid", "gridTemplateColumns": _PF_LOT_GRID, "gap": "12px", "alignItems": "center",
+            "padding": "7px 20px 7px 50px", "fontSize": "12px"}, children=[
+            _pf_tx_kind_badge(lot["k"]),
+            html.Span(_pf_day(lot["d"]) if lot["d"] else "Date unknown",
+                      className=None if lot["d"] else "pf-missing",
+                      title=None if lot["d"] else "Edit it to add the date — needed for the chart and dividends",
+                      style={"fontFamily": _MONO}),
+            _pf_lot_text(lot),
+            html.Span(_pf_cents(lot["amount"]), style={**_PF_NUM_STYLE, "fontSize": "12px"}),
+            html.Span(f"realized {_pf_signed_cents(realized)}" if realized is not None else "",
+                      style={**_PF_NUM_STYLE, "fontSize": "12px", "color": _pf_tone(realized)}),
+            _pf_tx_actions(t, lot, v),
+        ]))
+    facts = []
+    if r["dividends"]:
+        facts.append(f"Dividends {_pf_cents(r['dividends'])}")
+    if r["lots"] and any(l["k"] == "s" for l in r["lots"]):
+        facts.append(f"Realized {_pf_signed_cents(r['realized'])}")
+    footer = [html.Span(" · ".join(facts), style={"fontFamily": _MONO, "color": "var(--body-text)"})]
+    if r["status"] == "open":
+        footer.append(html.Label(style={"display": "flex", "alignItems": "center", "gap": "6px",
+                                        "color": "var(--body-text)"}, children=[
+            "Target",
+            html.Div(className="pf-input-box pf-compact", style={**_PF_INPUT_BOX_STYLE, "padding": "0 8px",
+                                                                 "width": "74px", "height": "30px"},
+                     children=[dcc.Input(id={"type": "pf-target", "t": t}, type="number", min=0, max=100, step="any",
+                                         debounce=True, className="pf-bare-input", placeholder="—",
+                                         value=round(r["target"], 2) if r["target"] else None,
+                                         style=_PF_BARE_INPUT_STYLE),
+                               html.Span("%", style={"fontFamily": _MONO})]),
+            html.Span("of portfolio", style={"fontSize": "11px"}),
+        ], title="The weight you're aiming for — the allocation bar shows how far off you are"))
+    footer.append(dcc.ConfirmDialogProvider(
+        id={"type": "pf-remove", "t": t, "v": v},
+        message=f"Remove {t} and all {len(r['lots'])} of its transactions from this portfolio? Cash isn't changed.",
+        children=html.Button(f"Remove {t}", type="button", className="pf-remove-btn pf-text-btn",
+                             style={**_PF_ICON_BTN_STYLE, "fontSize": "12px"})))
+    return html.Div(id={"type": "pf-detail", "t": t, "v": v}, className="pf-detail", style=_PF_HIDDEN, children=[
+        *lot_rows,
+        html.Div(style={"display": "flex", "gap": "10px 22px", "alignItems": "center", "flexWrap": "wrap",
+                        "justifyContent": "flex-end", "padding": "8px 20px 12px 50px", "fontSize": "12px"},
+                 children=[html.Div(footer[0], style={"marginRight": "auto"}), *footer[1:]]),
+    ])
+
+
+def _pf_trade_buttons(t, can_sell=True):
+    btn = {**_PF_SECONDARY_BTN_STYLE, "padding": "4px 9px"}
+    return html.Div(className="pf-row-actions", style={"display": "flex", "gap": "6px", "justifyContent": "flex-end"},
+                    children=[
+        html.Button("Buy", id={"type": "pf-tx-open", "t": t, "k": "b", "v": "o"}, n_clicks=0, type="button",
+                    className="pf-header-btn", title=f"Record a buy of {t}", style=btn),
+    ] + ([html.Button("Sell", id={"type": "pf-tx-open", "t": t, "k": "s", "v": "o"}, n_clicks=0, type="button",
+                      className="pf-header-btn", title=f"Record a sale of {t}", style=btn)] if can_sell else []))
+
+
+def _pf_open_table(rows, totals, titles):
+    head = _pf_head([("Security", False, None), ("Shares", True, None),
+                     ("Avg cost", True, "What you paid per share, on average, for the shares you still hold"),
+                     ("Price", True, None), ("Value", True, None),
+                     ("Weight", False, "Share of the portfolio's value, cash included"),
+                     ("Day", True, None),
+                     ("Return", True, "Unrealized + realized gains + dividends, and as a % of everything you "
+                                      "paid for it"),
+                     ("", False, None)], _PF_OPEN_GRID)
+    shown = [(i, r) for i, r in enumerate(rows) if r["status"] in ("open", "empty")]
+    if not shown and not totals["cash"]:
+        return [head, html.Div("No holdings yet. Search for a stock below to record your first buy, use Buy… on "
+                               "the watchlist, or + Add to list on any stock in Companies.",
+                               style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)",
+                                      "borderBottom": _PF_ROW_LINE})] + [_pf_cash_row(totals)]
+    max_weight = max([r["weight"] for _i, r in shown] + [totals["cash_weight"], 1e-9])
+    out = [head]
+    for i, r in shown:
         t, color = r["t"], _PF_COLORS[i % len(_PF_COLORS)]
-        size = r["pct"] if pct_mode else r["amt"]
-        sized = bool(r["cost"])
-        out.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_HOLDINGS_GRID},
+        if r["status"] == "empty":
+            out.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_OPEN_GRID},
+                                children=[
+                _pf_security_cell(t, i, titles, color, "o", expandable=False),
+                html.Div(style={"gridColumn": "2 / span 7", "display": "flex", "alignItems": "center", "gap": "10px",
+                                "fontSize": "12px", "color": "var(--body-text)"},
+                         children=["Not sized yet",
+                                   html.Button("+ Record your buy", id={"type": "pf-tx-open", "t": t, "k": "b",
+                                                                        "v": "e"},
+                                               n_clicks=0, type="button", style={**_PF_PRIMARY_BTN_STYLE,
+                                                                                 "fontSize": "12px",
+                                                                                 "padding": "4px 10px"})]),
+                html.Div(style={"display": "flex", "justifyContent": "flex-end"}, children=html.Button(
+                    "×", id={"type": "pf-remove-empty", "t": t}, n_clicks=0, type="button", title=f"Remove {t}",
+                    className="pf-remove-btn", **{"aria-label": f"Remove {t}"}, style=_PF_ICON_BTN_STYLE)),
+            ]))
+            continue
+        weight_bar = html.Div(style={"position": "relative", "flex": "1", "height": "4px",
+                                     "backgroundColor": "var(--card-bg-2)", "borderRadius": "2px"},
+                              children=[html.Div(style={"height": "4px", "borderRadius": "2px", "backgroundColor": color,
+                                                        "width": f"{r['weight'] / max_weight * 100:.1f}%"})]
+                              + ([html.Div(className="pf-target-tick",
+                                           title=f"Target {r['target']:g}%",
+                                           style={"left": f"{min(r['target'] / max_weight, 1) * 100:.1f}%"})]
+                                 if r["target"] else []))
+        weight_text = f"{r['weight']:.1f}%"
+        out.append(html.Div(className="pf-hrow", children=[
+            html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_OPEN_GRID}, children=[
+                _pf_security_cell(t, i, titles, color, "o",
+                                  sub=f"{len(r['lots'])} transactions" if len(r["lots"]) > 1 else None),
+                html.Span(_pf_shares(r["shares"]), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+                html.Span(_pf_price(r["avg"]), style={**_PF_NUM_STYLE, "color": "var(--body-text)"}),
+                html.Span(_pf_price(r["price"]), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+                html.Span(_pf_usd(r["value"]), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+                html.Div(style={"display": "flex", "alignItems": "center", "gap": "8px"}, children=[
+                    weight_bar,
+                    html.Span(weight_text, style={"fontFamily": _MONO, "fontSize": "12px", "minWidth": "42px",
+                                                  "textAlign": "right", "color": "var(--text)"}),
+                ]),
+                html.Span(_pf_signed_pct(r["day_pct"]), style={**_PF_NUM_STYLE, "color": _pf_tone(r["day_pct"])}),
+                _pf_return_cell(r),
+                _pf_trade_buttons(t),
+            ]),
+            _pf_detail(r, "o"),
+        ]))
+    out.append(_pf_cash_row(totals, max_weight))
+    return out
+
+
+def _pf_cash_row(totals, max_weight=100.0):
+    return html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_OPEN_GRID}, children=[
+        html.Div(style={"display": "flex", "gap": "8px", "alignItems": "center"}, children=[
+            html.Span(className="pf-chev-spacer"),
+            html.Span(className="pf-alloc-cash", style={"width": "8px", "height": "8px", "borderRadius": "2px",
+                                                        "flex": "none", "backgroundColor": _PF_CASH_COLOR}),
+            html.Span("Cash", style={"fontWeight": "500", "width": "50px"}),
+            html.Span("uninvested", title="Buys can be paid from it and sales added to it",
+                      style={"color": "var(--body-text)",
+                                                                       "fontSize": "12px", "whiteSpace": "nowrap",
+                                                                       "overflow": "hidden",
+                                                                       "textOverflow": "ellipsis"}),
+        ]),
+        html.Div(className="pf-input-box pf-compact", style={**_PF_INPUT_BOX_STYLE, "gridColumn": "4 / span 2",
+                                                             "padding": "0 8px", "height": "32px"},
+                 title="Cash in this portfolio. Edit it any time.",
+                 children=[html.Span("$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+                           dcc.Input(id="pf-cash-input", type="number", min=0, step="any", debounce=True,
+                                     className="pf-bare-input", value=round(totals["cash"], 2),
+                                     style=_PF_BARE_INPUT_STYLE)]),
+        html.Div(style={"display": "flex", "alignItems": "center", "gap": "8px"}, children=[
+            html.Div(style={"flex": "1", "height": "4px", "backgroundColor": "var(--card-bg-2)", "borderRadius": "2px"},
+                     children=html.Div(className="pf-alloc-cash",
+                                       style={"height": "4px", "borderRadius": "2px", "backgroundColor": _PF_CASH_COLOR,
+                                              "width": f"{totals['cash_weight'] / max_weight * 100:.1f}%"})),
+            html.Span(f"{totals['cash_weight']:.1f}%", style={"fontFamily": _MONO, "fontSize": "12px",
+                                                              "minWidth": "42px", "textAlign": "right"}),
+        ]),
+    ])
+
+
+def _pf_closed_table(rows, titles):
+    closed = [(i, r) for i, r in enumerate(rows) if r["status"] == "closed"]
+    head = _pf_head([("Security", False, None), ("Held", False, None), ("Paid", True, "All buys"),
+                     ("Sold for", True, "All sales"), ("Dividends", True, None),
+                     ("Return", True, "Realized gain + dividends, and as a % of what you paid")], _PF_CLOSED_GRID)
+    if not closed:
+        return [head, html.Div("Nothing sold off yet. A position you sell all of moves here, with its realized "
+                               "gain and full history.",
+                               style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)"})]
+    out = [head]
+    for i, r in closed:
+        held = (f"{_pf_day(r['first'])} – {_pf_day(r['last'])}" if r["first"] and r["first"] != r["last"]
+                else _pf_day(r["last"]) if r["last"] else "—")
+        out.append(html.Div(className="pf-hrow", children=[
+            html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_CLOSED_GRID}, children=[
+                _pf_security_cell(r["t"], i, titles, "var(--border)", "c"),
+                html.Span(held, style={"fontFamily": _MONO, "fontSize": "12px", "color": "var(--body-text)"}),
+                html.Span(_pf_usd(r["bought"]), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+                html.Span(_pf_usd(r["proceeds"]), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+                html.Span(_pf_usd(r["dividends"]) if r["dividends"] else "—",
+                          style={**_PF_NUM_STYLE, "color": "var(--body-text)"}),
+                _pf_return_cell(r),
+            ]),
+            _pf_detail(r, "c"),
+        ]))
+    return out
+
+
+def _pf_tx_table(rows, titles):
+    """Every transaction in the portfolio, newest first."""
+    head = _pf_head([("Date", False, None), ("Type", False, None), ("Security", False, None),
+                     ("Shares", True, None), ("Price", True, None), ("Amount", True, None),
+                     ("Realized", True, "A sale's gain over the average cost of the shares sold"),
+                     ("", False, None)], _PF_TXLIST_GRID)
+    items = [(r["t"], lot) for r in rows for lot in r["lots"]]
+    if not items:
+        return [head, html.Div("No transactions yet.", style={"padding": "18px 20px", "fontSize": "13px",
+                                                              "color": "var(--body-text)"})]
+    items.sort(key=lambda x: (x[1]["d"] or date.min, x[1]["i"]), reverse=True)
+    out = [head]
+    for n, (t, lot) in enumerate(items):
+        realized = lot.get("realized")
+        out.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_TXLIST_GRID},
                             children=[
-            html.Div(style={"display": "flex", "gap": "10px", "alignItems": "center", "minWidth": "0"}, children=[
-                html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px", "flex": "none",
-                                 "backgroundColor": color}),
-                _pf_link("company", t, f"h{i}", t, style={"width": "52px", "flex": "none"},
+            html.Span(_pf_day(lot["d"]) if lot["d"] else "Date unknown",
+                      className=None if lot["d"] else "pf-missing",
+                      style={"fontFamily": _MONO, "fontSize": "12px"}),
+            _pf_tx_kind_badge(lot["k"]),
+            html.Div(style={"display": "flex", "gap": "8px", "alignItems": "center", "minWidth": "0"}, children=[
+                _pf_link("company", t, f"a{n}", t, style={"width": "50px", "flex": "none"},
                          title=f"Open {t} in Companies"),
-                html.Span(_pf_short_name(titles.get(t, "")), style={"color": "var(--body-text)", "whiteSpace": "nowrap",
-                                                                    "overflow": "hidden", "textOverflow": "ellipsis"}),
+                html.Span(_pf_short_name(titles.get(t, ""), 26),
+                          style={"color": "var(--body-text)", "whiteSpace": "nowrap", "overflow": "hidden",
+                                 "textOverflow": "ellipsis"}),
             ]),
-            html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE,
-                            "borderColor": "var(--border)" if sized else "var(--accent)"},
-                     children=[
-                         html.Span("" if pct_mode else "$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
-                         dcc.Input(id={"type": "pf-amount", "t": t}, type="number", min=0, debounce=True,
-                                   className="pf-bare-input",
-                                   value=round(size, 2) if size else 0, step=0.1 if pct_mode else 1,
-                                   style=_PF_BARE_INPUT_STYLE),
-                         html.Span("%" if pct_mode else "", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
-                     ]),
-            html.Div(style={"display": "flex", "alignItems": "center", "gap": "10px"}, children=[
-                html.Div(style={"flex": "1", "height": "4px", "backgroundColor": "var(--card-bg-2)",
-                                "borderRadius": "2px"},
-                         children=html.Div(style={"height": "4px", "borderRadius": "2px", "backgroundColor": color,
-                                                  "width": f"{r['weight'] / max_weight * 100:.1f}%"})),
-                html.Span((_pf_usd(r["value"]) if pct_mode else f"{r['weight']:.1f}%") if sized else "—",
-                          style={"fontFamily": _MONO, "fontSize": "12px", "color": "var(--text)",
-                                 "minWidth": "58px", "textAlign": "right", "whiteSpace": "nowrap"}),
-            ]),
-            dcc.DatePickerSingle(id={"type": "pf-date", "t": t}, date=r["date"] or None,
-                                 max_date_allowed=date.today().isoformat(), min_date_allowed="1970-01-01",
-                                 initial_visible_month=r["date"] or date.today().isoformat(),
-                                 display_format="MMM D, YYYY", placeholder="Add date",
-                                 className="pf-date" + ("" if r["date"] else " pf-date-missing")),
-            html.Div(className="pf-input-box", style={**_PF_INPUT_BOX_STYLE, "gap": "2px"}, children=[
-                html.Span("$", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
-                dcc.Input(id={"type": "pf-entry", "t": t}, type="number", min=0, debounce=True,
-                          className="pf-bare-input",
-                          value=round(r["entry"], 2) if r["entry"] else None, step=0.01,
-                          style=_PF_BARE_INPUT_STYLE),
-            ]),
-            html.Span(_pf_signed_pct(r["day_pct"]), style={**_PF_NUM_STYLE, "color": _pf_tone(r["day_pct"])}),
-            html.Span(_pf_signed_usd(r["pnl"]) if sized else "—",
-                      style={**_PF_NUM_STYLE, "color": _pf_tone(r["pnl"] if sized else None)}),
-            html.Span(_pf_signed_pct(r["pnl_pct"], 1) if sized else "—",
-                      style={**_PF_NUM_STYLE, "color": _pf_tone(r["pnl_pct"] if sized else None)}),
-            html.Button("×", id={"type": "pf-remove", "t": t}, n_clicks=0, type="button", title=f"Remove {t}",
-                        className="pf-remove-btn", **{"aria-label": f"Remove {t}"}, style=_PF_ICON_BTN_STYLE),
+            html.Span(_pf_shares(lot["sh"]), style=_PF_NUM_STYLE),
+            html.Span(_pf_cents(lot["px"]), style=_PF_NUM_STYLE),
+            html.Span(_pf_cents(lot["amount"]), style=_PF_NUM_STYLE),
+            html.Span(_pf_signed_cents(realized) if realized is not None else "",
+                      style={**_PF_NUM_STYLE, "color": _pf_tone(realized)}),
+            _pf_tx_actions(t, lot, "a"),
         ]))
     return out
 
@@ -4782,8 +5137,6 @@ def _pf_watch_rows(watch, quotes, titles, index, congress):
         rows.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_WATCH_GRID},
                              children=[
             html.Div(style={"display": "flex", "gap": "10px", "alignItems": "center", "minWidth": "0"}, children=[
-                html.Span(style={"width": "8px", "height": "8px", "borderRadius": "2px", "flex": "none",
-                                 "border": "1px solid var(--body-text)"}),
                 _pf_link("company", t, f"w{i}", t, style={"width": "52px", "flex": "none"},
                          title=f"Open {t} in Companies"),
                 html.Span(_pf_short_name(titles.get(t, "")), style={"color": "var(--body-text)", "whiteSpace": "nowrap",
@@ -4793,8 +5146,9 @@ def _pf_watch_rows(watch, quotes, titles, index, congress):
             html.Span(_pf_signed_pct(q.get("day_pct")), style={**_PF_NUM_STYLE, "color": _pf_tone(q.get("day_pct"))}),
             html.Span(str(index.holder_counts.get(t, 0)), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
             html.Span(cong_text, style={**_PF_NUM_STYLE, "fontSize": "12px", "color": cong_color}),
-            html.Button("Move to holdings →", id={"type": "pf-watch-move", "t": t}, n_clicks=0, type="button",
-                        **{"aria-label": f"Move {t} to holdings"}, style=_PF_SECONDARY_BTN_STYLE),
+            html.Button("Buy…", id={"type": "pf-tx-open", "t": t, "k": "b", "v": "w"}, n_clicks=0, type="button",
+                        className="pf-header-btn", title=f"Record a buy of {t}",
+                        **{"aria-label": f"Record a buy of {t}"}, style=_PF_SECONDARY_BTN_STYLE),
             html.Button("×", id={"type": "pf-watch-remove", "t": t}, n_clicks=0, type="button",
                         title=f"Remove {t} from watchlist", className="pf-remove-btn",
                         **{"aria-label": f"Remove {t} from watchlist"}, style=_PF_ICON_BTN_STYLE),
@@ -4872,10 +5226,10 @@ def _pf_activity(held, index, congress):
 
 
 def _pf_overlap(rows, index):
-    weights = {r["t"]: r["weight"] for r in rows if r["weight"] > 0}
+    weights = {r["t"]: r["holdings_weight"] for r in rows if r["holdings_weight"] > 0}
     funds = portfolio_data.closest_funds(weights, index) if weights else []
     if not funds:
-        return html.Div("Size some holdings to compare them with tracked funds." if not weights
+        return html.Div("Record some buys to compare your holdings with tracked funds." if not weights
                         else "No tracked fund holds these tickers among its top positions.",
                         style={"padding": "16px 20px", "fontSize": "13px", "color": "var(--body-text)"})
     out = []
@@ -4955,29 +5309,38 @@ def _empty_portfolio_figure(theme):
     return fig
 
 
-def build_portfolio_figure(series, theme="dark", mobile=False):
+def build_portfolio_figure(frame, theme="dark", mobile=False):
+    """The value chart: what the holdings were worth each day (green or red
+    by whether they made money over the range, dividends included), over a
+    dashed line of the net money put in (portfolio.value_history)."""
     colors = _chart_colors(theme)
-    up = float(series.iloc[-1]) >= float(series.iloc[0])
+    gain = frame["value"] + frame["divs"] - frame["invested"]
+    up = float(gain.iloc[-1]) >= float(gain.iloc[0])
     color = _PRICE_UP_COLOR if up else _PRICE_DOWN_COLOR
-    lo, hi = float(series.min()), float(series.max())
+    lo = float(min(frame["value"].min(), frame["invested"].min()))
+    hi = float(max(frame["value"].max(), frame["invested"].max()))
     pad = (hi - lo) * 0.08 or max(hi * 0.01, 1)
-    fig = go.Figure(go.Scatter(
-        x=list(series.index), y=series.values, mode="lines", name="Value",
-        line=dict(width=1.8, color=color), fill="tozeroy",
-        fillcolor="rgba(34,197,94,0.12)" if up else "rgba(239,68,68,0.12)",
-        hovertemplate="%{x|%b %d, %Y}<br>%{y:$,.0f}<extra></extra>",
-    ))
+    x = list(frame.index)
+    fig = go.Figure([
+        go.Scatter(x=x, y=frame["value"].values, mode="lines", name="Value",
+                   line=dict(width=1.8, color=color), fill="tozeroy",
+                   fillcolor="rgba(34,197,94,0.12)" if up else "rgba(239,68,68,0.12)",
+                   hovertemplate="Value %{y:$,.0f}<extra></extra>"),
+        go.Scatter(x=x, y=frame["invested"].values, mode="lines", name="Net invested", line_shape="hv",
+                   line=dict(width=1.2, color=colors["muted_text"], dash="dash"),
+                   hovertemplate="Net invested %{y:$,.0f}<extra></extra>"),
+    ])
     fig.update_layout(
         height=240, margin=dict(l=4, r=4, t=6, b=24) if mobile else dict(l=10, r=10, t=6, b=24),
         paper_bgcolor=colors["surface"], plot_bgcolor=colors["surface"], showlegend=False,
-        hovermode="x", dragmode=False,
+        hovermode="x unified", dragmode=False,
         hoverlabel=dict(bgcolor=colors["hover_bg"], bordercolor=colors["axis_line"],
                         font=dict(color=colors["primary_text"], size=12)),
         xaxis=dict(showgrid=False, showline=False, tickfont=dict(color=colors["muted_text"], size=11),
                    showspikes=True, spikemode="across", spikedash="dot", spikethickness=1,
-                   spikecolor=colors["muted_text"], fixedrange=True),
-        yaxis=dict(showgrid=False, zeroline=False, range=[lo - pad, hi + pad], side="right",
-                   tickprefix="$", tickformat=",.0f", tickfont=dict(color=colors["muted_text"], size=11),
+                   spikecolor=colors["muted_text"], fixedrange=True, hoverformat="%b %d, %Y"),
+        yaxis=dict(showgrid=False, zeroline=False, range=[max(lo - pad, 0) if lo >= 0 else lo - pad, hi + pad],
+                   side="right", tickprefix="$", tickformat=",.0f", tickfont=dict(color=colors["muted_text"], size=11),
                    showticklabels=not mobile, fixedrange=True),
     )
     return fig
@@ -9557,8 +9920,6 @@ def clear_politician_filters(_n_clicks, full_data):
 _PF_NOTE_STYLE = {"padding": "10px 20px", "display": "flex", "justifyContent": "space-between",
                   "alignItems": "center", "gap": "12px", "fontSize": "13px", "color": "var(--accent)",
                   "backgroundColor": "var(--pill-active)", "borderBottom": _PF_ROW_LINE}
-_PF_CAPITAL_ROW_STYLE = {"display": "flex", "alignItems": "center", "gap": "8px", "fontSize": "12px",
-                         "color": "var(--body-text)", "flexWrap": "wrap"}
 _PF_TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,11}$")
 # Two numbers within this are the same edit: inputs show values rounded to
 # cents / hundredths of a percent, and re-rendering them echoes that rounded
@@ -9770,9 +10131,8 @@ def _render_add_to_menu_items(ticker, watch_items, portfolios):
     for p in portfolios:
         if p["id"] in held_ids:
             h = next(h for h in p["holdings"] if h["t"] == ticker)
-            sized = bool(h["pct"] if p["mode"] == "pct" else h["amt"])
             items.append(_add_to_item("portfolio", p["id"], p["name"], True,
-                                      aside="Open →" if sized else "Enter amount →", navigates=True,
+                                      aside="Open →" if h["tx"] else "Record buy →", navigates=True,
                                       title=f"{ticker} is in {p['name']} — open it"))
         else:
             items.append(_add_to_item("portfolio", p["id"], p["name"], False, title=f"Add {ticker} to {p['name']}"))
@@ -9845,21 +10205,92 @@ def add_to_list(_clicks, ticker_store, local_watch, local_portfolios):
             raise PreventUpdate
         held = next((h for h in p["holdings"] if h["t"] == ticker), None)
         if held is not None:
-            # Already held: open it -- with the sizing nudge if it's still at $0.
-            sized = held["pct"] if p["mode"] == "pct" else held["amt"]
-            if sized:
+            # Already held: open it -- with the sizing nudge if no buy is recorded.
+            if held["tx"]:
                 return (no_update, no_update, p["id"], *_view_switch_values("portfolio"), no_update, no_update,
                         no_update)
             return (no_update, no_update, p["id"], *_view_switch_values("portfolio"), _pf_sized_note(p, ticker),
                     _PF_NOTE_STYLE, p["id"])
 
-    price = (fetch_quotes([ticker]).get(ticker) or {}).get("price")
-    _pf_add_holding(p, ticker, price)
+    _pf_add_holding(p, ticker)
     store = _commit_portfolios(portfolios)
     if kind != "new":
         return (no_update, store, no_update, *_NO_VIEW_SWITCH, no_update, no_update, no_update)
     note = _pf_sized_note(p, ticker) + " Click Rename to name the portfolio."
     return (no_update, store, p["id"], *_view_switch_values("portfolio"), note, _PF_NOTE_STYLE, p["id"])
+
+
+def _pf_number(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
+
+
+def _pf_oversold_message(t, holding):
+    """Why `holding`'s transactions don't add up (a sale of more shares
+    than were held on its date), or None if they do."""
+    if not any(tx["k"] == "s" for tx in holding["tx"]):
+        return None
+    days = [d for tx in holding["tx"] for d in (portfolio_data.parse_day(tx["d"]),
+                                                 portfolio_data.parse_day(tx["sd"])) if d]
+    hist = portfolio_data.history(t, min(days)) if days else None
+    bad = portfolio_data.oversold(holding, hist)
+    if bad is None:
+        return None
+    lot, held = bad
+    when = f"on {_pf_day(lot['d'])}" if lot["d"] else "then"
+    return (f"You held {_pf_shares(held)} share{'s' if held != 1 else ''} of {t} {when} — "
+            f"a sale can't be more than that.")
+
+
+def _pf_save_trade(p, trade):
+    """Applies the trade dialog's entry to `p`. Returns an error message to
+    show in the dialog, or None when saved."""
+    tctx = trade["ctx"] or {}
+    t = str(tctx.get("t") or "")
+    if not _PF_TICKER_RE.match(t):
+        return "Pick a stock first."
+    day = portfolio_data.parse_day(trade["date"])
+    price, qty = _pf_number(trade["price"]), _pf_number(trade["qty"])
+    if day is None or day > date.today():
+        return "Pick the date of the trade."
+    if not price or price <= 0:
+        return "Enter the price per share."
+    if not qty or qty <= 0:
+        return "Enter how many shares." if trade["unit"] == "sh" else "Enter the dollar amount."
+    shares = qty if trade["unit"] == "sh" else qty / price
+    kind = "s" if trade["kind"] == "s" else "b"
+    edit_id = tctx.get("edit")
+    h = next((x for x in p["holdings"] if x["t"] == t), None)
+    is_new = h is None
+    if is_new:
+        if kind == "s":
+            return f"You don't hold any {t} to sell."
+        if len(p["holdings"]) >= 100:
+            return "This portfolio is full (100 holdings)."
+        h = {"t": t, "target": 0.0, "tx": []}
+    tx = {"id": edit_id or secrets.token_hex(4), "k": kind, "d": day.isoformat(), "sh": shares, "px": price,
+          "sd": date.today().isoformat()}
+    if edit_id:
+        if not any(x["id"] == edit_id for x in h["tx"]):
+            return "That transaction is gone — close this and try again."
+        candidate = [tx if x["id"] == edit_id else x for x in h["tx"]]
+    else:
+        if len(h["tx"]) >= 250:
+            return f"{t} has the most transactions a holding can keep (250)."
+        candidate = h["tx"] + [tx]
+    err = _pf_oversold_message(t, {**h, "tx": candidate})
+    if err:
+        return err
+    h["tx"] = candidate
+    if is_new:
+        p["holdings"].append(h)
+        p["watch"] = [w for w in p["watch"] if w != t]
+    if not edit_id:
+        use_cash = "on" in (trade["cash"] or [])
+        p["uc"] = use_cash
+        if use_cash:
+            amount = shares * price
+            p["cash"] = round(max(0.0, p["cash"] - amount) if kind == "b" else p["cash"] + amount, 2)
+    return None
 
 
 # Every edit to the open portfolio. One callback (rather than one per
@@ -9870,38 +10301,40 @@ def add_to_list(_clicks, ticker_store, local_watch, local_portfolios):
 @app.callback(
     Output("portfolios-store", "data", allow_duplicate=True),
     Output("active-portfolio", "data", allow_duplicate=True),
-    Output("pf-add-input", "value"),
     Output("pf-watch-input", "value"),
-    Output("pf-add-msg", "children"),
     Output("pf-watch-msg", "children"),
     Output("pf-note-text", "children"),
     Output("pf-note", "style", allow_duplicate=True),
     Output("watchlist-store", "data", allow_duplicate=True),
+    Output("pf-tx-modal", "style", allow_duplicate=True),
+    Output("pf-tx-msg", "children", allow_duplicate=True),
     Input("pf-name-input", "value"),
-    Input("pf-mode-usd", "n_clicks"),
-    Input("pf-mode-pct", "n_clicks"),
-    Input("pf-capital-input", "value"),
-    Input({"type": "pf-amount", "t": ALL}, "value"),
-    Input({"type": "pf-entry", "t": ALL}, "value"),
-    Input({"type": "pf-date", "t": ALL}, "date"),
-    Input({"type": "pf-remove", "t": ALL}, "n_clicks"),
-    Input("pf-add-input", "n_submit"),
-    Input({"type": "pf-add-suggest", "t": ALL}, "n_clicks"),
+    Input("pf-cash-input", "value"),
+    Input({"type": "pf-target", "t": ALL}, "value"),
+    Input("pf-tx-save", "n_clicks"),
+    Input({"type": "pf-tx-del", "t": ALL, "id": ALL, "v": ALL}, "submit_n_clicks"),
+    Input({"type": "pf-remove", "t": ALL, "v": ALL}, "submit_n_clicks"),
+    Input({"type": "pf-remove-empty", "t": ALL}, "n_clicks"),
     Input("pf-watch-input", "n_submit"),
     Input({"type": "pf-watch-suggest", "t": ALL}, "n_clicks"),
-    Input({"type": "pf-watch-move", "t": ALL}, "n_clicks"),
     Input({"type": "pf-watch-remove", "t": ALL}, "n_clicks"),
-    Input("pf-move-all", "n_clicks"),
     Input("pf-delete-confirm", "submit_n_clicks"),
     State("portfolios-store", "data"),
     State("active-portfolio", "data"),
-    State("pf-add-input", "value"),
     State("pf-watch-input", "value"),
     State("watchlist-store", "data"),
+    State("pf-tx-ctx", "data"),
+    State("pf-tx-kind", "data"),
+    State("pf-tx-unit", "data"),
+    State("pf-tx-date", "date"),
+    State("pf-tx-price", "value"),
+    State("pf-tx-qty", "value"),
+    State("pf-tx-cash", "value"),
     prevent_initial_call=True,
 )
 def edit_portfolio(*args):
-    local, active_id, add_text, watch_text, local_watchlist = args[-5:]
+    (local, active_id, watch_text, local_watchlist,
+     tx_ctx, tx_kind, tx_unit, tx_date, tx_price, tx_qty, tx_cash) = args[-11:]
     portfolios = _portfolios_base(local)
     p = _pf_find(portfolios, active_id)
     if p is None:
@@ -9909,29 +10342,13 @@ def edit_portfolio(*args):
     sidebar_items = _watchlist_base(local_watchlist)
     values = {t["prop_id"]: t["value"] for t in ctx.triggered}
     changed = False
-    out = {"active": no_update, "add_value": no_update, "watch_value": no_update, "add_msg": no_update,
-           "watch_msg": no_update, "note": no_update, "watchlist": no_update}
+    out = {"active": no_update, "watch_value": no_update, "watch_msg": no_update, "note": no_update,
+           "watchlist": no_update, "modal": no_update, "tx_msg": no_update}
     watch_all = lambda: _pf_watch_tickers(p, sidebar_items)  # noqa: E731
     held = lambda: {h["t"] for h in p["holdings"]}  # noqa: E731
 
     def holding(t):
         return next((h for h in p["holdings"] if h["t"] == t), None)
-
-    def number(v):
-        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
-
-    def add_holding(t, quote):
-        _pf_add_holding(p, t, quote["price"])
-
-    def move_to_holdings(tickers):
-        quotes = fetch_quotes(tickers)
-        moved = [t for t in tickers if (quotes.get(t) or {}).get("price")]
-        for t in moved:
-            add_holding(t, quotes[t])
-        if moved:
-            out["note"] = _pf_sized_note(p, moved[0] if len(moved) == 1 else f"{len(moved)} positions",
-                                         "it" if len(moved) == 1 else "them")
-        return bool(moved)
 
     for prop_id, cid in ctx.triggered_prop_ids.items():
         value = values.get(prop_id)
@@ -9941,51 +10358,39 @@ def edit_portfolio(*args):
             name = (value or "").strip()[:60] or "Untitled portfolio"
             if name != p["name"]:
                 p["name"], changed = name, True
-        elif kind in ("pf-mode-usd", "pf-mode-pct") and value:
-            mode = "usd" if kind == "pf-mode-usd" else "pct"
-            if mode != p["mode"]:
-                p.update(portfolio_data.convert_mode(p, mode))
+        elif kind == "pf-cash-input":
+            v = _pf_number(value)
+            if v is not None and v >= 0 and abs(v - p["cash"]) > _PF_SAME_VALUE:
+                p["cash"], changed = round(v, 2), True
+                if v > 0:
+                    p["uc"] = True
+        elif kind == "pf-target" and holding(t):
+            v = min(max(_pf_number(value) or 0.0, 0.0), 100.0)
+            h = holding(t)
+            if abs(v - h["target"]) > _PF_SAME_VALUE:
+                h["target"], changed = v, True
+        elif kind == "pf-tx-save" and value:
+            err = _pf_save_trade(p, {"ctx": tx_ctx, "kind": tx_kind, "unit": tx_unit, "date": tx_date,
+                                     "price": tx_price, "qty": tx_qty, "cash": tx_cash})
+            if err:
+                out["tx_msg"] = err
+            else:
                 changed = True
-        elif kind == "pf-capital-input":
-            v = number(value)
-            if v is not None and v >= 0 and abs(v - p["capital"]) > _PF_SAME_VALUE:
-                p["capital"], changed = v, True
-        elif kind == "pf-amount" and holding(t):
-            v = max(number(value) or 0.0, 0.0)
-            field = "pct" if p["mode"] == "pct" else "amt"
+                out["modal"], out["tx_msg"] = _PF_HIDDEN, ""
+        elif kind == "pf-tx-del" and value and holding(t):
             h = holding(t)
-            if abs(v - h[field]) > _PF_SAME_VALUE:
-                h[field], changed = v, True
-        elif kind == "pf-entry" and holding(t):
-            v = number(value)
-            h = holding(t)
-            if v and v > 0 and abs(v - h["entry"]) > _PF_SAME_VALUE:
-                h["entry"], changed = v, True
-        elif kind == "pf-date" and holding(t):
-            # A new buy date also sets the entry price to that day's close
-            # (the user overrides it if they paid something else).
-            h = holding(t)
-            day = portfolio_data.parse_day(value)
-            if day and day <= date.today() and day.isoformat() != h["date"]:
-                h["date"], changed = day.isoformat(), True
-                close = portfolio_data.close_on(t, day)
-                if close:
-                    h["entry"] = round(close, 2)
-                    out["note"] = (f"{t}'s entry price is now its close on {_pf_day(day)}: ${close:,.2f} "
-                                   "(adjusted for later splits and dividends). Change it if you paid a different "
-                                   "price.")
-        elif kind == "pf-remove" and value and holding(t):
+            kept = [x for x in h["tx"] if x["id"] != cid["id"]]
+            if len(kept) != len(h["tx"]):
+                err = _pf_oversold_message(t, {**h, "tx": kept})
+                if err:
+                    out["note"] = (f"Can't delete that buy: later sales need its shares. {err} "
+                                   "Delete or edit the sale first.")
+                    out["note_error"] = True
+                else:
+                    h["tx"], changed = kept, True
+        elif kind in ("pf-remove", "pf-remove-empty") and value and holding(t):
             p["holdings"] = [h for h in p["holdings"] if h["t"] != t]
             changed = True
-        elif kind in ("pf-add-input", "pf-add-suggest") and value:
-            ticker, quote_or_msg = (_pf_resolve_ticker(add_text) if kind == "pf-add-input"
-                                    else _pf_resolve_ticker(t))
-            if ticker:
-                add_holding(ticker, quote_or_msg)
-                changed = True
-                out["add_value"], out["add_msg"] = "", ""
-            elif quote_or_msg:
-                out["add_msg"] = quote_or_msg
         elif kind in ("pf-watch-input", "pf-watch-suggest") and value:
             ticker, quote_or_msg = (_pf_resolve_ticker(watch_text) if kind == "pf-watch-input"
                                     else _pf_resolve_ticker(t))
@@ -9999,8 +10404,6 @@ def edit_portfolio(*args):
                     out["watch_value"], out["watch_msg"] = "", ""
             elif quote_or_msg:
                 out["watch_msg"] = quote_or_msg
-        elif kind == "pf-watch-move" and value and t in watch_all():
-            changed = move_to_holdings([t]) or changed
         elif kind == "pf-watch-remove" and value and t in watch_all():
             if t in p["watch"]:
                 p["watch"] = [w for w in p["watch"] if w != t]
@@ -10010,8 +10413,6 @@ def edit_portfolio(*args):
                 sidebar_items = [i for i in sidebar_items
                                  if not (i.get("kind") == "company" and str(i.get("key") or "").strip().upper() == t)]
                 out["watchlist"] = _commit_watchlist(sidebar_items)
-        elif kind == "pf-move-all" and value and watch_all():
-            changed = move_to_holdings(watch_all()) or changed
         elif kind == "pf-delete-confirm" and value:
             portfolios = [x for x in portfolios if x["id"] != p["id"]]
             out["active"] = portfolios[0]["id"] if portfolios else None
@@ -10021,9 +10422,10 @@ def edit_portfolio(*args):
     if not changed and all(v is no_update for v in out.values()):
         raise PreventUpdate
     store = _commit_portfolios(portfolios) if changed else no_update
-    note_style = _PF_NOTE_STYLE if out["note"] is not no_update else no_update
-    return (store, out["active"], out["add_value"], out["watch_value"], out["add_msg"], out["watch_msg"],
-            out["note"], note_style, out["watchlist"])
+    note_style = (no_update if out["note"] is no_update
+                  else {**_PF_NOTE_STYLE, "color": "var(--down)"} if out.get("note_error") else _PF_NOTE_STYLE)
+    return (store, out["active"], out["watch_value"], out["watch_msg"], out["note"], note_style, out["watchlist"],
+            out["modal"], out["tx_msg"])
 
 
 # Dismissed by its ×, or by switching portfolio -- except when the switch
@@ -10082,20 +10484,18 @@ app.clientside_callback(
     Output("pf-name-input", "value"),
     Output("pf-name-input", "size"),
     Output("pf-subtitle", "children"),
-    Output("pf-mode-usd", "style"),
-    Output("pf-mode-pct", "style"),
-    Output("pf-capital-row", "style"),
-    Output("pf-capital-input", "value"),
     Output("pf-stats", "children"),
     Output("pf-alloc-bar", "children"),
     Output("pf-alloc-legend", "children"),
     Output("pf-alloc-note", "children"),
     Output("pf-alloc-note", "style"),
-    Output("pf-holdings-head", "children"),
-    Output("pf-holdings-rows", "children"),
+    Output("pf-open-rows", "children"),
+    Output("pf-closed-rows", "children"),
+    Output("pf-all-rows", "children"),
+    Output("pf-tab-open", "children"),
+    Output("pf-tab-closed", "children"),
+    Output("pf-tab-all", "children"),
     Output("pf-watch-count", "children"),
-    Output("pf-move-all", "children"),
-    Output("pf-move-all", "style"),
     Output("pf-watch-rows", "children"),
     Output("pf-activity", "children"),
     Output("pf-overlap", "children"),
@@ -10110,29 +10510,34 @@ def render_portfolio(portfolios, active_id, panel_style, _n, watch_items):
         raise PreventUpdate
     p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
     if p is None:
-        return (_PF_HIDDEN, {"display": "block"}) + (no_update,) * 20
-    pct_mode = p["mode"] == "pct"
-    held = [h["t"] for h in p["holdings"]]
+        return (_PF_HIDDEN, {"display": "block"}) + (no_update,) * 18
+    tickers = [h["t"] for h in p["holdings"]]
     watch = _pf_watch_tickers(p, watch_items)
-    quotes = fetch_quotes(held + watch) if held or watch else {}
-    rows, totals = portfolio_data.position_rows(p, quotes)
+    quotes = fetch_quotes(tickers + watch) if tickers or watch else {}
+    hists = portfolio_data.histories(p)
+    rows, totals = portfolio_data.position_rows(p, quotes, hists)
+    held = [r["t"] for r in rows if r["status"] in ("open", "empty")]
     titles = _pf_ticker_titles()
     index = portfolio_data.holders_index(load_ticker_map(_session))
     congress = portfolio_data.congress_trades(held + watch)
-    bar, legend, alloc_note, alloc_note_style = _pf_allocation(p, rows, totals)
-    n = len(held)
-    subtitle = f"Portfolio · {n} holding{'s' if n != 1 else ''} · prices delayed up to 15 min"
+    bar, legend, alloc_note, alloc_note_style = _pf_allocation(rows, totals)
+    n_open = sum(1 for r in rows if r["status"] in ("open", "empty"))
+    n_closed = sum(1 for r in rows if r["status"] == "closed")
+    n_tx = sum(len(r["lots"]) for r in rows)
+    subtitle = f"Portfolio · {n_open} holding{'s' if n_open != 1 else ''} · prices delayed up to 15 min"
     watch_n = len(watch)
+
+    def tab_label(label, n):
+        return [label, html.Span(f" {n}", style={"fontFamily": _MONO, "opacity": "0.6"})] if n else label
+
     return (
         {"display": "flex", "flexDirection": "column", "gap": "24px"}, _PF_HIDDEN,
         p["name"], str(max(len(p["name"]), 4)), subtitle,
-        _pf_segment_style(not pct_mode), _pf_segment_style(pct_mode),
-        _PF_CAPITAL_ROW_STYLE if pct_mode else _PF_HIDDEN, round(p["capital"], 2),
-        _pf_stat_tiles(p, totals, rows),
+        _pf_stat_tiles(totals),
         bar, legend, alloc_note, alloc_note_style,
-        _pf_holdings_head(pct_mode), _pf_holding_rows(p, rows, titles),
+        _pf_open_table(rows, totals, titles), _pf_closed_table(rows, titles), _pf_tx_table(rows, titles),
+        tab_label("Open", n_open), tab_label("Closed", n_closed), tab_label("Transactions", n_tx),
         f"{watch_n} not yet held" if watch_n else "",
-        f"Move all {watch_n} to holdings →" if watch_n > 1 else "", _PF_PRIMARY_BTN_STYLE if watch_n > 1 else _PF_HIDDEN,
         _pf_watch_rows(watch, quotes, titles, index, congress),
         _pf_activity(held, index, congress),
         _pf_overlap(rows, index),
@@ -10163,6 +10568,7 @@ app.clientside_callback(
     Output("pf-value-chart", "figure"),
     Output("pf-value-chart", "style"),
     Output("pf-chart-empty", "style"),
+    Output("pf-chart-label", "children"),
     Output("pf-chart-value", "children"),
     Output("pf-chart-change", "children"),
     Output("pf-chart-change", "style"),
@@ -10186,45 +10592,54 @@ def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme,
     if p is None:
         raise PreventUpdate
     range_key = range_key or _PF_DEFAULT_RANGE
-    held = [h["t"] for h in p["holdings"]]
-    quotes = fetch_quotes(held) if held else {}
-    rows, totals = portfolio_data.position_rows(p, quotes)
-    series = portfolio_data.value_history(rows, range_key)
+    tickers = [h["t"] for h in p["holdings"]]
+    quotes = fetch_quotes(tickers) if tickers else {}
+    hists = portfolio_data.histories(p, extra_since=portfolio_data.range_start(range_key))
+    rows, totals = portfolio_data.position_rows(p, quotes, hists)
+    frame = portfolio_data.value_history(p, range_key, hists)
     chart_style = {"height": "240px"}
-    caption_style = {"fontSize": "11px", "color": "var(--body-text)"}
-    sized = [r for r in rows if r["shares"] > 0]
-    if len(series) < 2:
+    caption_style = {"fontSize": "11px", "color": "var(--body-text)", "lineHeight": "1.5"}
+    # The chart is the holdings; cash has no history to draw.
+    label = "Holdings value" if totals["cash"] else "Portfolio value"
+    traded = any(r["lots"] for r in rows)
+    if len(frame) < 2:
         empty_style = {"height": "240px", "display": "flex", "alignItems": "center", "justifyContent": "center",
                        "fontSize": "13px", "color": "var(--body-text)", "textAlign": "center", "padding": "0 20px"}
-        # One point (or none) with sized holdings: everything was bought
-        # after the last close Yahoo has.
-        empty_text = ("Add holdings with an amount to see portfolio value over time." if not sized
-                      else "Bought today — the chart starts after the next market close." if len(series)
+        # One point (or none) with trades: everything was bought after the
+        # last close Yahoo has, or it was all sold before this range.
+        empty_text = ("Record a buy to see portfolio value over time." if not traded
+                      else "Bought today — the chart starts after the next market close." if len(frame)
+                      else "Nothing held in this period." if totals["bought"]
                       else "No price history available for these holdings yet.")
-        return (_empty_portfolio_figure(theme), _PF_HIDDEN, empty_style, _pf_usd(totals["value"]), "",
-                {}, "—", "—", _PF_HIDDEN, _PF_HIDDEN, empty_text, no_update)
-    # Change measured along the series itself, start to end: totals["value"]
-    # also counts holdings Yahoo has no history for (series leaves them out),
-    # which would book their whole value as a gain over the range.
-    start, end = float(series.iloc[0]), float(series.iloc[-1])
-    change = end - start
-    pct = change / start * 100 if start else None
-    since = series.attrs.get("since")
+        return (_empty_portfolio_figure(theme), _PF_HIDDEN, empty_style, label, _pf_usd(totals["holdings_value"]),
+                "", {}, "—", "—", _PF_HIDDEN, _PF_HIDDEN, empty_text, no_update)
+    # What the holdings made over the range: the change in value + dividends
+    # - net money put in, measured along the series itself (holdings Yahoo
+    # has no history for are left out of both ends). The % is over the
+    # starting value plus half the money added during the range (simple
+    # Dietz), so a big buy mid-range doesn't read as a gain or swamp one.
+    first, last = frame.iloc[0], frame.iloc[-1]
+    gain = lambda row: row["value"] + row["divs"] - row["invested"]  # noqa: E731
+    change = gain(last) - gain(first)
+    base = first["value"] + 0.5 * (last["invested"] - first["invested"])
+    pct = change / base * 100 if base > 0 else None
+    divs = last["divs"] - first["divs"]
+    since = frame.attrs.get("since")
     phrase = f"since you first bought ({_pf_day(since)})" if since else _PF_RANGE_PHRASE.get(range_key, "")
     change_text = f"{_pf_signed_usd(change) if abs(change) >= 0.5 else '$0'} ({_pf_signed_pct(pct)}) {phrase}"
-    undated = [r["t"] for r in sized if not r["date"]]
-    if not undated:
-        caption = ("Each position counts from the day you bought it, at your entry price — so this is what the "
-                   "portfolio made over the period. Prices are adjusted for splits and dividends.")
-    else:
-        caption = (f"Each position counts from the day you bought it, at your entry price. "
-                   f"{_pf_join(undated)} {'has' if len(undated) == 1 else 'have'} no buy date, so "
-                   f"{'it counts' if len(undated) == 1 else 'they count'} for the whole period — add "
-                   f"{'one' if len(undated) == 1 else 'them'} in Holdings for an accurate return.")
-    return (build_portfolio_figure(series, theme or "dark", bool(mobile)), chart_style, _PF_HIDDEN,
-            _pf_usd(totals["value"]), change_text,
+    if divs >= 0.5:
+        change_text += f" · incl. {_pf_usd(divs)} dividends"
+    caption = ("Dashed line: net money put in (buys minus sales). The gap between the lines is what the holdings "
+               "made; dividends are counted in the change above but not drawn.")
+    undated = [r["t"] for r in rows if r["undated"]]
+    if undated:
+        caption += (f" {_pf_join(undated)} {'has' if len(undated) == 1 else 'have'} a buy with no date, so "
+                    f"{'it counts' if len(undated) == 1 else 'they count'} from the start of the period — "
+                    f"add the date in Holdings for an accurate chart.")
+    return (build_portfolio_figure(frame, theme or "dark", bool(mobile)), chart_style, _PF_HIDDEN, label,
+            _pf_usd(totals["holdings_value"]), change_text,
             {"fontFamily": _MONO, "fontSize": "13px", "color": _pf_tone(change)},
-            _pf_usd(float(series.max())), _pf_usd(float(series.min())), caption_style, _PF_HIDDEN,
+            _pf_usd(float(frame["value"].max())), _pf_usd(float(frame["value"].min())), caption_style, _PF_HIDDEN,
             no_update, caption)
 
 
@@ -10276,10 +10691,353 @@ def update_portfolio_suggestions(add_text, watch_text, portfolios, active_id, pa
         raise PreventUpdate
     held = {h["t"] for h in p["holdings"]}
     trig = ctx.triggered_id
-    add = _pf_suggestions_dropdown(add_text, held, "pf-add-suggest") if trig != "pf-watch-input" else no_update
+    # Buying more of a held stock is fine, so only the before-typing list
+    # (most held by tracked funds) leaves out what's already held.
+    add = (_pf_suggestions_dropdown(add_text, set() if (add_text or "").strip() else held, "pf-add-suggest")
+           if trig != "pf-watch-input" else no_update)
     watch = (_pf_suggestions_dropdown(watch_text, held | set(_pf_watch_tickers(p, watch_items)), "pf-watch-suggest")
              if trig != "pf-add-input" else no_update)
     return add, watch
+
+
+# --- Trade dialog ---------------------------------------------------------------
+# One dialog records every buy and sale (and edits one). Opening it fills in
+# the stock, today's date and price, and what's held; pf-tx-ctx carries that
+# for the clientside preview. Picking a date fills in that day's close
+# (fill_trade_price). Saving is edit_portfolio's (_pf_save_trade), so
+# portfolios-store keeps a single writer.
+
+def _pf_split_note(t, day):
+    """A line for the dialog when `t` has split since `day`: its numbers
+    are in today's share terms."""
+    if day is None or day >= date.today():
+        return ""
+    splits = portfolio_data.splits_after(t, day)
+    if not splits:
+        return ""
+    def ratio(r):
+        return f"{r:g}-for-1" if r >= 1 else f"1-for-{1 / r:g}"
+    listed = ", ".join(f"{ratio(r)} on {_pf_day(d)}" for d, r in splits)
+    return (f"{t} has split since then ({listed}). Enter shares and price in today's terms, after the split — "
+            f"the way your broker shows them now.")
+
+
+@app.callback(
+    Output("pf-tx-ctx", "data"),
+    Output("pf-tx-modal", "style", allow_duplicate=True),
+    Output("pf-tx-kind", "data", allow_duplicate=True),
+    Output("pf-tx-unit", "data", allow_duplicate=True),
+    Output("pf-tx-date", "date"),
+    Output("pf-tx-price", "value", allow_duplicate=True),
+    Output("pf-tx-qty", "value", allow_duplicate=True),
+    Output("pf-tx-cash", "value"),
+    Output("pf-tx-split", "children", allow_duplicate=True),
+    Output("pf-tx-msg", "children", allow_duplicate=True),
+    Output("pf-add-input", "value"),
+    Output("pf-add-msg", "children"),
+    Input({"type": "pf-tx-open", "t": ALL, "k": ALL, "v": ALL}, "n_clicks"),
+    Input({"type": "pf-tx-edit", "t": ALL, "id": ALL, "v": ALL}, "n_clicks"),
+    Input("pf-add-input", "n_submit"),
+    Input({"type": "pf-add-suggest", "t": ALL}, "n_clicks"),
+    State("portfolios-store", "data"),
+    State("active-portfolio", "data"),
+    State("pf-add-input", "value"),
+    prevent_initial_call=True,
+)
+def open_trade_dialog(_open, _edit, _submit, _suggest, local, active_id, add_text):
+    # Pattern-matched buttons fire with 0 clicks whenever the rows re-render.
+    if not ctx.triggered or not ctx.triggered[0]["value"]:
+        raise PreventUpdate
+    trig = ctx.triggered_id
+    p = _pf_find(accounts.clean_portfolios(local), active_id)
+    if p is None:
+        raise PreventUpdate
+    add_value = add_msg = no_update
+    edit_id, kind = None, "b"
+    if trig == "pf-add-input" or trig["type"] == "pf-add-suggest":
+        t, quote_or_msg = _pf_resolve_ticker(add_text if trig == "pf-add-input" else trig["t"])
+        if not t:
+            if quote_or_msg:
+                return (no_update,) * 11 + (quote_or_msg,)
+            raise PreventUpdate
+        add_value, add_msg = "", ""
+    elif trig["type"] == "pf-tx-open":
+        t, kind = trig["t"], trig["k"]
+    else:
+        t, edit_id = trig["t"], trig["id"]
+    h = next((x for x in p["holdings"] if x["t"] == t), None)
+    days = [d for tx in (h["tx"] if h else []) for d in (portfolio_data.parse_day(tx["d"]),
+                                                          portfolio_data.parse_day(tx["sd"])) if d]
+    hist = portfolio_data.history(t, min(days)) if days else None
+    lots = portfolio_data.lots(h, hist) if h else []
+    lot = next((l for l in lots if l["id"] == edit_id), None)
+    if edit_id and lot is None:
+        raise PreventUpdate
+    before = portfolio_data.replay([l for l in lots if l["id"] != edit_id])
+    held = before["shares"]
+    quote_px = (fetch_quotes([t]).get(t) or {}).get("price")
+    if lot:
+        kind, day = lot["k"], lot["d"] or date.today()
+        price, qty = round(lot["px"], 4), round(lot["sh"], 6)
+        fill_px, fill_label = None, ""
+    else:
+        if kind == "s" and held <= 0:
+            kind = "b"
+        day, price, qty = date.today(), round(quote_px, 2) if quote_px else None, None
+        fill_px, fill_label = price, "Latest price"
+    tctx = {"t": t, "name": _pf_short_name(_pf_ticker_titles().get(t, ""), 40), "held": held,
+            "avg": before["cost"] / held if held > 0 else None, "cash": p["cash"], "edit": edit_id,
+            "fill_day": day.isoformat(), "fill_px": fill_px, "fill_label": fill_label}
+    return (tctx, {"display": "flex"}, kind, "sh", day.isoformat(), price, qty,
+            ["on"] if p["uc"] and not edit_id else [], _pf_split_note(t, day), "", add_value, add_msg)
+
+
+@app.callback(
+    Output("pf-tx-price", "value", allow_duplicate=True),
+    Output("pf-tx-ctx", "data", allow_duplicate=True),
+    Output("pf-tx-split", "children", allow_duplicate=True),
+    Input("pf-tx-date", "date"),
+    State("pf-tx-ctx", "data"),
+    prevent_initial_call=True,
+)
+def fill_trade_price(day_value, tctx):
+    """A new trade date fills in that day's real close (the user changes
+    it if they paid something else)."""
+    day = portfolio_data.parse_day(day_value)
+    if not tctx or day is None or day_value == tctx.get("fill_day"):
+        raise PreventUpdate
+    close = portfolio_data.close_on(tctx["t"], day)
+    note = _pf_split_note(tctx["t"], day)
+    if close is None:
+        return no_update, {**tctx, "fill_day": day_value}, note
+    px = round(close, 2)
+    return px, {**tctx, "fill_day": day_value, "fill_px": px, "fill_label": f"Close on {_pf_day(day)}"}, note
+
+
+# Buy / Sell, Shares / $ (converting what's typed at the price), Sell all.
+app.clientside_callback(
+    """
+    function(_b, _s, _ush, _uusd, _all, kind, unit, qty, price, c) {
+        const nu = window.dash_clientside.no_update;
+        const trig = window.dash_clientside.callback_context.triggered_id;
+        const held = (c && c.held) || 0;
+        const px = parseFloat(price), q = parseFloat(qty);
+        if (trig === "pf-tx-buy") { return ["b", nu, nu]; }
+        if (trig === "pf-tx-sell") { return held > 0 ? ["s", nu, nu] : [nu, nu, nu]; }
+        if (trig === "pf-tx-all") { return ["s", "sh", +held.toFixed(6)]; }
+        if (trig === "pf-tx-unit-sh" && unit !== "sh") {
+            return [nu, "sh", (q > 0 && px > 0) ? +(q / px).toFixed(4) : qty];
+        }
+        if (trig === "pf-tx-unit-usd" && unit !== "usd") {
+            return [nu, "usd", (q > 0 && px > 0) ? +(q * px).toFixed(2) : qty];
+        }
+        return [nu, nu, nu];
+    }
+    """,
+    Output("pf-tx-kind", "data", allow_duplicate=True),
+    Output("pf-tx-unit", "data", allow_duplicate=True),
+    Output("pf-tx-qty", "value", allow_duplicate=True),
+    Input("pf-tx-buy", "n_clicks"),
+    Input("pf-tx-sell", "n_clicks"),
+    Input("pf-tx-unit-sh", "n_clicks"),
+    Input("pf-tx-unit-usd", "n_clicks"),
+    Input("pf-tx-all", "n_clicks"),
+    State("pf-tx-kind", "data"),
+    State("pf-tx-unit", "data"),
+    State("pf-tx-qty", "value"),
+    State("pf-tx-price", "value"),
+    State("pf-tx-ctx", "data"),
+    prevent_initial_call=True,
+)
+
+
+# Everything in the dialog that follows from what's typed: the title,
+# what's held, the toggles' look, "15 shares x $455.00 = $6,825.00" with the
+# realized gain (a sale) or new average cost (a buy), the cash box's label,
+# and whether Save can be pressed.
+app.clientside_callback(
+    """
+    function(kind, unit, qty, price, cash, c) {
+        c = c || {};
+        const buyOn = %(buy_on)s, sellOn = %(sell_on)s, off = %(off)s, onSm = %(on_sm)s, offSm = %(off_sm)s,
+              btn = %(btn)s;
+        const usd = function (v) {
+            return (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US",
+                {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        };
+        const signed = function (v) { return (v > 0.005 ? "+" : "") + usd(v); };
+        const sh = function (v) {
+            return v.toLocaleString("en-US", {maximumFractionDigits: Math.abs(v - Math.round(v)) < 5e-5 ? 0 : 4});
+        };
+        const div = function (children, style) {
+            return {type: "Div", namespace: "dash_html_components", props: {children: children, style: style || {}}};
+        };
+        const sell = kind === "s", held = c.held || 0, editing = !!c.edit;
+        const px = parseFloat(price), q = parseFloat(qty);
+        const shares = (q > 0 && px > 0) ? (unit === "usd" ? q / px : q) : 0;
+        const amount = shares * px;
+        const over = sell && shares > held + 1e-6;
+        let preview = [div("Enter a price and quantity", {color: "var(--body-text)"})];
+        if (shares > 0) {
+            preview = [div(sh(shares) + " share" + (shares === 1 ? "" : "s") + " × " + usd(px) + " = " + usd(amount),
+                           {fontFamily: "'IBM Plex Mono', monospace", color: "var(--text)"})];
+            if (over) {
+                preview.push(div("You hold only " + sh(held) + " share" + (held === 1 ? "" : "s") + ".",
+                                 {color: "var(--down)"}));
+            } else if (sell && c.avg) {
+                const gain = shares * (px - c.avg);
+                preview.push(div("Realized gain " + signed(gain) + " vs your average cost of " + usd(c.avg),
+                                 {color: gain > 0.005 ? "var(--up)" : gain < -0.005 ? "var(--down)" : "var(--body-text)"}));
+            } else if (!sell && held > 0 && c.avg) {
+                const newAvg = (held * c.avg + amount) / (held + shares);
+                preview.push(div("New average cost " + usd(newAvg) + " on " + sh(held + shares) + " shares",
+                                 {color: "var(--body-text)"}));
+            }
+        }
+        const avail = c.cash || 0;
+        const cashLabel = sell ? "Add the proceeds to cash"
+            : (avail > 0 ? "Pay from cash — " + usd(avail) + " available" + (amount > avail ? " (uses all of it)" : "")
+                         : "Pay from cash (none recorded)");
+        const heldText = held > 0
+            ? "You hold " + sh(held) + " share" + (held === 1 ? "" : "s") + (c.avg ? " · avg cost " + usd(c.avg) : "")
+            : (editing ? "" : "Not held yet");
+        const filled = c.fill_px != null && Math.abs(px - c.fill_px) < 0.005;
+        const ready = shares > 0 && !over;
+        return [
+            editing ? "Edit transaction" : (sell ? "Record a sale" : "Record a buy"),
+            (c.t || "") + (c.name ? " · " + c.name : ""),
+            heldText,
+            sell ? off : buyOn, sell ? sellOn : off,
+            unit === "usd" ? offSm : onSm, unit === "usd" ? onSm : offSm,
+            unit === "usd" ? "$" : "", unit === "usd" ? "" : "shares",
+            Object.assign({}, btn, {display: sell && held > 0 ? "block" : "none"}),
+            preview,
+            filled ? c.fill_label : "",
+            [{label: cashLabel, value: "on"}],
+            {display: editing ? "none" : "block"},
+            editing ? "Save changes" : (sell ? "Add sale" : "Add buy"),
+            !ready,
+        ];
+    }
+    """ % {"buy_on": json.dumps(_pf_kind_style("b", True)), "sell_on": json.dumps(_pf_kind_style("s", True)),
+           "off": json.dumps(_pf_segment_style(False)),
+           "on_sm": json.dumps(_pf_segment_style(True, "12px", "3px 9px")),
+           "off_sm": json.dumps(_pf_segment_style(False, "12px", "3px 9px")),
+           "btn": json.dumps(_PF_SECONDARY_BTN_STYLE)},
+    Output("pf-tx-title", "children"),
+    Output("pf-tx-stock", "children"),
+    Output("pf-tx-held", "children"),
+    Output("pf-tx-buy", "style"),
+    Output("pf-tx-sell", "style"),
+    Output("pf-tx-unit-sh", "style"),
+    Output("pf-tx-unit-usd", "style"),
+    Output("pf-tx-qty-pre", "children"),
+    Output("pf-tx-qty-post", "children"),
+    Output("pf-tx-all", "style"),
+    Output("pf-tx-preview", "children"),
+    Output("pf-tx-hint", "children"),
+    Output("pf-tx-cash", "options"),
+    Output("pf-tx-cash", "style"),
+    Output("pf-tx-save", "children"),
+    Output("pf-tx-save", "disabled"),
+    Input("pf-tx-kind", "data"),
+    Input("pf-tx-unit", "data"),
+    Input("pf-tx-qty", "value"),
+    Input("pf-tx-price", "value"),
+    Input("pf-tx-cash", "value"),
+    Input("pf-tx-ctx", "data"),
+)
+
+
+app.clientside_callback(
+    """
+    function() { return {display: "none"}; }
+    """,
+    Output("pf-tx-modal", "style", allow_duplicate=True),
+    Input("pf-tx-cancel", "n_clicks"),
+    Input("pf-tx-close", "n_clicks"),
+    Input("pf-tx-backdrop", "n_clicks"),
+    prevent_initial_call=True,
+)
+
+
+# Holdings tabs: Open / Closed / Transactions.
+app.clientside_callback(
+    """
+    function() {
+        const trig = window.dash_clientside.callback_context.triggered_id || "pf-tab-open";
+        const key = trig.replace("pf-tab-", "");
+        const on = %s, off = %s, keys = ["open", "closed", "all"];
+        return keys.map(function (k) { return k === key ? on : off; })
+            .concat(keys.map(function (k) { return k === key ? {overflowX: "auto"} : {display: "none"}; }));
+    }
+    """ % (json.dumps(_pf_tab_style(True)), json.dumps(_pf_tab_style(False))),
+    *[Output(f"pf-tab-{k}", "style") for k in ("open", "closed", "all")],
+    *[Output(f"pf-tabpanel-{k}", "style") for k in ("open", "closed", "all")],
+    *[Input(f"pf-tab-{k}", "n_clicks") for k in ("open", "closed", "all")],
+    prevent_initial_call=True,
+)
+
+
+# A row's chevron toggles its transactions; pf-expanded remembers which are
+# open so a re-render (every edit, the 5-minute refresh) keeps them open.
+app.clientside_callback(
+    """
+    function(_clicks, expanded) {
+        const cc = window.dash_clientside.callback_context;
+        const hit = (cc.triggered || []).find(function (t) { return t.value; });
+        if (!hit) { return window.dash_clientside.no_update; }
+        const id = JSON.parse(hit.prop_id.slice(0, hit.prop_id.lastIndexOf(".")));
+        const key = id.t + "|" + id.v, list = (expanded || []).slice(), i = list.indexOf(key);
+        if (i >= 0) { list.splice(i, 1); } else { list.push(key); }
+        return list;
+    }
+    """,
+    Output("pf-expanded", "data"),
+    Input({"type": "pf-expand", "t": ALL, "v": ALL}, "n_clicks"),
+    State("pf-expanded", "data"),
+    prevent_initial_call=True,
+)
+
+app.clientside_callback(
+    """
+    function(expanded) {
+        const cc = window.dash_clientside.callback_context;
+        const open = new Set(expanded || []);
+        const isOpen = function (o) { return open.has(o.id.t + "|" + o.id.v); };
+        return [cc.outputs_list[0].map(function (o) { return isOpen(o) ? {display: "block"} : {display: "none"}; }),
+                cc.outputs_list[1].map(function (o) { return "pf-chev" + (isOpen(o) ? " open" : ""); })];
+    }
+    """,
+    Output({"type": "pf-detail", "t": ALL, "v": ALL}, "style"),
+    Output({"type": "pf-expand", "t": ALL, "v": ALL}, "className"),
+    Input("pf-expanded", "data"),
+    Input("pf-open-rows", "children"),
+    Input("pf-closed-rows", "children"),
+)
+
+
+# Holdings carried over from before transactions existed: swap an entry
+# price that was a dividend-adjusted close for the real one (see
+# portfolio.fix_adjusted_entries), once, when the portfolio is first opened.
+@app.callback(
+    Output("portfolios-store", "data", allow_duplicate=True),
+    Input("portfolio-panel", "style"),
+    Input("active-portfolio", "data"),
+    State("portfolios-store", "data"),
+    prevent_initial_call=True,
+)
+def fix_carried_over_prices(panel_style, active_id, local):
+    if not _pf_panel_open(panel_style):
+        raise PreventUpdate
+    shown = _pf_find(accounts.clean_portfolios(local), active_id)
+    if shown is None or not any(tx.get("chk") for h in shown["holdings"] for tx in h["tx"]):
+        raise PreventUpdate
+    portfolios = _portfolios_base(local)
+    p = _pf_find(portfolios, active_id)
+    if p is None or not portfolio_data.fix_adjusted_entries(p):
+        raise PreventUpdate
+    return _commit_portfolios(portfolios)
 
 
 _rss_at_ready = _rss_mb()

@@ -898,3 +898,47 @@ document.addEventListener("focusin", function (e) {
         }
     });
 })();
+
+// Portfolio trade dialog (see _pf_trade_dialog in dash_app.py): Escape
+// closes it, Enter in its price / quantity boxes saves, and the quantity box
+// gets focus when it opens.
+(function () {
+    function modalOpen() {
+        var m = document.getElementById("pf-tx-modal");
+        return m && m.style.display !== "none" ? m : null;
+    }
+
+    document.addEventListener("keydown", function (e) {
+        var modal = modalOpen();
+        if (!modal) return;
+        if (e.key === "Escape") {
+            // Not while the date picker's calendar is open (Escape closes that).
+            if (document.querySelector(".dash-datepicker-content")) return;
+            var cancel = document.getElementById("pf-tx-cancel");
+            if (cancel) cancel.click();
+        } else if (e.key === "Enter" && e.target.closest &&
+                   e.target.closest("#pf-tx-price, #pf-tx-qty")) {
+            var save = document.getElementById("pf-tx-save");
+            // Let the typed value reach Dash first.
+            if (save) setTimeout(function () { if (!save.disabled) save.click(); }, 60);
+        }
+    });
+
+    // Watches just the dialog (Dash renders it after load, so wait for it).
+    var wasOpen = false;
+    function watch() {
+        var m = document.getElementById("pf-tx-modal");
+        if (!m) { setTimeout(watch, 500); return; }
+        new MutationObserver(function () {
+            var open = !!modalOpen();
+            if (open && !wasOpen) {
+                setTimeout(function () {
+                    var qty = document.querySelector("#pf-tx-qty input, input#pf-tx-qty");
+                    if (qty) qty.focus();
+                }, 50);
+            }
+            wasOpen = open;
+        }).observe(m, {attributes: true, attributeFilter: ["style"]});
+    }
+    watch();
+})();
