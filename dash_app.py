@@ -4158,11 +4158,15 @@ _PF_HIDDEN = {"display": "none"}
 # Categorical colors for holdings (allocation bar, row swatches) -- equal
 # lightness/chroma, hues spread around the wheel, so none dominates.
 _PF_COLORS = [f"oklch(0.72 0.11 {h})" for h in (150, 235, 70, 300, 25, 195, 110, 270, 340, 45)]
-_PF_RANGES = [("1M", "1M"), ("3M", "3M"), ("6M", "6M"), ("YTD", "YTD"), ("1Y", "1Y"), ("3Y", "3Y"),
-              ("ALL", "Max")]
+_PF_RANGES = [("1D", "1D"), ("1W", "1W"), ("1M", "1M"), ("3M", "3M"), ("6M", "6M"), ("YTD", "YTD"),
+              ("1Y", "1Y"), ("3Y", "3Y"), ("ALL", "Max")]
 _PF_DEFAULT_RANGE = "1Y"
-_PF_RANGE_PHRASE = {"1M": "past month", "3M": "past 3 months", "6M": "past 6 months", "YTD": "year to date",
-                    "1Y": "past year", "3Y": "past 3 years", "ALL": "since the newest holding listed"}
+_PF_RANGE_PHRASE = {"1D": "today", "1W": "past week", "1M": "past month", "3M": "past 3 months",
+                    "6M": "past 6 months", "YTD": "year to date", "1Y": "past year", "3Y": "past 3 years",
+                    "ALL": "since you started"}
+_PF_BENCH_COLOR = _COMPARE_COLOR_1
+_PF_DIV_GRID = "112px minmax(170px,1fr) 100px 100px 110px"
+_PF_CONTRIB_GRID = "minmax(120px,170px) minmax(120px,1fr) 92px 72px"
 # Holdings tabs: Open positions, Closed ones, and every transaction.
 _PF_OPEN_GRID = "minmax(190px,1.6fr) 76px 84px 84px 96px minmax(104px,1fr) 64px 100px 92px"
 _PF_CLOSED_GRID = "minmax(190px,1.6fr) minmax(170px,1fr) 100px 100px 92px 108px"
@@ -4429,6 +4433,8 @@ def _portfolio_panel_children():
                                       html.Span(id="pf-chart-change", style={"fontFamily": _MONO,
                                                                              "fontSize": "13px"}),
                                   ]),
+                         # You vs. the S&P 500 over the range.
+                         html.Div(id="pf-chart-bench", style={"fontSize": "12px", "color": "var(--body-text)"}),
                      ]),
                      html.Div(style={"display": "flex", "flexDirection": "column", "alignItems": "flex-end",
                                      "gap": "8px"},
@@ -4446,6 +4452,11 @@ def _portfolio_panel_children():
                                                    html.Span(className="pf-legend-line"), "Value"]),
                                                html.Span(className="pf-legend-key", children=[
                                                    html.Span(className="pf-legend-line dashed"), "Net invested"]),
+                                               html.Span(className="pf-legend-key",
+                                                         title="The same money, put into the S&P 500 (SPY) "
+                                                               "on the same days instead",
+                                                         children=[html.Span(className="pf-legend-line bench"),
+                                                                   "S&P 500"]),
                                                html.Span(["High ", html.Span("—", id="pf-chart-high", style={
                                                    "fontFamily": _MONO, "color": "var(--text)"})]),
                                                html.Span(["Low ", html.Span("—", id="pf-chart-low", style={
@@ -4475,7 +4486,7 @@ def _portfolio_panel_children():
     tabs = html.Div(style={"display": "flex", "gap": "2px", "padding": "3px", "border": "1px solid var(--border)",
                            "borderRadius": "8px"},
                     children=[_pf_tab_button("open", "Open", True), _pf_tab_button("closed", "Closed", False),
-                              _pf_tab_button("all", "Transactions", False)])
+                              _pf_tab_button("all", "Transactions", False), _pf_tab_button("div", "Dividends", False)])
 
     def tab_panel(key, shown):
         return html.Div(style={"overflowX": "auto", **({} if shown else _PF_HIDDEN)}, id=f"pf-tabpanel-{key}",
@@ -4488,11 +4499,15 @@ def _portfolio_panel_children():
             html.Button("×", id="pf-note-dismiss", n_clicks=0, type="button", title="Dismiss",
                         **{"aria-label": "Dismiss"}, style=_PF_ICON_BTN_STYLE),
         ]),
-        tab_panel("open", True), tab_panel("closed", False), tab_panel("all", False),
+        tab_panel("open", True), tab_panel("closed", False), tab_panel("all", False), tab_panel("div", False),
         _pf_add_row("pf-add-input", "Buy a stock — ticker or company", "pf-add-suggestions", msg_id="pf-add-msg"),
         # Which rows are expanded to show their transactions ("TICKER|tab"
         # keys), kept across re-renders -- see toggle_portfolio_row.
         dcc.Store(id="pf-expanded", data=[]),
+        # Which Holdings tab is shown. Only that tab's table is built (see
+        # render_portfolio_tab): every component on the page slows down each
+        # re-render in the browser, hidden or not.
+        dcc.Store(id="pf-tab", data="open"),
     # overflow visible (not the card default): the add box's dropdown hangs
     # below the card's bottom edge. Same for the watchlist card below.
     ], style={"overflow": "visible"})
@@ -4524,6 +4539,13 @@ def _portfolio_panel_children():
         chart,
         html.Div(id="pf-stats", style={"display": "grid", "gap": "10px",
                                        "gridTemplateColumns": "repeat(auto-fit, minmax(170px, 1fr))"}),
+        # Filled by update_portfolio_chart, for the chart's range.
+        _pf_card([
+            _pf_card_head(html.Span(["Performance ", html.Span(id="pf-perf-range", style={
+                "fontWeight": "400", "color": "var(--body-text)", "marginLeft": "4px"})]),
+                sub="Follows the range picked on the chart"),
+            html.Div(id="pf-perf-body"),
+        ]),
         _pf_card(style={"padding": "18px 20px", "display": "flex", "flexDirection": "column", "gap": "12px",
                         "overflow": "visible"},
                  children=[
@@ -4736,10 +4758,12 @@ def _pf_stat_tiles(totals):
              " · ".join(parts) or ("price gains + dividends" if has_trades else "record a buy to start"),
              _pf_tone(ret), title="Unrealized gains on what you hold, plus realized gains on what you sold, "
                                   "plus dividends received"),
-        tile("Dividends", _pf_usd(totals["div_12m"]) if totals["dividends"] else "$0",
-             f"past 12 months · {_pf_usd(totals['dividends'])} in all" if totals["dividends"]
-             else "none received yet",
-             title="Cash dividends on the shares you held on each ex-dividend date"),
+        tile("Dividend income", f"{_pf_usd(totals['income'])}/yr",
+             (f"{totals['income_yield']:.2f}% yield · " if totals["income"] and totals["income_yield"] else "")
+             + (f"{_pf_usd(totals['div_12m'])} received past 12 mo" if totals["dividends"]
+                else "none received yet"),
+             title="Projected: the past 12 months' dividends per share on the shares you hold now. "
+                   "Yield is that over today's value. See the Dividends tab for what you've received."),
         tile("Cash", _pf_usd(totals["cash"]), cash_sub),
     ]
 
@@ -5082,6 +5106,154 @@ def _pf_tx_table(rows, titles):
     return out
 
 
+def _pf_dividends_table(rows, totals, titles):
+    """Dividends received (one row per ex-dividend date and holding,
+    newest first), under the projected income."""
+    events = [(r["t"], ev) for r in rows for ev in r["div_events"]]
+    income = totals["income"]
+    summary = []
+    if income:
+        summary.append(html.Span([
+            "Projected income ", html.Span(f"{_pf_cents(income)}/yr", style={"fontFamily": _MONO,
+                                                                         "color": "var(--text)"}),
+            f" · {totals['income_yield']:.2f}% yield on your holdings" if totals["income_yield"] else ""]))
+        payers = sorted((r for r in rows if r["income"]), key=lambda r: -r["income"])
+        summary.append(html.Span(" · ".join(f"{r['t']} {_pf_usd(r['income'])}" for r in payers[:6])
+                                 + (f" +{len(payers) - 6} more" if len(payers) > 6 else ""),
+                                 style={"fontFamily": _MONO, "fontSize": "11px"}))
+    summary.append(html.Span(
+        "Projected from the past 12 months' dividends per share on what you hold now. Received: cash dividends "
+        "on the shares you held going into each ex-dividend date.", style={"fontSize": "11px"}))
+    head_note = html.Div(summary, style={"display": "flex", "flexDirection": "column", "gap": "4px",
+                                         "padding": "12px 20px", "fontSize": "12px", "color": "var(--body-text)",
+                                         "borderBottom": _PF_ROW_LINE})
+    head = _pf_head([("Ex-date", False, None), ("Security", False, None),
+                     ("Shares", True, "Shares held going into the ex-dividend date"),
+                     ("Per share", True, None), ("Amount", True, None)], _PF_DIV_GRID)
+    if not events:
+        return [head_note, html.Div("No dividends received yet.", style={
+            "padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)"})]
+    events.sort(key=lambda x: x[1]["d"], reverse=True)
+    out = [head_note, head]
+    for t, ev in events:
+        out.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_DIV_GRID},
+                            children=[
+            html.Span(_pf_day(ev["d"]), style={"fontFamily": _MONO, "fontSize": "12px"}),
+            html.Div(style={"display": "flex", "gap": "8px", "alignItems": "center", "minWidth": "0"}, children=[
+                # Plain text, not a _pf_link: a list can run to hundreds of
+                # rows, and each pattern-matching button slows the page's
+                # re-renders. The ticker links from Open / Closed.
+                html.Span(t, style={"width": "50px", "flex": "none", "fontFamily": _MONO,
+                                    "fontWeight": "600", "color": "var(--text)"}),
+                html.Span(_pf_short_name(titles.get(t, ""), 30),
+                          style={"color": "var(--body-text)", "whiteSpace": "nowrap", "overflow": "hidden",
+                                 "textOverflow": "ellipsis"}),
+            ]),
+            html.Span(_pf_shares(ev["shares"]), style=_PF_NUM_STYLE),
+            html.Span(f"${ev['per_share']:,.4f}".rstrip("0").rstrip(".") if ev["per_share"] < 0.1
+                      else _pf_cents(ev["per_share"]), style=_PF_NUM_STYLE),
+            html.Span(_pf_cents(ev["amount"]), style={**_PF_NUM_STYLE, "color": "var(--up)"}),
+        ]))
+    return out
+
+
+def _pf_when(ts, intraday):
+    """A chart bar's time, for the Performance card."""
+    if intraday:
+        return f"{ts:%a} {ts.hour % 12 or 12}:{ts:%M} {'pm' if ts.hour >= 12 else 'am'}"
+    day = ts if isinstance(ts, date) else ts.date()
+    return f"{day:%b} {day.day}, {day.year}"
+
+
+def _pf_performance_body(perf, irr, range_key):
+    """The Performance card: time-weighted return, the S&P 500 over the
+    same bars, the largest drop, the annualized money-weighted return,
+    and each holding's contribution over the range."""
+    def stat(label, value, sub, color="var(--text)", title=None):
+        return html.Div(style={"display": "flex", "flexDirection": "column", "gap": "4px", "minWidth": "0"},
+                        title=title, children=[
+            html.Span(label, style=_PF_LABEL_STYLE),
+            html.Span(value, style={"fontFamily": _MONO, "fontSize": "19px", "color": color}),
+            html.Span(sub, style={"fontSize": "12px", "color": "var(--body-text)"}),
+        ])
+
+    if perf is None:
+        return html.Div("Record a buy to see how your holdings perform." if irr is None
+                        else "Nothing was held in this period.",
+                        style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)"})
+    twr, bench = perf["twr"] * 100, perf["bench_twr"]
+    stats = [stat("Your return", _pf_signed_pct(twr), "time-weighted — money added or taken out doesn't count",
+                  _pf_tone(twr), title="Each day's return on what you held that day, chained together — so the "
+                                       "size and timing of your buys and sales don't skew it")]
+    if bench is not None:
+        diff = twr - bench * 100
+        stats.append(stat("S&P 500", _pf_signed_pct(bench * 100),
+                          ("you're " + (f"{abs(diff):.1f} pts ahead" if diff > 0 else f"{abs(diff):.1f} pts behind")
+                           if abs(diff) >= 0.05 else "level with it"),
+                          _pf_tone(bench * 100),
+                          title="SPY over the same period" + (", price only" if perf["intraday"]
+                                                               else ", dividends included")))
+    dd = perf["drawdown"]
+    stats.append(stat("Largest drop", _pf_signed_pct(dd["pct"] * 100, 1) if dd else "None",
+                      f"{_pf_when(dd['peak'], perf['intraday'])} → {_pf_when(dd['trough'], perf['intraday'])}"
+                      if dd else "never below a previous high", "var(--down)" if dd else "var(--text)",
+                      title="The biggest fall from a high point to a later low, on the time-weighted return"))
+    if irr is not None:
+        if irr["years"] >= 1:
+            stats.append(stat("Annual return", f"{_pf_signed_pct(irr['rate'] * 100, 1)}/yr",
+                              f"money-weighted, since {_pf_day(irr['since'])}", _pf_tone(irr["rate"]),
+                              title="What your money earned per year, counting when you put it in and took it "
+                                    "out (dividends included). Not tied to the chart's range."))
+        else:
+            so_far = ((1 + irr["rate"]) ** irr["years"] - 1) * 100
+            stats.append(stat("Your return so far", _pf_signed_pct(so_far, 1),
+                              f"money-weighted, since {_pf_day(irr['since'])} — shown per year after a year",
+                              _pf_tone(so_far),
+                              title="What your money has earned, counting when you put it in and took it out "
+                                    "(dividends included). Not tied to the chart's range."))
+    grid = html.Div(stats, style={"display": "grid", "gap": "16px 24px", "padding": "16px 20px",
+                                  "gridTemplateColumns": "repeat(auto-fit, minmax(180px, 1fr))",
+                                  "borderBottom": _PF_ROW_LINE})
+    holdings = perf["holdings"]
+    if not holdings:
+        return grid
+    biggest = max(abs(h["gain"]) for h in holdings) or 1.0
+    ranked = [h for h in holdings if h["pct"] is not None]
+    best = max(ranked, key=lambda h: h["pct"]) if len(ranked) > 1 else None
+    worst = min(ranked, key=lambda h: h["pct"]) if len(ranked) > 1 else None
+    rows = []
+    for h in holdings:
+        width = abs(h["gain"]) / biggest * 50
+        up = h["gain"] >= 0
+        tags = []
+        if best is not None and h is best and h["pct"] > 0:
+            tags.append(html.Span("Best", className="pf-badge buy"))
+        if worst is not None and h is worst and h["pct"] < 0:
+            tags.append(html.Span("Worst", className="pf-badge sell"))
+        rows.append(html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_CONTRIB_GRID,
+                                                        "padding": "8px 20px"}, children=[
+            html.Div([html.Span(h["t"], style={"fontFamily": _MONO, "fontWeight": "500"}), *tags],
+                     style={"display": "flex", "gap": "8px", "alignItems": "center"}),
+            html.Div(className="pf-contrib-track", children=html.Div(
+                className="pf-contrib-bar " + ("up" if up else "down"),
+                style={"width": f"{width:.2f}%", "left" if up else "right": "50%"})),
+            html.Span(_pf_signed_usd(h["gain"]) if abs(h["gain"]) >= 0.5 else "$0",
+                      style={**_PF_NUM_STYLE, "color": _pf_tone(h["gain"])}),
+            html.Span(_pf_signed_pct(h["pct"] * 100, 1) if h["pct"] is not None else "—",
+                      style={**_PF_NUM_STYLE, "fontSize": "12px", "color": _pf_tone(h["pct"])}),
+        ]))
+    head = html.Div(style={**_PF_TABLE_HEAD_STYLE, "gridTemplateColumns": _PF_CONTRIB_GRID}, children=[
+        html.Span("Contribution", title="What each holding made over the range: its change in value plus "
+                                        "dividends, less money put in"),
+        html.Span(),
+        html.Span("Gain", style={"textAlign": "right"}),
+        html.Span("Return", style={"textAlign": "right"},
+                  title="Its gain over what it was worth at the start plus what you put in. Best / Worst are "
+                        "by this %"),
+    ])
+    return [grid, head, *rows]
+
+
 def _pf_congress_summary(trades):
     if not trades:
         return "—", "var(--body-text)"
@@ -5309,19 +5481,26 @@ def _empty_portfolio_figure(theme):
     return fig
 
 
-def build_portfolio_figure(frame, theme="dark", mobile=False):
-    """The value chart: what the holdings were worth each day (green or red
-    by whether they made money over the range, dividends included), over a
-    dashed line of the net money put in (portfolio.value_history)."""
+def build_portfolio_figure(frame, gain, theme="dark", mobile=False, range_key="1Y"):
+    """The value chart: what the holdings were worth at each bar (green or
+    red by whether they made money over the range, `gain`), over a dashed
+    line of the net money put in, and a line for the same money put into
+    the S&P 500 instead (portfolio.performance's frame)."""
     colors = _chart_colors(theme)
-    gain = frame["value"] + frame["divs"] - frame["invested"]
-    up = float(gain.iloc[-1]) >= float(gain.iloc[0])
+    up = gain >= 0
     color = _PRICE_UP_COLOR if up else _PRICE_DOWN_COLOR
-    lo = float(min(frame["value"].min(), frame["invested"].min()))
-    hi = float(max(frame["value"].max(), frame["invested"].max()))
+    # Fit the axis to value and the S&P line. Net invested joins only if it
+    # doesn't flatten them: on a day or a week it is usually far below.
+    cols = ["value"] + (["bench"] if frame["bench"].notna().any() else [])
+    lo = float(min(frame[c].min() for c in cols))
+    hi = float(max(frame[c].max() for c in cols))
+    lo_all, hi_all = min(lo, float(frame["invested"].min())), max(hi, float(frame["invested"].max()))
+    if hi_all - lo_all <= 2 * (hi - lo):
+        lo, hi = lo_all, hi_all
     pad = (hi - lo) * 0.08 or max(hi * 0.01, 1)
+    intraday = range_key in portfolio_data.INTRADAY_RANGES
     x = list(frame.index)
-    fig = go.Figure([
+    traces = [
         go.Scatter(x=x, y=frame["value"].values, mode="lines", name="Value",
                    line=dict(width=1.8, color=color), fill="tozeroy",
                    fillcolor="rgba(34,197,94,0.12)" if up else "rgba(239,68,68,0.12)",
@@ -5329,7 +5508,16 @@ def build_portfolio_figure(frame, theme="dark", mobile=False):
         go.Scatter(x=x, y=frame["invested"].values, mode="lines", name="Net invested", line_shape="hv",
                    line=dict(width=1.2, color=colors["muted_text"], dash="dash"),
                    hovertemplate="Net invested %{y:$,.0f}<extra></extra>"),
-    ])
+    ]
+    if "bench" in cols:
+        traces.append(go.Scatter(x=x, y=frame["bench"].values, mode="lines", name="S&P 500",
+                                 line=dict(width=1.3, color=_PF_BENCH_COLOR, dash="dot"),
+                                 hovertemplate="S&P 500 %{y:$,.0f}<extra></extra>"))
+    fig = go.Figure(traces)
+    # Intraday: no dead space overnight / over weekends (as the price chart).
+    rangebreaks = [dict(bounds=["sat", "mon"])]
+    if range_key == "1W":
+        rangebreaks.append(dict(bounds=[16, 9.5], pattern="hour"))
     fig.update_layout(
         height=240, margin=dict(l=4, r=4, t=6, b=24) if mobile else dict(l=10, r=10, t=6, b=24),
         paper_bgcolor=colors["surface"], plot_bgcolor=colors["surface"], showlegend=False,
@@ -5338,7 +5526,9 @@ def build_portfolio_figure(frame, theme="dark", mobile=False):
                         font=dict(color=colors["primary_text"], size=12)),
         xaxis=dict(showgrid=False, showline=False, tickfont=dict(color=colors["muted_text"], size=11),
                    showspikes=True, spikemode="across", spikedash="dot", spikethickness=1,
-                   spikecolor=colors["muted_text"], fixedrange=True, hoverformat="%b %d, %Y"),
+                   spikecolor=colors["muted_text"], fixedrange=True,
+                   hoverformat="%a %b %d, %I:%M %p" if intraday else "%b %d, %Y",
+                   rangebreaks=rangebreaks if intraday else None),
         yaxis=dict(showgrid=False, zeroline=False, range=[max(lo - pad, 0) if lo >= 0 else lo - pad, hi + pad],
                    side="right", tickprefix="$", tickformat=",.0f", tickfont=dict(color=colors["muted_text"], size=11),
                    showticklabels=not mobile, fixedrange=True),
@@ -10490,11 +10680,10 @@ app.clientside_callback(
     Output("pf-alloc-note", "children"),
     Output("pf-alloc-note", "style"),
     Output("pf-open-rows", "children"),
-    Output("pf-closed-rows", "children"),
-    Output("pf-all-rows", "children"),
     Output("pf-tab-open", "children"),
     Output("pf-tab-closed", "children"),
     Output("pf-tab-all", "children"),
+    Output("pf-tab-div", "children"),
     Output("pf-watch-count", "children"),
     Output("pf-watch-rows", "children"),
     Output("pf-activity", "children"),
@@ -10510,7 +10699,7 @@ def render_portfolio(portfolios, active_id, panel_style, _n, watch_items):
         raise PreventUpdate
     p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
     if p is None:
-        return (_PF_HIDDEN, {"display": "block"}) + (no_update,) * 18
+        return (_PF_HIDDEN, {"display": "block"}) + (no_update,) * 17
     tickers = [h["t"] for h in p["holdings"]]
     watch = _pf_watch_tickers(p, watch_items)
     quotes = fetch_quotes(tickers + watch) if tickers or watch else {}
@@ -10535,13 +10724,46 @@ def render_portfolio(portfolios, active_id, panel_style, _n, watch_items):
         p["name"], str(max(len(p["name"]), 4)), subtitle,
         _pf_stat_tiles(totals),
         bar, legend, alloc_note, alloc_note_style,
-        _pf_open_table(rows, totals, titles), _pf_closed_table(rows, titles), _pf_tx_table(rows, titles),
+        _pf_open_table(rows, totals, titles),
         tab_label("Open", n_open), tab_label("Closed", n_closed), tab_label("Transactions", n_tx),
+        tab_label("Dividends", sum(len(r["div_events"]) for r in rows)),
         f"{watch_n} not yet held" if watch_n else "",
         _pf_watch_rows(watch, quotes, titles, index, congress),
         _pf_activity(held, index, congress),
         _pf_overlap(rows, index),
     )
+
+
+@app.callback(
+    Output("pf-closed-rows", "children"),
+    Output("pf-all-rows", "children"),
+    Output("pf-div-rows", "children"),
+    Input("pf-tab", "data"),
+    Input("portfolios-store", "data"),
+    Input("active-portfolio", "data"),
+    Input("portfolio-panel", "style"),
+    Input("watchlist-refresh", "n_intervals"),
+)
+def render_portfolio_tab(tab, portfolios, active_id, panel_style, _n):
+    """The Closed / Transactions / Dividends table, built only while its tab
+    is shown; the others are emptied. The Open table is render_portfolio's."""
+    if not _pf_panel_open(panel_style):
+        raise PreventUpdate
+    if tab not in ("closed", "all", "div"):
+        # Back on Open: drop the hidden tables once, then nothing to do.
+        if ctx.triggered_id == "pf-tab":
+            return [], [], []
+        raise PreventUpdate
+    p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
+    if p is None:
+        return [], [], []
+    tickers = [h["t"] for h in p["holdings"]]
+    quotes = fetch_quotes(tickers) if tickers else {}
+    rows, totals = portfolio_data.position_rows(p, quotes, portfolio_data.histories(p))
+    titles = _pf_ticker_titles()
+    table = {"closed": lambda: _pf_closed_table(rows, titles), "all": lambda: _pf_tx_table(rows, titles),
+             "div": lambda: _pf_dividends_table(rows, totals, titles)}[tab]()
+    return tuple(table if k == tab else [] for k in ("closed", "all", "div"))
 
 
 app.clientside_callback(
@@ -10572,12 +10794,15 @@ app.clientside_callback(
     Output("pf-chart-value", "children"),
     Output("pf-chart-change", "children"),
     Output("pf-chart-change", "style"),
+    Output("pf-chart-bench", "children"),
     Output("pf-chart-high", "children"),
     Output("pf-chart-low", "children"),
     Output("pf-chart-caption", "style"),
     Output("pf-chart-loading", "style"),
     Output("pf-chart-empty", "children"),
     Output("pf-chart-caption", "children"),
+    Output("pf-perf-range", "children"),
+    Output("pf-perf-body", "children"),
     Input("portfolios-store", "data"),
     Input("active-portfolio", "data"),
     Input("pf-range", "data"),
@@ -10592,55 +10817,76 @@ def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme,
     if p is None:
         raise PreventUpdate
     range_key = range_key or _PF_DEFAULT_RANGE
-    tickers = [h["t"] for h in p["holdings"]]
-    quotes = fetch_quotes(tickers) if tickers else {}
-    hists = portfolio_data.histories(p, extra_since=portfolio_data.range_start(range_key))
+    phrase = _PF_RANGE_PHRASE.get(range_key, "")
+    intraday = range_key in portfolio_data.INTRADAY_RANGES
+    traded = [h["t"] for h in p["holdings"] if h["tx"]]
+    quotes = fetch_quotes([h["t"] for h in p["holdings"]]) if p["holdings"] else {}
+    start = portfolio_data.range_start(range_key)
+    hists = portfolio_data.histories(p, extra_since=start)
     rows, totals = portfolio_data.position_rows(p, quotes, hists)
-    frame = portfolio_data.value_history(p, range_key, hists)
+    # The benchmark from the range's start, or (Max) the first trade.
+    first_trade = min((l["d"] for r in rows for l in r["lots"] if l["d"]), default=None)
+    bench_hist = portfolio_data.history(portfolio_data.BENCHMARK, (start - timedelta(days=10)) if start
+                                        else first_trade) if traded else None
+    intra = (portfolio_data.intraday(traded + [portfolio_data.BENCHMARK], range_key)
+             if intraday and traded else {})
+    perf = portfolio_data.performance(p, range_key, hists, bench_hist=bench_hist, intraday_prices=intra,
+                                      bench_intraday=intra.get(portfolio_data.BENCHMARK))
+    perf_body = _pf_performance_body(perf, totals["irr"], range_key)
     chart_style = {"height": "240px"}
     caption_style = {"fontSize": "11px", "color": "var(--body-text)", "lineHeight": "1.5"}
     # The chart is the holdings; cash has no history to draw.
     label = "Holdings value" if totals["cash"] else "Portfolio value"
-    traded = any(r["lots"] for r in rows)
-    if len(frame) < 2:
+    frame = perf["frame"] if perf else None
+    if frame is None or len(frame) < 2:
         empty_style = {"height": "240px", "display": "flex", "alignItems": "center", "justifyContent": "center",
                        "fontSize": "13px", "color": "var(--body-text)", "textAlign": "center", "padding": "0 20px"}
         # One point (or none) with trades: everything was bought after the
         # last close Yahoo has, or it was all sold before this range.
         empty_text = ("Record a buy to see portfolio value over time." if not traded
-                      else "Bought today — the chart starts after the next market close." if len(frame)
+                      else "Bought today — the chart starts after the next market close."
+                      if frame is not None and len(frame) and not intraday
                       else "Nothing held in this period." if totals["bought"]
                       else "No price history available for these holdings yet.")
         return (_empty_portfolio_figure(theme), _PF_HIDDEN, empty_style, label, _pf_usd(totals["holdings_value"]),
-                "", {}, "—", "—", _PF_HIDDEN, _PF_HIDDEN, empty_text, no_update)
-    # What the holdings made over the range: the change in value + dividends
-    # - net money put in, measured along the series itself (holdings Yahoo
-    # has no history for are left out of both ends). The % is over the
-    # starting value plus half the money added during the range (simple
-    # Dietz), so a big buy mid-range doesn't read as a gain or swamp one.
-    first, last = frame.iloc[0], frame.iloc[-1]
-    gain = lambda row: row["value"] + row["divs"] - row["invested"]  # noqa: E731
-    change = gain(last) - gain(first)
-    base = first["value"] + 0.5 * (last["invested"] - first["invested"])
-    pct = change / base * 100 if base > 0 else None
-    divs = last["divs"] - first["divs"]
-    since = frame.attrs.get("since")
-    phrase = f"since you first bought ({_pf_day(since)})" if since else _PF_RANGE_PHRASE.get(range_key, "")
-    change_text = f"{_pf_signed_usd(change) if abs(change) >= 0.5 else '$0'} ({_pf_signed_pct(pct)}) {phrase}"
-    if divs >= 0.5:
-        change_text += f" · incl. {_pf_usd(divs)} dividends"
-    caption = ("Dashed line: net money put in (buys minus sales). The gap between the lines is what the holdings "
-               "made; dividends are counted in the change above but not drawn.")
+                "", {}, "", "—", "—", _PF_HIDDEN, _PF_HIDDEN, empty_text, no_update, phrase, perf_body)
+    # The headline: what the holdings made over the range (value change +
+    # dividends - money put in), and the time-weighted return -- each
+    # bar's return chained, so money added or taken out mid-range doesn't
+    # count as a gain or swamp one.
+    change, twr = perf["gain"], perf["twr"] * 100
+    since = perf["since"]
+    when = (f"since you first bought ({_pf_day(since)})" if since and not intraday else phrase)
+    change_text = f"{_pf_signed_usd(change) if abs(change) >= 0.5 else '$0'} ({_pf_signed_pct(twr)}) {when}"
+    if perf["dividends"] >= 0.5:
+        change_text += f" · incl. {_pf_usd(perf['dividends'])} dividends"
+    bench_line = ""
+    if perf["bench_twr"] is not None:
+        b = perf["bench_twr"] * 100
+        diff = twr - b
+        bench_line = html.Span([
+            html.Span(className="pf-legend-line bench", style={"display": "inline-block", "marginRight": "6px",
+                                                                "verticalAlign": "middle"}),
+            "S&P 500 ", html.Span(_pf_signed_pct(b), style={"fontFamily": _MONO, "color": _pf_tone(b)}),
+            " · you're " if abs(diff) >= 0.05 else " · level with it",
+            html.Span(f"{abs(diff):.1f} pts {'ahead' if diff > 0 else 'behind'}",
+                      style={"fontFamily": _MONO, "color": _pf_tone(diff)}) if abs(diff) >= 0.05 else "",
+        ])
+    caption = ("Dashed line: net money put in (buys minus sales). Dotted: the same money put into the S&P 500 "
+               "(SPY) on the same days instead. The % is time-weighted, so the timing and size of your buys "
+               "don't skew it.")
+    if intraday:
+        caption += " Today's and this week's charts use 5- and 15-minute prices."
     undated = [r["t"] for r in rows if r["undated"]]
     if undated:
         caption += (f" {_pf_join(undated)} {'has' if len(undated) == 1 else 'have'} a buy with no date, so "
                     f"{'it counts' if len(undated) == 1 else 'they count'} from the start of the period — "
                     f"add the date in Holdings for an accurate chart.")
-    return (build_portfolio_figure(frame, theme or "dark", bool(mobile)), chart_style, _PF_HIDDEN, label,
-            _pf_usd(totals["holdings_value"]), change_text,
-            {"fontFamily": _MONO, "fontSize": "13px", "color": _pf_tone(change)},
+    return (build_portfolio_figure(frame, change, theme or "dark", bool(mobile), range_key), chart_style,
+            _PF_HIDDEN, label, _pf_usd(totals["holdings_value"]), change_text,
+            {"fontFamily": _MONO, "fontSize": "13px", "color": _pf_tone(change)}, bench_line,
             _pf_usd(float(frame["value"].max())), _pf_usd(float(frame["value"].min())), caption_style, _PF_HIDDEN,
-            no_update, caption)
+            no_update, caption, phrase, perf_body)
 
 
 def _pf_join(tickers, most=3):
@@ -10967,14 +11213,15 @@ app.clientside_callback(
     function() {
         const trig = window.dash_clientside.callback_context.triggered_id || "pf-tab-open";
         const key = trig.replace("pf-tab-", "");
-        const on = %s, off = %s, keys = ["open", "closed", "all"];
-        return keys.map(function (k) { return k === key ? on : off; })
+        const on = %s, off = %s, keys = ["open", "closed", "all", "div"];
+        return [key].concat(keys.map(function (k) { return k === key ? on : off; }))
             .concat(keys.map(function (k) { return k === key ? {overflowX: "auto"} : {display: "none"}; }));
     }
     """ % (json.dumps(_pf_tab_style(True)), json.dumps(_pf_tab_style(False))),
-    *[Output(f"pf-tab-{k}", "style") for k in ("open", "closed", "all")],
-    *[Output(f"pf-tabpanel-{k}", "style") for k in ("open", "closed", "all")],
-    *[Input(f"pf-tab-{k}", "n_clicks") for k in ("open", "closed", "all")],
+    Output("pf-tab", "data"),
+    *[Output(f"pf-tab-{k}", "style") for k in ("open", "closed", "all", "div")],
+    *[Output(f"pf-tabpanel-{k}", "style") for k in ("open", "closed", "all", "div")],
+    *[Input(f"pf-tab-{k}", "n_clicks") for k in ("open", "closed", "all", "div")],
     prevent_initial_call=True,
 )
 

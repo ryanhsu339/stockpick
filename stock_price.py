@@ -78,27 +78,36 @@ _price_cache_lock = threading.Lock()
 # for a single in-flight Yahoo fetch instead of each making their own.
 _price_fetch_locks = {}
 
-# Daily history for the Portfolio view (see fetch_daily_history). Kept
-# apart from _price_cache: a portfolio asks for every holding at once, often
-# over the full history, and full DataFrames for all of those in the shared
-# 500-entry cache could push the 512MB instance out of memory. These are
-# compact (float32 closes on a plain date index, events kept sparse), few,
-# and evicted oldest-first.
-_CLOSES_CACHE_TTL = 3600
-_CLOSES_CACHE_MAX = 150
-_closes_cache = OrderedDict()  # (TICKER, range_key) -> (fetched_at, history dict)
-_closes_cache_lock = threading.Lock()
-_closes_fetch_locks = {}  # (TICKER, range_key) -> Lock, one fetch per key at a time
+# Daily history for the Portfolio view (see fetch_daily_history), one entry
+# per ticker. Kept apart from _price_cache: a portfolio asks for every
+# holding at once, often years back, and full DataFrames for all of those in
+# the shared cache could push the 512MB instance out of memory. These are
+# compact (float32 closes on a plain date index, events kept sparse).
+#
+# A ticker's history is downloaded in full once, reaching as far back as
+# anyone has asked for; after that only the newest few days are fetched and
+# spliced on (at most every _DAILY_TOPUP_SECONDS, so today's close-so-far
+# stays current), unless they bring a split or dividend -- those rewrite
+# Yahoo's adjusted history, so the whole thing is fetched again. Asking
+# for an earlier start than what's held extends it with one full fetch.
+_DAILY_TOPUP_SECONDS = 900
+_DAILY_STORE_MAX = 200
+_daily_store = OrderedDict()  # TICKER -> {"since", "at", "history"}
+_daily_store_lock = threading.Lock()
+_daily_fetch_locks = {}  # TICKER -> Lock: one fetch per ticker at a time
 # At most this many of these Yahoo fetches at once, across all requests --
 # the server has 4 threads, and a slow Yahoo must not tie up every one of
 # them (Render's health check needs one free).
 _closes_fetch_slots = threading.BoundedSemaphore(3)
+# Days re-fetched on a top-up: covers a weekend + holiday before the last
+# row held, and replaces that row (it may have been a mid-session price).
+_TOPUP_OVERLAP_DAYS = 7
 
 
-def fetch_daily_history(ticker, range_key):
-    """`ticker`'s daily history over `range_key` (a daily-bar range: 1M and
-    longer) as {"close", "adj", "div", "split"}, each a Series on a
-    tz-naive, midnight-normalized DatetimeIndex:
+def fetch_daily_history(ticker, since=None):
+    """`ticker`'s daily history from `since` (a date; None = all of it) on
+    -- possibly from earlier -- as {"close", "adj", "div", "split"}, each a
+    Series on a tz-naive, midnight-normalized DatetimeIndex:
       close -- the real closing price (adjusted for splits, not dividends:
                what the stock actually traded at, in today's share terms)
       adj   -- the close adjusted for dividends too (Yahoo's Adj Close)
@@ -106,38 +115,71 @@ def fetch_daily_history(ticker, range_key):
                ex-dividend day; only days with one
       split -- split ratio (new shares per old, e.g. 10.0) on each split
                day; only days with one
-    Raises PriceDataError like fetch_price_history. Cached for an hour."""
-    key = (ticker.upper(), range_key)
+    Raises PriceDataError like fetch_price_history. See _daily_store for how
+    it's cached."""
+    t = ticker.upper()
+    want = pd.Timestamp(since) if since is not None else None
 
-    def cached():
-        with _closes_cache_lock:
-            hit = _closes_cache.get(key)
-            if hit and time.time() - hit[0] < _CLOSES_CACHE_TTL:
-                _closes_cache.move_to_end(key)
-                return hit[1]
-            return None
+    def covers(entry):
+        return entry is not None and (entry["since"] is None or (want is not None and entry["since"] <= want))
 
-    hit = cached()
-    if hit is not None:
-        return hit
-    # The Portfolio view's table and chart ask for the same tickers at
-    # once: the second waits for the first's fetch rather than repeating it.
-    with _closes_cache_lock:
-        fetch_lock = _closes_fetch_locks.setdefault(key, threading.Lock())
+    with _daily_store_lock:
+        entry = _daily_store.get(t)
+        if covers(entry) and time.time() - entry["at"] < _DAILY_TOPUP_SECONDS:
+            _daily_store.move_to_end(t)
+            return entry["history"]
+        fetch_lock = _daily_fetch_locks.setdefault(t, threading.Lock())
     with fetch_lock:
-        hit = cached()
-        if hit is not None:
-            return hit
-        with _closes_fetch_slots:
-            df = _fetch_daily_history_uncached(ticker, range_key)
-        history = _compact_history(df)
-        with _closes_cache_lock:
-            _closes_cache[key] = (time.time(), history)
-            _closes_cache.move_to_end(key)
-            while len(_closes_cache) > _CLOSES_CACHE_MAX:
-                old_key, _ = _closes_cache.popitem(last=False)
-                _closes_fetch_locks.pop(old_key, None)
+        with _daily_store_lock:
+            entry = _daily_store.get(t)
+            if covers(entry) and time.time() - entry["at"] < _DAILY_TOPUP_SECONDS:
+                return entry["history"]
+        history = None
+        if covers(entry):
+            history = _topped_up(t, entry["history"])
+            start = entry["since"]
+        if history is None:
+            # Nothing held, not far back enough, or the top-up brought a
+            # split/dividend: one full fetch from the earliest start needed.
+            start = want
+            if entry is not None:
+                start = None if (want is None or entry["since"] is None) else min(want, entry["since"])
+            with _closes_fetch_slots:
+                df = _fetch_daily_df(t, start=start - pd.Timedelta(days=7) if start is not None else None)
+            history = _compact_history(df)
+        with _daily_store_lock:
+            _daily_store[t] = {"since": start, "at": time.time(), "history": history}
+            _daily_store.move_to_end(t)
+            while len(_daily_store) > _DAILY_STORE_MAX:
+                old, _ = _daily_store.popitem(last=False)
+                _daily_fetch_locks.pop(old, None)
         return history
+
+
+def _topped_up(ticker, history):
+    """`history` with its last few days re-fetched, or None if they bring a
+    split or dividend it didn't have (or the fetch fails), meaning
+    re-fetch it all."""
+    close = history["close"]
+    if close.empty:
+        return None
+    start = close.index[-1] - pd.Timedelta(days=_TOPUP_OVERLAP_DAYS)
+    try:
+        with _closes_fetch_slots:
+            fresh = _compact_history(_fetch_daily_df(ticker, start=start))
+    except PriceDataError:
+        return None
+    for kind in ("div", "split"):
+        new = fresh[kind]
+        if any(day not in history[kind].index for day in new.index):
+            return None
+    cut = fresh["close"].index[0]
+    return {
+        "close": pd.concat([close[close.index < cut], fresh["close"]]),
+        "adj": pd.concat([history["adj"][history["adj"].index < cut], fresh["adj"]]),
+        "div": history["div"],
+        "split": history["split"],
+    }
 
 
 def _compact_history(df):
@@ -156,26 +198,23 @@ def _compact_history(df):
             "div": col("Dividends", sparse=True), "split": col("Stock Splits", sparse=True)}
 
 
-def _fetch_daily_history_uncached(ticker, range_key):
-    config = _RANGE_CONFIG.get(range_key)
-    if config is None or config["interval"] != "1d":
-        raise PriceDataError(f"Not a daily range: '{range_key}'.")
+def _fetch_daily_df(ticker, start=None):
+    """Yahoo's daily bars for `ticker` from `start` (a Timestamp; None =
+    its whole history), with dividends and splits, not dividend-adjusted."""
     kwargs = {"interval": "1d", "auto_adjust": False, "actions": True}
-    if "years_back" in config:
-        kwargs["start"] = (date.today() - timedelta(days=365 * config["years_back"])).isoformat()
-    elif config.get("ytd"):
-        kwargs["start"] = date(date.today().year, 1, 1).isoformat()
+    if start is None:
+        kwargs["period"] = "max"
     else:
-        kwargs["period"] = config["period"]
+        kwargs["start"] = start.date().isoformat()
     try:
         df = yf.Ticker(ticker).history(**kwargs)
     except Exception as e:
         raise PriceDataError(f"Could not fetch price data for {ticker}: {e}") from e
     if df is None or df.empty or "Close" not in df.columns:
-        raise PriceDataError(f"No price data available for {ticker} ({range_key}).")
+        raise PriceDataError(f"No price data available for {ticker}.")
     df = df[~df["Close"].isna()]
     if df.empty:
-        raise PriceDataError(f"No price data available for {ticker} ({range_key}).")
+        raise PriceDataError(f"No price data available for {ticker}.")
     return df
 
 

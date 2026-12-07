@@ -550,6 +550,39 @@ a:hover { color: var(--text); }
 .pf-legend-line.dashed {
     border-top: 1.5px dashed var(--body-text);
 }
+.pf-legend-line.bench {
+    border-top: 2px dotted #4A90D9;  /* _PF_BENCH_COLOR */
+}
+/* Performance card: each holding's gain as a bar either side of a center
+   line (gains right, losses left). */
+.pf-contrib-track {
+    position: relative;
+    height: 8px;
+    border-radius: 4px;
+    background-color: var(--card-bg-2);
+}
+.pf-contrib-track::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    bottom: -3px;
+    width: 1px;
+    background-color: var(--border);
+}
+.pf-contrib-bar {
+    position: absolute;
+    top: 0;
+    height: 8px;
+}
+.pf-contrib-bar.up {
+    background-color: var(--up);
+    border-radius: 0 4px 4px 0;
+}
+.pf-contrib-bar.down {
+    background-color: var(--down);
+    border-radius: 4px 0 0 4px;
+}
 
 /* Trade dialog (see _pf_trade_dialog): a centered card over a dimmed
    page. Its display is toggled inline (flex / none) by the callbacks. */

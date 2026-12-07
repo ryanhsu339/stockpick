@@ -33,7 +33,7 @@ import pandas as pd
 
 from company_growth_calc import resolve_ticker_for_security
 from congress_trades import load_activity_summary_snapshot
-from stock_price import PriceDataError, fetch_daily_history
+from stock_price import PriceDataError, fetch_daily_history, fetch_price_history
 from thirteenf import iter_top_managers_snapshot
 
 # A fund's position change counts as a notable "move" on a ticker (shown in
@@ -65,25 +65,21 @@ def parse_day(value):
 # Price history
 # ---------------------------------------------------------------------------
 
-# The shortest daily range that reaches back `days` (a margin under each
-# range's length for weekends/holidays at its start), else everything.
-_COVER_RANGES = (("1M", 26), ("3M", 85), ("6M", 175), ("1Y", 355), ("3Y", 1085))
-
-
-def _range_covering(day):
-    if day is None:
-        return "1M"
-    age = (date.today() - day).days
-    return next((k for k, days in _COVER_RANGES if age <= days), "ALL")
+# Every holding's history reaches back at least this far, so the past
+# year's dividends are there for projected income.
+_INCOME_LOOKBACK_DAYS = 370
+BENCHMARK = "SPY"
+BENCHMARK_NAME = "S&P 500"
 
 
 def history(ticker, since):
     """`ticker`'s daily history (stock_price.fetch_daily_history: close,
-    adj, div, split) reaching back to at least `since`, each Series on a
-    plain date index, or None if Yahoo has no prices. Comes from
-    stock_price's own small cache, not the shared price-history one."""
+    adj, div, split) reaching back to at least `since` (None = all of it),
+    each Series on a plain date index, or None if Yahoo has no prices.
+    Comes from stock_price's per-ticker daily store, not the shared
+    price-history cache."""
     try:
-        h = fetch_daily_history(ticker, _range_covering(since))
+        h = fetch_daily_history(ticker, since)
     except PriceDataError:
         return None
     if h["close"].empty:
@@ -93,24 +89,49 @@ def history(ticker, since):
 
 def histories(portfolio, extra_since=None):
     """{ticker: history or None} for each holding with transactions, back
-    to its first one (and the day it was recorded, for splits since) --
-    and to `extra_since` too for a holding with an undated transaction,
-    which counts from the start of whatever range is shown."""
+    to its first one (and the day it was recorded, for splits since), and
+    at least a year (dividends for projected income) -- and to
+    `extra_since` too for a holding with an undated transaction, which
+    counts from the start of whatever range is shown."""
+    year_ago = date.today() - timedelta(days=_INCOME_LOOKBACK_DAYS)
     wants = {}
     for h in portfolio["holdings"]:
         if not h["tx"]:
             continue
-        days = [d for tx in h["tx"] for d in (parse_day(tx["d"]), parse_day(tx["sd"])) if d]
-        since = min(days) if days else None
+        days = [d for tx in h["tx"] for d in (parse_day(tx["d"]), parse_day(tx["sd"])) if d] + [year_ago]
+        since = min(days)
         if extra_since and any(not tx["d"] for tx in h["tx"]):
-            since = min(since, extra_since) if since else extra_since
+            since = min(since, extra_since)
         wants[h["t"]] = since
+    return _fetch_all(wants, history)
+
+
+def _fetch_all(wants, fetch):
     if not wants:
         return {}
     # stock_price caps concurrent Yahoo fetches server-wide at 3; more
     # workers here would only queue.
     with ThreadPoolExecutor(max_workers=min(3, len(wants))) as pool:
-        return dict(zip(wants, pool.map(lambda kv: history(*kv), wants.items())))
+        return dict(zip(wants, pool.map(lambda kv: fetch(*kv), wants.items())))
+
+
+def intraday(tickers, range_key):
+    """{ticker: Series of intraday prices or None} for "1D" (today's -- or
+    the latest -- regular session, 5-minute bars) or "1W" (five sessions,
+    15-minute bars), on a tz-naive New York-time index."""
+    key = "1D" if range_key == "1D" else "5D"
+
+    def fetch(t, _):
+        try:
+            closes = fetch_price_history(t, key)["Close"].dropna()
+        except PriceDataError:
+            return None
+        index = closes.index
+        if getattr(index, "tz", None) is not None:
+            index = index.tz_convert("America/New_York").tz_localize(None)
+        return pd.Series(closes.to_numpy(dtype="float64"), index=index) if len(closes) else None
+
+    return _fetch_all({t: None for t in tickers}, fetch)
 
 
 def close_on(ticker, day):
@@ -201,22 +222,29 @@ def _held_before(dated, day):
 
 
 def _dividends(lots_, hist, today):
-    """(all-time, past 12 months) dividends on `lots_`: each ex-dividend
-    day's dividend per share times the shares held going into it. Undated
-    lots aren't counted -- when they were held is unknown."""
+    """Dividends on `lots_`: each ex-dividend day's dividend per share
+    times the shares held going into it, as a list of {"d", "per_share",
+    "shares", "amount"}, oldest first. Undated lots aren't counted -- when
+    they were held is unknown."""
     if hist is None or hist["div"].empty:
-        return 0.0, 0.0
+        return []
     dated = [l for l in lots_ if l["d"]]
-    year_ago = today - timedelta(days=365)
-    total = recent = 0.0
+    out = []
     for day, per_share in hist["div"].items():
         if day > today:
             continue
-        amount = _held_before(dated, day) * per_share
-        total += amount
-        if day > year_ago:
-            recent += amount
-    return total, recent
+        held = _held_before(dated, day)
+        if held > 0:
+            out.append({"d": day, "per_share": float(per_share), "shares": held, "amount": held * per_share})
+    return out
+
+
+def _trailing_dividend(hist, today):
+    """Dividends per share with an ex-date in the past 12 months."""
+    if hist is None or hist["div"].empty:
+        return 0.0
+    year_ago = today - timedelta(days=365)
+    return float(sum(v for d, v in hist["div"].items() if year_ago < d <= today))
 
 
 def position_rows(portfolio, quotes, hists=None):
@@ -237,7 +265,10 @@ def position_rows(portfolio, quotes, hists=None):
         shares, cost = r["shares"], r["cost"]
         price = q.get("price") or (float(hist["close"].iloc[-1]) if hist is not None else None)
         value = shares * price if price else cost
-        div_all, div_12m = _dividends(ls, hist, today)
+        div_events = _dividends(ls, hist, today)
+        year_ago = today - timedelta(days=365)
+        div_all = sum(ev["amount"] for ev in div_events)
+        div_12m = sum(ev["amount"] for ev in div_events if ev["d"] > year_ago)
         day_pct = q.get("day_pct")
         # Today's change: shares bought today count from what was paid,
         # not from yesterday's close (which they never had).
@@ -251,6 +282,9 @@ def position_rows(portfolio, quotes, hists=None):
                 l["sh"] for l in today_buys) if today_buys else 0.0)
         status = "empty" if not ls else "open" if shares > _DUST else "closed"
         unrealized = value - cost if status == "open" else 0.0
+        # Projected income: the past 12 months' dividends per share on
+        # the shares held now.
+        income = shares * _trailing_dividend(hist, today) if status == "open" else 0.0
         total_return = unrealized + r["realized"] + div_all
         dated = [l["d"] for l in ls if l["d"]]
         rows.append({
@@ -260,7 +294,8 @@ def position_rows(portfolio, quotes, hists=None):
             "day_pct": day_pct if status == "open" else None, "day_usd": day_usd,
             "unrealized": unrealized,
             "unrealized_pct": (value / cost - 1) * 100 if status == "open" and cost else None,
-            "realized": r["realized"], "dividends": div_all, "div_12m": div_12m,
+            "realized": r["realized"], "dividends": div_all, "div_12m": div_12m, "div_events": div_events,
+            "income": income,
             "bought": r["bought"], "proceeds": r["proceeds"],
             "total_return": total_return,
             "return_pct": total_return / r["bought"] * 100 if r["bought"] else None,
@@ -286,13 +321,69 @@ def position_rows(portfolio, quotes, hists=None):
         "realized": sum(r["realized"] for r in rows),
         "dividends": sum(r["dividends"] for r in rows),
         "div_12m": sum(r["div_12m"] for r in rows),
+        "income": sum(r["income"] for r in rows),
+        "income_yield": sum(r["income"] for r in rows) / holdings_value * 100 if holdings_value else None,
         "total_return": sum(r["total_return"] for r in rows),
         "bought": sum(r["bought"] for r in rows),
         "day_usd": day_usd,
         "day_pct": day_usd / prev_value * 100 if prev_value and holdings_value else None,
         "open": len(open_rows),
     }
+    totals["irr"] = annualized_return(rows, holdings_value, today)
     return rows, totals
+
+
+def _xirr(flows):
+    """The yearly rate r at which [(date, amount)] sums to zero when each
+    amount is discounted to the first date: (1 + r) ** years. None when
+    there's no sign change or no answer in (-99%, +1000%)."""
+    first = min(d for d, _ in flows)
+    years = [((d - first).days / 365.25, a) for d, a in flows]
+
+    def npv(rate):
+        return sum(a / (1 + rate) ** y for y, a in years)
+
+    lo, hi = -0.99, 10.0
+    f_lo, f_hi = npv(lo), npv(hi)
+    if f_lo * f_hi > 0:
+        return None
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        f_mid = npv(mid)
+        if abs(f_mid) < 1e-7:
+            break
+        if f_lo * f_mid < 0:
+            hi, f_hi = mid, f_mid
+        else:
+            lo, f_lo = mid, f_mid
+    return (lo + hi) / 2
+
+
+def annualized_return(rows, holdings_value, today=None):
+    """Your money-weighted return per year since your first buy: the rate
+    that turns every buy (money in), sale and dividend (money out) and
+    what you hold today into a wash -- so it counts when you put money in,
+    unlike the chart's time-weighted return. {"rate" (a fraction a year),
+    "since", "years"}, or None without dated trades. An undated trade is
+    taken as of the first dated one."""
+    today = today or date.today()
+    dated = [l["d"] for r in rows for l in r["lots"] if l["d"]]
+    if not dated:
+        return None
+    first = min(dated)
+    flows = []
+    for r in rows:
+        for l in r["lots"]:
+            flows.append((l["d"] or first, -l["amount"] if l["k"] == "b" else l["amount"]))
+        flows += [(ev["d"], ev["amount"]) for ev in r["div_events"]]
+    if holdings_value:
+        flows.append((today, holdings_value))
+    if not any(a > 0 for _, a in flows) or not any(a < 0 for _, a in flows) or first >= today:
+        return None
+    rate = _xirr(flows)
+    if rate is None:
+        return None
+    return {"rate": rate, "since": first, "years": (today - first).days / 365.25}
 
 
 def oversold(holding, hist):
@@ -352,48 +443,107 @@ def fix_adjusted_entries(portfolio):
 # Value over time
 # ---------------------------------------------------------------------------
 
-_RANGE_DAYS = {"1M": 30, "3M": 91, "6M": 182, "1Y": 365, "3Y": 1095}
+_RANGE_DAYS = {"1W": 7, "1M": 30, "3M": 91, "6M": 182, "1Y": 365, "3Y": 1095}
+INTRADAY_RANGES = ("1D", "1W")
 
 
 def range_start(range_key, today=None):
     """First day of a chart range; None for "ALL"."""
     today = today or date.today()
+    if range_key == "1D":
+        return today
     if range_key == "YTD":
         return date(today.year, 1, 1)
     days = _RANGE_DAYS.get(range_key)
     return today - timedelta(days=days) if days else None
 
 
-def value_history(portfolio, range_key, hists):
-    """pd.DataFrame on a date index over `range_key` with columns:
-      value    -- the holdings at each day's close (shares held that day)
-      invested -- net money put in so far: buys minus sells, at their prices
-      divs     -- dividends received from the first day shown up to that day
-    so value + divs - invested is what the holdings have made. Undated
-    transactions count from the first day. Starts on the first day anything
-    was held: if that's inside the range, at a point the day before with
-    value = invested = that first day's buys (no gain yet), and
-    attrs["since"] is that day. Days a held ticker has no price yet (before
-    its IPO) are left out, as are tickers Yahoo has no history for. Empty
-    when nothing is held in the range. `hists`: see histories."""
+def _intraday_prices(series, hist):
+    """Intraday `series` led by the previous session's close, one bar
+    before its first, so a day's chart starts where yesterday ended."""
+    if series is None or not len(series) or hist is None:
+        return series
+    first_day = series.index[0].date()
+    before = hist["close"][[d < first_day for d in hist["close"].index]]
+    if not len(before):
+        return series
+    lead = pd.Series([float(before.iloc[-1])], index=[series.index[0] - pd.Timedelta(minutes=5)])
+    return pd.concat([lead, series])
+
+
+def performance(portfolio, range_key, hists, bench_hist=None, intraday_prices=None, bench_intraday=None):
+    """How the holdings did over `range_key`, from daily closes (or, for
+    1D / 1W, `intraday_prices` from intraday()). None when nothing was
+    held in the range. Otherwise a dict:
+      frame     -- DataFrame on the range's bars: value (the holdings at
+                   each bar), invested (net money put in so far: buys minus
+                   sales, at their prices), flow (money put in at that
+                   bar), div (dividends received that bar), bench (the
+                   same money put into the benchmark instead, price only),
+                   growth (time-weighted: what $1 became)
+      since     -- the first day anything was held, if inside the range
+                   (the frame starts there), else None
+      gain      -- what the holdings made: value change + dividends -
+                   money put in
+      dividends -- received over the range
+      twr       -- time-weighted return (a fraction): each bar's return
+                   chained, so money added or taken out doesn't count as
+                   a gain or loss, however big or well-timed
+      bench_twr -- the benchmark's total return over the same bars
+                   (dividends included; price only intraday)
+      drawdown  -- the largest drop from a peak of `growth`: {"pct",
+                   "peak", "trough"} (bars), or None
+      holdings  -- per ticker held in the range, biggest gain first:
+                   {"t", "gain", "pct" (gain over its starting value plus
+                   what was put in), "share" (of the total gain's size)}
+    Days a held ticker has no price yet (before its IPO) are left out, as
+    are tickers with no prices at all. Undated transactions count from
+    the first bar."""
+    intra = range_key in INTRADAY_RANGES
     start = range_start(range_key)
-    per = [(lots(h, hists.get(h["t"])), hists[h["t"]]) for h in portfolio["holdings"]
-           if h["tx"] and hists.get(h["t"]) is not None]
+    per = []
+    for h in portfolio["holdings"]:
+        hist = hists.get(h["t"])
+        if not h["tx"] or hist is None:
+            continue
+        prices = (_intraday_prices((intraday_prices or {}).get(h["t"]), hist) if intra else hist["close"])
+        if prices is None or not len(prices):
+            continue
+        per.append((h["t"], lots(h, hist), prices, hist["div"]))
     if not per:
-        return pd.DataFrame(columns=["value", "invested", "divs"])
-    closes = pd.concat({i: hist["close"] for i, (_ls, hist) in enumerate(per)}, axis=1).sort_index().ffill()
-    if start:
-        closes = closes[[d >= start for d in closes.index]]
-    if closes.empty:
-        return pd.DataFrame(columns=["value", "invested", "divs"])
-    days = list(closes.index)
-    day_arr = np.array(days, dtype="datetime64[D]")
-    n = len(days)
-    first_active = min((l["d"] or days[0]) for ls, _h in per for l in ls)
+        return None
+    bench_prices = None
+    if intra and bench_intraday is not None:
+        bench_prices = _intraday_prices(bench_intraday, bench_hist)
+    elif bench_hist is not None:
+        bench_prices = bench_hist["close"]
+    columns = {i: p for i, (_t, _l, p, _d) in enumerate(per)}
+    if bench_prices is not None and len(bench_prices):
+        columns["bench"] = bench_prices
+    prices = pd.concat(columns, axis=1).sort_index().ffill()
+    bar_days = [b.date() if intra else b for b in prices.index]
+    if intra:
+        # The lead bar (the prior close) belongs to the day before.
+        lead_days = {s.index[0] for _t, _l, s, _d in per if len(s)}
+        bar_days = [d - timedelta(days=1) if b in lead_days else d for b, d in zip(prices.index, bar_days)]
+    elif start:
+        keep = [d >= start for d in bar_days]
+        prices = prices[keep]
+        bar_days = [d for d, k in zip(bar_days, keep) if k]
+    if prices.empty:
+        return None
+    day_arr = np.array(bar_days, dtype="datetime64[D]")
+    n = len(bar_days)
+    first_active = min((l["d"] or bar_days[0]) for _t, ls, _p, _d in per for l in ls)
     value, invested, divs = np.zeros(n), np.zeros(n), np.zeros(n)
     unpriced = np.zeros(n, dtype=bool)
-    for i, (ls, hist) in enumerate(per):
-        col = closes[i].to_numpy(dtype="float64")
+    per_ticker = []
+    # The first bar of each day (where that day's dividends land).
+    first_bar = {}
+    for i, d in enumerate(bar_days):
+        first_bar.setdefault(d, i)
+    for i, (t, ls, _p, div) in enumerate(per):
+        col = prices[i].to_numpy(dtype="float64")
         held, put_in = np.zeros(n), np.zeros(n)
         for l in ls:
             sign = 1.0 if l["k"] == "b" else -1.0
@@ -402,24 +552,86 @@ def value_history(portfolio, range_key, hists):
             put_in += sign * l["amount"] * mask
         held = np.where(held > _DUST, held, 0.0)
         unpriced |= (held > 0) & np.isnan(col)
-        value += np.nan_to_num(col) * held
-        invested += put_in
+        v = np.nan_to_num(col) * held
+        dv = np.zeros(n)
         dated = [l for l in ls if l["d"]]
-        for day, per_share in hist["div"].items():
-            if days[0] <= day <= days[-1]:
-                divs += per_share * _held_before(dated, day) * (day_arr >= np.datetime64(day, "D"))
-    frame = pd.DataFrame({"value": value, "invested": invested, "divs": divs}, index=pd.Index(days))
-    frame = frame[~unpriced]
-    frame = frame[[d >= first_active for d in frame.index]]
-    if frame.empty:
-        return frame
-    if first_active > days[0]:
-        first = frame.iloc[0]
-        lead = pd.DataFrame({"value": [first["invested"]], "invested": [first["invested"]], "divs": [0.0]},
-                            index=pd.Index([first_active - timedelta(days=1)]))
-        frame = pd.concat([lead, frame])
-        frame.attrs["since"] = first_active
-    return frame
+        for day, per_share in div.items():
+            if day in first_bar:
+                dv[first_bar[day]] += per_share * _held_before(dated, day)
+        value += v
+        invested += put_in
+        divs += dv
+        per_ticker.append((t, v, put_in, dv))
+    keep = ~unpriced & (day_arr >= np.datetime64(first_active, "D"))
+    if keep.sum() < 1:
+        return None
+    since = first_active if first_active > bar_days[0] else None
+    idx = prices.index[keep]
+    value, invested, divs = value[keep], invested[keep], divs[keep]
+    flow = np.diff(invested, prepend=invested[0] if since is None else 0.0)
+    # Time-weighted: each bar's return on what was held going into it.
+    # A bar with nothing held before it (the first buy) earns from the
+    # money put in.
+    growth = np.ones(len(value))
+    g, prev = 1.0, (0.0 if since else value[0])
+    for i in range(0 if since else 1, len(value)):
+        if prev > 1e-9:
+            r = (value[i] + divs[i] - flow[i]) / prev - 1
+        elif flow[i] > 1e-9:
+            r = (value[i] + divs[i]) / flow[i] - 1
+        else:
+            r = 0.0
+        g *= 1 + max(r, -1.0)
+        growth[i] = g
+        prev = value[i]
+    w0 = 0 if since else 1  # first bar whose flows / dividends count
+    base_value = 0.0 if since else value[0]
+    gain = value[-1] - base_value - (invested[-1] - (0.0 if since else invested[0])) + divs[w0:].sum()
+    # The benchmark: the starting value, then the same money in and out,
+    # at its price.
+    bench = None
+    bench_twr = None
+    if "bench" in prices.columns:
+        bp = prices["bench"].to_numpy(dtype="float64")[keep]
+        if not np.isnan(bp).any() and (bp > 0).all():
+            # (flow[0] is 0 unless the range starts at the first buy.)
+            units = base_value / bp[0] + np.cumsum(flow / bp)
+            bench = units * bp
+            if intra or bench_hist is None:
+                bench_twr = float(bp[-1] / bp[0] - 1)
+            else:
+                days_kept = [d for d, k in zip(bar_days, keep) if k]
+                adj = bench_hist["adj"]
+                adj_start = adj[[d <= days_kept[0] for d in adj.index]]
+                adj_end = adj[[d <= days_kept[-1] for d in adj.index]]
+                if len(adj_start) and len(adj_end):
+                    bench_twr = float(adj_end.iloc[-1]) / float(adj_start.iloc[-1]) - 1
+    frame = pd.DataFrame({"value": value, "invested": invested, "flow": flow, "div": divs,
+                          "bench": bench if bench is not None else np.full(len(value), np.nan),
+                          "growth": growth}, index=idx)
+    peak = np.maximum.accumulate(growth)
+    dd = growth / peak - 1
+    drawdown = None
+    if len(dd) and dd.min() < -1e-4:
+        trough = int(dd.argmin())
+        drawdown = {"pct": float(dd[trough]), "peak": idx[int(growth[:trough + 1].argmax())], "trough": idx[trough]}
+    holdings = []
+    for t, v, put_in, dv in per_ticker:
+        v, put_in, dv = v[keep], put_in[keep], dv[keep]
+        if not v.any() and not put_in[w0:].any():
+            continue
+        start_v = 0.0 if since else v[0]
+        inflow = np.diff(put_in, prepend=put_in[0] if since is None else 0.0)
+        g_t = v[-1] - start_v - (put_in[-1] - (0.0 if since else put_in[0])) + dv[w0:].sum()
+        base_t = start_v + inflow[w0:][inflow[w0:] > 0].sum()
+        holdings.append({"t": t, "gain": float(g_t), "pct": float(g_t / base_t) if base_t > 0 else None})
+    total_size = sum(abs(h["gain"]) for h in holdings) or 1.0
+    for h in holdings:
+        h["share"] = abs(h["gain"]) / total_size
+    holdings.sort(key=lambda h: -h["gain"])
+    return {"frame": frame, "since": since, "gain": float(gain), "dividends": float(divs[w0:].sum()),
+            "twr": float(growth[-1] - 1), "bench_twr": bench_twr, "drawdown": drawdown, "holdings": holdings,
+            "intraday": intra}
 
 
 # ---------------------------------------------------------------------------
