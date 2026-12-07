@@ -78,45 +78,105 @@ _price_cache_lock = threading.Lock()
 # for a single in-flight Yahoo fetch instead of each making their own.
 _price_fetch_locks = {}
 
-# Daily closes for the Portfolio view's value chart (see fetch_daily_closes).
-# Kept apart from _price_cache: a portfolio asks for every holding at once,
-# often over the full history, and full DataFrames for all of those in the
-# shared 500-entry cache could push the 512MB instance out of memory. These
-# are compact (float32 on a plain date index), few, and evicted oldest-first.
+# Daily history for the Portfolio view (see fetch_daily_history). Kept
+# apart from _price_cache: a portfolio asks for every holding at once, often
+# over the full history, and full DataFrames for all of those in the shared
+# 500-entry cache could push the 512MB instance out of memory. These are
+# compact (float32 closes on a plain date index, events kept sparse), few,
+# and evicted oldest-first.
 _CLOSES_CACHE_TTL = 3600
 _CLOSES_CACHE_MAX = 150
-_closes_cache = OrderedDict()  # (TICKER, range_key) -> (fetched_at, Series)
+_closes_cache = OrderedDict()  # (TICKER, range_key) -> (fetched_at, history dict)
 _closes_cache_lock = threading.Lock()
+_closes_fetch_locks = {}  # (TICKER, range_key) -> Lock, one fetch per key at a time
 # At most this many of these Yahoo fetches at once, across all requests --
 # the server has 4 threads, and a slow Yahoo must not tie up every one of
 # them (Render's health check needs one free).
 _closes_fetch_slots = threading.BoundedSemaphore(3)
 
 
-def fetch_daily_closes(ticker, range_key):
-    """Daily closing prices for `ticker` over `range_key` (a daily-bar range:
-    1M and longer) as a float32 Series on a tz-naive, midnight-normalized
-    DatetimeIndex, one value per day. Raises PriceDataError like
-    fetch_price_history. Cached for an hour."""
+def fetch_daily_history(ticker, range_key):
+    """`ticker`'s daily history over `range_key` (a daily-bar range: 1M and
+    longer) as {"close", "adj", "div", "split"}, each a Series on a
+    tz-naive, midnight-normalized DatetimeIndex:
+      close -- the real closing price (adjusted for splits, not dividends:
+               what the stock actually traded at, in today's share terms)
+      adj   -- the close adjusted for dividends too (Yahoo's Adj Close)
+      div   -- cash dividend per share (today's share terms) on each
+               ex-dividend day; only days with one
+      split -- split ratio (new shares per old, e.g. 10.0) on each split
+               day; only days with one
+    Raises PriceDataError like fetch_price_history. Cached for an hour."""
     key = (ticker.upper(), range_key)
+
+    def cached():
+        with _closes_cache_lock:
+            hit = _closes_cache.get(key)
+            if hit and time.time() - hit[0] < _CLOSES_CACHE_TTL:
+                _closes_cache.move_to_end(key)
+                return hit[1]
+            return None
+
+    hit = cached()
+    if hit is not None:
+        return hit
+    # The Portfolio view's table and chart ask for the same tickers at
+    # once: the second waits for the first's fetch rather than repeating it.
     with _closes_cache_lock:
-        cached = _closes_cache.get(key)
-        if cached and time.time() - cached[0] < _CLOSES_CACHE_TTL:
+        fetch_lock = _closes_fetch_locks.setdefault(key, threading.Lock())
+    with fetch_lock:
+        hit = cached()
+        if hit is not None:
+            return hit
+        with _closes_fetch_slots:
+            df = _fetch_daily_history_uncached(ticker, range_key)
+        history = _compact_history(df)
+        with _closes_cache_lock:
+            _closes_cache[key] = (time.time(), history)
             _closes_cache.move_to_end(key)
-            return cached[1]
-    with _closes_fetch_slots:
-        closes = _fetch_price_history_uncached(ticker, range_key)["Close"]
-    index = closes.index
+            while len(_closes_cache) > _CLOSES_CACHE_MAX:
+                old_key, _ = _closes_cache.popitem(last=False)
+                _closes_fetch_locks.pop(old_key, None)
+        return history
+
+
+def _compact_history(df):
+    index = df.index
     if getattr(index, "tz", None) is not None:
         index = index.tz_localize(None)
-    series = pd.Series(closes.to_numpy(dtype="float32"), index=index.normalize())
-    series = series[~series.index.duplicated(keep="last")]
-    with _closes_cache_lock:
-        _closes_cache[key] = (time.time(), series)
-        _closes_cache.move_to_end(key)
-        while len(_closes_cache) > _CLOSES_CACHE_MAX:
-            _closes_cache.popitem(last=False)
-    return series
+    df = df.set_axis(index.normalize())
+    df = df[~df.index.duplicated(keep="last")]
+
+    def col(name, sparse=False):
+        s = df[name] if name in df.columns else pd.Series(0.0, index=df.index)
+        s = pd.to_numeric(s, errors="coerce").fillna(0.0)
+        return s[s > 0].astype("float64") if sparse else s.astype("float32")
+
+    return {"close": col("Close"), "adj": col("Adj Close") if "Adj Close" in df.columns else col("Close"),
+            "div": col("Dividends", sparse=True), "split": col("Stock Splits", sparse=True)}
+
+
+def _fetch_daily_history_uncached(ticker, range_key):
+    config = _RANGE_CONFIG.get(range_key)
+    if config is None or config["interval"] != "1d":
+        raise PriceDataError(f"Not a daily range: '{range_key}'.")
+    kwargs = {"interval": "1d", "auto_adjust": False, "actions": True}
+    if "years_back" in config:
+        kwargs["start"] = (date.today() - timedelta(days=365 * config["years_back"])).isoformat()
+    elif config.get("ytd"):
+        kwargs["start"] = date(date.today().year, 1, 1).isoformat()
+    else:
+        kwargs["period"] = config["period"]
+    try:
+        df = yf.Ticker(ticker).history(**kwargs)
+    except Exception as e:
+        raise PriceDataError(f"Could not fetch price data for {ticker}: {e}") from e
+    if df is None or df.empty or "Close" not in df.columns:
+        raise PriceDataError(f"No price data available for {ticker} ({range_key}).")
+    df = df[~df["Close"].isna()]
+    if df.empty:
+        raise PriceDataError(f"No price data available for {ticker} ({range_key}).")
+    return df
 
 
 def fetch_price_history(ticker, range_key, extended=False):

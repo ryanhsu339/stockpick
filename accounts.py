@@ -72,6 +72,8 @@ _MAX_PORTFOLIO_NAME_LEN = 60
 _MAX_PORTFOLIO_DOLLARS = 1e12
 _PORTFOLIO_TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,11}$")
 _PORTFOLIO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_TX_ID_RE = re.compile(r"^[A-Za-z0-9]{1,16}$")
+_MAX_HOLDING_TXS = 250
 
 _RESET_TOKEN_MAX_AGE = 3600  # seconds
 _RESET_TOKEN_SALT = "password-reset"
@@ -272,11 +274,52 @@ def _clean_tickers(values, seen):
     return out
 
 
+def _clean_tx(tx, ids, today):
+    """One transaction (see dash_app's portfolios-store for the shape), or
+    None if it's unusable. Every holding's numbers are in the share terms of
+    its "sd" day (when it was recorded): later splits are applied on read."""
+    if not isinstance(tx, dict) or tx.get("k") not in ("b", "s"):
+        return None
+    shares = _clean_number(tx.get("sh"), _MAX_PORTFOLIO_DOLLARS)
+    if shares <= 0:
+        return None
+    tid = tx.get("id") if isinstance(tx.get("id"), str) and _TX_ID_RE.match(tx["id"]) else None
+    if tid is None or tid in ids:
+        tid = next(f"x{i}" for i in range(len(ids) + 1) if f"x{i}" not in ids)
+    ids.add(tid)
+    out = {"id": tid, "k": tx["k"], "d": _clean_day(tx.get("d")), "sh": shares,
+           "px": _clean_number(tx.get("px"), _MAX_PORTFOLIO_DOLLARS), "sd": _clean_day(tx.get("sd")) or today}
+    if tx.get("chk"):
+        out["chk"] = 1
+    return out
+
+
+def _migrate_holding(h, mode, capital, today):
+    """A holding saved before transactions existed ({"amt" | "pct",
+    "entry", "date"}: one buy sized in dollars, or as a % of the
+    portfolio size) as the current shape: that buy as one transaction, in
+    today's share terms (its entry price was). "chk" marks it for
+    portfolio.fix_adjusted_entries, since a price filled in from a buy date
+    back then was a dividend-adjusted close. A % target carries over."""
+    pct = _clean_number(h.get("pct"), 100)
+    cost = capital * pct / 100 if mode == "pct" else _clean_number(h.get("amt"), _MAX_PORTFOLIO_DOLLARS)
+    entry = _clean_number(h.get("entry"), _MAX_PORTFOLIO_DOLLARS)
+    tx = []
+    if cost > 0 and entry > 0:
+        day = _clean_day(h.get("date"))
+        tx.append({"id": "m1", "k": "b", "d": day, "sh": cost / entry, "px": entry, "sd": today,
+                   **({"chk": 1} if day else {})})
+    return {"t": h["t"], "target": pct if mode == "pct" else 0.0, "tx": tx}
+
+
 def clean_portfolios(portfolios):
     """portfolios (see dash_app's portfolios-store for the shape) with
     anything malformed dropped or clamped, and capped. A ticker appears
-    at most once per portfolio, either held or watched."""
+    at most once per portfolio, either held or watched. Portfolios saved
+    in the older shape (a $ / % "mode", one buy per holding) come back in
+    the current one."""
     cleaned, ids = [], set()
+    today = date.today().isoformat()
     for p in portfolios or []:
         if not isinstance(p, dict) or not isinstance(p.get("id"), str) or not _PORTFOLIO_ID_RE.match(p["id"]):
             continue
@@ -284,22 +327,36 @@ def clean_portfolios(portfolios):
             continue
         ids.add(p["id"])
         name = p.get("name") if isinstance(p.get("name"), str) else ""
+        legacy = "mode" in p
+        mode = "pct" if p.get("mode") == "pct" else "usd"
+        capital = _clean_number(p.get("capital"), _MAX_PORTFOLIO_DOLLARS)
         seen, holdings = set(), []
         for h in p.get("holdings") or []:
             if not isinstance(h, dict) or not _clean_tickers([h.get("t")], seen):
                 continue
-            holdings.append({"t": h["t"],
-                             "amt": _clean_number(h.get("amt"), _MAX_PORTFOLIO_DOLLARS),
-                             "pct": _clean_number(h.get("pct"), 1000),
-                             "entry": _clean_number(h.get("entry"), _MAX_PORTFOLIO_DOLLARS),
-                             "date": _clean_day(h.get("date"))})
+            if "tx" not in h:
+                holdings.append(_migrate_holding(h, mode, capital, today))
+            else:
+                tx_ids = set()
+                txs = [c for c in (_clean_tx(tx, tx_ids, today) for tx in (h.get("tx") or [])[:_MAX_HOLDING_TXS])
+                       if c is not None]
+                holdings.append({"t": h["t"], "target": _clean_number(h.get("target"), 100), "tx": txs})
             if len(holdings) >= _MAX_PORTFOLIO_TICKERS:
                 break
+        if legacy:
+            # % mode's unallocated share of the portfolio size was, in
+            # effect, cash.
+            allocated = sum(_clean_number(h.get("pct"), 100) for h in p.get("holdings") or [] if isinstance(h, dict))
+            cash = capital * max(0.0, 100 - allocated) / 100 if mode == "pct" else 0.0
+            use_cash = cash > 0
+        else:
+            cash = _clean_number(p.get("cash"), _MAX_PORTFOLIO_DOLLARS)
+            use_cash = bool(p.get("uc"))
         cleaned.append({
             "id": p["id"],
             "name": name.strip()[:_MAX_PORTFOLIO_NAME_LEN] or "Untitled portfolio",
-            "mode": "pct" if p.get("mode") == "pct" else "usd",
-            "capital": _clean_number(p.get("capital"), _MAX_PORTFOLIO_DOLLARS),
+            "cash": round(cash, 2),
+            "uc": use_cash,
             "holdings": holdings,
             "watch": _clean_tickers(p.get("watch"), seen)[:_MAX_PORTFOLIO_TICKERS],
         })
