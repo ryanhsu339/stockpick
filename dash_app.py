@@ -26,6 +26,7 @@ REQUIREMENTS
 
 import concurrent.futures
 import io
+import html as html_lib
 import json
 import math
 import os
@@ -73,6 +74,7 @@ from stock_price import (HoldingsDataError, LIVE_RANGE_KEYS, PriceDataError, RAN
                           fetch_day_movers, fetch_fund_name, fetch_earnings_history, fetch_previous_close,
                           fetch_price_as_of, fetch_price_history, fetch_put_call_ratio, fetch_sp500_industry_returns, fetch_sp500_quotes,
                           fetch_sp500_stocks,
+                          fetch_analyst_split, fetch_profile,
                           fetch_ticker_overview, load_options_movers, OPTIONS_MOVERS_MIN_OI,
                           us_market_session_active)
 from thirteenf import (
@@ -2311,6 +2313,52 @@ def _top_buy_row_to_record(r, companies):
 # _DELTA_PCT_OR_NEW_FORMAT elsewhere) -- the same signal used here to tag
 # cards/bar-rows as New vs Added vs Trimmed, and by the position-filter
 # chips' predicate below.
+# The Managers page's Highlights carousel and Top Buys strip are built as
+# HTML, one dcc.Markdown per list, not as Dash components: a card was ~35
+# components (every span and wrapper is one), ~2,400 across both lists, and
+# Dash's renderer does work for every component in the layout on every
+# update anywhere in the app, hidden or not -- it made every other view
+# (Portfolios above all) re-render about twice as slowly. Their links carry
+# data-hl-kind / data-hl-key; custom.js turns a click on one into
+# hl-link-click, which select_global_search_result (a ticker) and
+# select_manager_candidate (a fund) act on.
+def _esc(v):
+    return html_lib.escape(str(v), quote=True)
+
+
+def _css(style):
+    return ";".join(f"{re.sub(r'([A-Z])', lambda m: '-' + m.group(1).lower(), k)}:{v}" for k, v in style.items())
+
+
+_VOID_TAGS = {"img", "br", "hr"}
+
+
+def _h(tag, text="", inner=None, cls=None, style=None, **attrs):
+    """An HTML element as a string. `text` / `inner` (strings, joined) must
+    already be escaped; attribute values are escaped here. Void elements
+    are self-closed -- dcc.Markdown silently renders nothing at all for a
+    block with an unclosed <img>."""
+    parts = [tag]
+    if cls:
+        parts.append(f'class="{_esc(cls)}"')
+    if style:
+        parts.append(f'style="{_esc(_css(style))}"')
+    parts += [f'{k}="{_esc(v)}"' for k, v in attrs.items() if v is not None]
+    if tag in _VOID_TAGS:
+        return f"<{' '.join(parts)}/>"
+    body = text + "".join(inner or [])
+    return f"<{' '.join(parts)}>{body}</{tag}>"
+
+
+def _cards_block(cards):
+    """Card HTML strings as one component. display: contents, so the cards
+    lay out as the parent's own children (the carousel track, the Top Buys
+    strip). Joined with no newline: a blank line would end the HTML block
+    and the rest would be read as Markdown."""
+    return dcc.Markdown("".join(cards), dangerously_allow_html=True, style={"display": "contents"},
+                        className="cards-block")
+
+
 def _delta_tag(delta_shares_pct):
     if delta_shares_pct is None:
         return "New"
@@ -2332,71 +2380,45 @@ _CARD_BADGE_STYLE = {
 }
 
 
-def _build_top_buy_card(r, idx, show_filed=False):
+def _build_top_buy_card(r, show_filed=False):
+    """One Top Buys card as HTML (see _cards_block for why not components).
+    The issuer opens the Public Company Tracker and the manager's name loads
+    them in Look Up a Manager below -- clicks go through data-hl-kind /
+    data-hl-key (custom.js -> hl-link-click)."""
     pct = r.get("delta_shares_value_pct_of_portfolio")
     pct_text = f"+{pct:.1f}%" if pct is not None else "—"
     value_m = r.get("delta_shares_value_m") or 0
     issuer_style = {"fontFamily": "'IBM Plex Mono', monospace", "fontSize": "15px",
                     "fontWeight": "500", "color": "var(--security-text)"}
     ticker = r.get("resolved_ticker")
-    # top-buy-link, not manager-holding-link -- this list is cross-
-    # manager (top_buys_across_managers) and always built eagerly, so the
-    # same ticker could otherwise appear here AND in the currently-
-    # searched manager's own Top Buys table at once, giving two
-    # components the identical pattern-matching id (the exact "two
-    # children with the same key" React bug fixed earlier for Recent
-    # Trades' rows -- see _build_trade_row). `idx` is the same fix here:
-    # several different managers can each have their own top-buy row for
-    # the same security (confirmed directly -- one real snapshot had 9
-    # separate Booking Holdings cards), which without it would all share
-    # one id/React key.
-    issuer_span = (
-        html.Span(r["issuer"], id={"type": "top-buy-link", "ticker": ticker, "idx": idx}, n_clicks=0,
-                   style={**issuer_style, "textDecoration": "underline", "cursor": "pointer"})
-        if ticker else html.Span(r["issuer"], style=issuer_style)
-    )
-    return html.Div(
-        style=_CARD_STYLE,
-        children=[
-            html.Div(
-                style={"display": "flex", "justifyContent": "space-between", "alignItems": "center"},
-                children=[
-                    issuer_span,
-                    html.Span(pct_text, style=_CARD_BADGE_STYLE),
-                ],
-            ),
-            html.Div(
-                style={"display": "flex", "flexDirection": "column", "gap": "2px"},
-                children=[
-                    # Loads this manager in the Look Up a Manager section
-                    # below (see select_manager_candidate).
-                    html.Span(r["manager_name"],
-                              id={"type": "top-buy-manager-link", "cik": r["cik"], "idx": idx}, n_clicks=0,
-                              style={"fontSize": "13px", "color": "var(--body-text)", "lineHeight": "1.35",
-                                     "textDecoration": "underline", "cursor": "pointer"}),
-                    # The manager's total public-equity AUM -- what the
-                    # "Fund Size" sort orders by, so it's visible why the
-                    # cards land in the order they do.
-                    html.Div(f"Equity AUM {_fmt_big_dollars(r['total_portfolio_value_m'] * 1e6)}",
-                             style={"fontSize": "11px", "color": "var(--body-text)",
-                                    "fontFamily": "'IBM Plex Mono', monospace"}),
-                ] + ([
-                    # What the "Newest" sort orders by.
-                    html.Div(f"Filed {_quarter_end_label(r['filing_date'])}",
-                             style={"fontSize": "11px", "color": "var(--body-text)",
-                                    "fontFamily": "'IBM Plex Mono', monospace"}),
-                ] if show_filed and r.get("filing_date") else []),
-            ),
-            html.Div(
-                style={"display": "flex", "justifyContent": "space-between", "fontSize": "12px",
-                       "color": "var(--body-text)", "fontFamily": "'IBM Plex Mono', monospace"},
-                children=[
-                    html.Span(f"${value_m:,.0f}M"),
-                    html.Span(_delta_tag(r.get("delta_shares_pct"))),
-                ],
-            ),
-        ],
-    )
+    issuer = (_h("span", _esc(r["issuer"]), style={**issuer_style, "textDecoration": "underline",
+                                                    "cursor": "pointer"},
+                 **{"data-hl-kind": "company", "data-hl-key": ticker})
+              if ticker else _h("span", _esc(r["issuer"]), style=issuer_style))
+    small = {"fontSize": "11px", "color": "var(--body-text)", "fontFamily": "'IBM Plex Mono', monospace"}
+    return _h("div", style=_CARD_STYLE, inner=[
+        _h("div", style={"display": "flex", "justifyContent": "space-between", "alignItems": "center"},
+           inner=[issuer, _h("span", _esc(pct_text), style=_CARD_BADGE_STYLE)]),
+        _h("div", style={"display": "flex", "flexDirection": "column", "gap": "2px"}, inner=[
+            _h("span", _esc(r["manager_name"]),
+               style={"fontSize": "13px", "color": "var(--body-text)", "lineHeight": "1.35",
+                      "textDecoration": "underline", "cursor": "pointer"},
+               **{"data-hl-kind": "manager", "data-hl-key": r["cik"]}),
+            # The manager's total public-equity AUM -- what the "Fund Size"
+            # sort orders by, so it's visible why the cards land in order.
+            _h("div", _esc(f"Equity AUM {_fmt_big_dollars(r['total_portfolio_value_m'] * 1e6)}"), style=small),
+            # What the "Newest" sort orders by.
+            _h("div", _esc(f"Filed {_quarter_end_label(r['filing_date'])}"), style=small)
+            if show_filed and r.get("filing_date") else "",
+        ]),
+        _h("div", style={"display": "flex", "justifyContent": "space-between", "fontSize": "12px",
+                         "color": "var(--body-text)", "fontFamily": "'IBM Plex Mono', monospace"},
+           inner=[_h("span", _esc(f"${value_m:,.0f}M")), _h("span", _esc(_delta_tag(r.get("delta_shares_pct"))))]),
+    ])
+
+
+def _top_buys_strip(records, show_filed=False):
+    return _cards_block([_build_top_buy_card(r, show_filed=show_filed) for r in records or []])
 
 
 def _quarter_end_label(iso):
@@ -2512,17 +2534,17 @@ def _monogram(name):
 def _headline_avatar(profile, display_name, cik):
     person = profile.get("person") or {}
     if person.get("photo"):
-        face = html.Img(src=person["photo"], alt=person.get("name", ""), className="hl-photo")
+        face = _h("img", src=person["photo"], alt=person.get("name", ""), cls="hl-photo")
     elif profile.get("logo"):
         # No photo on record -- the logo itself fills the circle instead.
-        face = html.Div(html.Img(src=profile["logo"], alt="", className="hl-logo-fill"), className="hl-photo")
+        face = _h("div", _h("img", src=profile["logo"], alt="", cls="hl-logo-fill"), cls="hl-photo")
     else:
         # Same hue for the same fund every time.
-        face = html.Div(_monogram(display_name), className="hl-photo hl-monogram",
-                        style={"backgroundColor": f"hsl({int(cik) * 47 % 360}, 45%, 38%)"})
-    badge = (html.Div(html.Img(src=profile["logo"], alt=""), className="hl-badge")
-             if profile.get("logo") and person.get("photo") else None)
-    return html.Div([face, badge] if badge else [face], className="hl-avatar")
+        face = _h("div", _esc(_monogram(display_name)), cls="hl-photo hl-monogram",
+                  style={"backgroundColor": f"hsl({int(cik) * 47 % 360}, 45%, 38%)"})
+    badge = (_h("div", _h("img", src=profile["logo"], alt=""), cls="hl-badge")
+             if profile.get("logo") and person.get("photo") else "")
+    return _h("div", face + badge, cls="hl-avatar")
 
 
 # "META PLATFORMS INC (CL A)", "ALPHABET INC-C" -> the bare company name,
@@ -2530,31 +2552,26 @@ def _headline_avatar(profile, display_name, cik):
 _SHARE_CLASS_SUFFIX_RE = re.compile(r"\s*\(.*?\)\s*$|-[A-Z]$")
 
 
-def _headline_move_block(move, buy, companies, idx):
+def _headline_move_block(move, buy, companies):
     issuer = " ".join(move["issuer"].split())  # some filers pad names: "SPACE   EXPLORATION"
     bare_issuer = _SHARE_CLASS_SUFFIX_RE.sub("", issuer).strip() or issuer
     ticker = (resolve_ticker_for_security(issuer, companies)
               or resolve_ticker_for_security(bare_issuer, companies))
-    # Same top-buy-link pattern as the Top Buys cards, so a tap jumps to
-    # the Public Company Tracker; idx keeps every card's ids unique. No
-    # ticker (a private or foreign listing): just the company name, not
-    # styled like a link.
-    target = (html.Span(ticker, id={"type": "top-buy-link", "ticker": ticker, "idx": idx}, n_clicks=0,
-                        className="hl-ticker hl-link", title=issuer)
-              if ticker else html.Span(bare_issuer.title(), className="hl-issuer", title=issuer))
-    return html.Div(
-        className=f"hl-move {'hl-buy' if buy else 'hl-sell'}",
-        children=[
-            html.Div([html.Span("▲ Bought" if buy else "▼ Sold", className="hl-move-label"),
-                      html.Span(f"{move['pct_of_aum']:.1f}% of AUM", className="hl-move-pct")],
-                     className="hl-move-top"),
-            html.Div([html.Span(_fmt_big_dollars(move["value_m"] * 1e6), className="hl-move-amount"), target],
-                     className="hl-move-main"),
-            html.Div(f"{bare_issuer.title() + ' · ' if ticker else ''}{move['change']}",
-                     className="hl-move-sub"),
-            html.Div(_headline_position_text(move), className="hl-move-sub hl-move-position"),
-        ],
-    )
+    # A tap on the ticker jumps to the Public Company Tracker, like the Top
+    # Buys cards. No ticker (a private or foreign listing): just the
+    # company name, not styled like a link.
+    target = (_h("span", _esc(ticker), cls="hl-ticker hl-link", title=issuer,
+                 **{"data-hl-kind": "company", "data-hl-key": ticker})
+              if ticker else _h("span", _esc(bare_issuer.title()), cls="hl-issuer", title=issuer))
+    return _h("div", cls=f"hl-move {'hl-buy' if buy else 'hl-sell'}", inner=[
+        _h("div", cls="hl-move-top", inner=[
+            _h("span", "▲ Bought" if buy else "▼ Sold", cls="hl-move-label"),
+            _h("span", _esc(f"{move['pct_of_aum']:.1f}% of AUM"), cls="hl-move-pct")]),
+        _h("div", cls="hl-move-main", inner=[
+            _h("span", _esc(_fmt_big_dollars(move["value_m"] * 1e6)), cls="hl-move-amount"), target]),
+        _h("div", _esc(f"{bare_issuer.title() + ' · ' if ticker else ''}{move['change']}"), cls="hl-move-sub"),
+        _h("div", _esc(_headline_position_text(move)), cls="hl-move-sub hl-move-position"),
+    ])
 
 
 def _headline_position_text(move):
@@ -2577,46 +2594,33 @@ def _build_headline_card(h, i, total, companies):
     meta = " · ".join(p for p in (None if notable else f"#{h['aum_rank']} by AUM",
                                   f"{_fmt_big_dollars(h['equity_aum_m'] * 1e6)} equity",
                                   _quarter_label(h["latest_period"])) if p)
-    moves = [_headline_move_block(h["buy"], True, companies, f"hl-{i}-buy")] if h.get("buy") else []
+    moves = [_headline_move_block(h["buy"], True, companies)] if h.get("buy") else []
     if h.get("sell"):
-        moves.append(_headline_move_block(h["sell"], False, companies, f"hl-{i}-sell"))
-    credit = None
+        moves.append(_headline_move_block(h["sell"], False, companies))
+    credit = ""
     if person.get("photo"):
         credit_text = "Photo: " + ", ".join(p for p in (person.get("credit") or "Wikimedia Commons",
                                                        person.get("license")) if p)
-        credit = html.Span(credit_text, className="hl-credit", title=f"{credit_text} (via Wikimedia Commons)")
-    return html.Div(
-        className="hl-card",
-        **{"aria-roledescription": "slide", "aria-label": f"{i + 1} of {total}: {display_name}"},
-        children=[
-            html.Div(
-                className="hl-head",
-                children=[
-                    _headline_avatar(profile, display_name, cik),
-                    html.Div(
-                        className="hl-id",
-                        children=[
-                            # Loads this fund in Look Up a Manager below (see
-                            # select_manager_candidate).
-                            html.Span(display_name, id={"type": "top-buy-manager-link", "cik": int(cik),
-                                                        "idx": f"hl-{i}"},
-                                      n_clicks=0, className="hl-fund hl-link", title=h["manager_name"]),
-                            html.Div(who, className="hl-person") if who else None,
-                            html.Div(meta, className="hl-meta"),
-                        ],
-                    ),
-                ],
-            ),
-            html.Div(moves, className="hl-moves"),
-            html.Div(
-                className="hl-foot",
-                children=[
-                    html.Span(f"Filed {_quarter_end_label(h['filing_date'])}" if h.get("filing_date") else ""),
-                    credit,
-                ],
-            ),
-        ],
-    )
+        credit = _h("span", _esc(credit_text), cls="hl-credit", title=f"{credit_text} (via Wikimedia Commons)")
+    return _h("div", cls="hl-card", **{"aria-roledescription": "slide",
+                                       "aria-label": f"{i + 1} of {total}: {display_name}"}, inner=[
+        _h("div", cls="hl-head", inner=[
+            _headline_avatar(profile, display_name, cik),
+            _h("div", cls="hl-id", inner=[
+                # Loads this fund in Look Up a Manager below (see
+                # select_manager_candidate).
+                _h("span", _esc(display_name), cls="hl-fund hl-link", title=h["manager_name"],
+                   **{"data-hl-kind": "manager", "data-hl-key": cik}),
+                _h("div", _esc(who), cls="hl-person") if who else "",
+                _h("div", _esc(meta), cls="hl-meta"),
+            ]),
+        ]),
+        _h("div", "".join(moves), cls="hl-moves"),
+        _h("div", cls="hl-foot", inner=[
+            _h("span", _esc(f"Filed {_quarter_end_label(h['filing_date'])}" if h.get("filing_date") else "")),
+            credit,
+        ]),
+    ])
 
 
 # The carousel leads with the best-known funds -- the top this many by
@@ -2648,7 +2652,8 @@ def _build_headlines_carousel(headlines, companies):
         className="hl-carousel",
         **{"aria-roledescription": "carousel", "aria-label": "Fund highlights"},
         children=[
-            html.Div([_build_headline_card(h, i, total, companies) for i, h in enumerate(headlines)],
+            html.Div(_cards_block([_build_headline_card(h, i, total, companies)
+                                   for i, h in enumerate(headlines)]),
                      className="hl-track", tabIndex="0"),
             html.Div(
                 className="hl-controls",
@@ -2999,13 +3004,10 @@ def _position_chip_style(active):
 
 def _manager_tracker_children():
     top_buy_companies = load_ticker_map(_session)
-    # Both card lists, keyed by Sort By value. idx is prefixed with the
-    # list's own key so the two lists' cards never share a top-buy-link id
-    # (and React key) with each other.
+    # Both card lists, keyed by Sort By value.
     top_buys = load_top_buys()
     top_buy_records = {
-        value: [{**_top_buy_row_to_record(r, top_buy_companies), "idx": f"{value}-{i}"}
-                for i, r in enumerate(top_buys.get(list_key) or [])]
+        value: [_top_buy_row_to_record(r, top_buy_companies) for r in top_buys.get(list_key) or []]
         for value, (_label, _note, list_key) in _TOP_BUYS_SORTS.items()
     }
     return [
@@ -3086,11 +3088,15 @@ def _manager_tracker_children():
         html.Div(
             id="top-buys-table-container",
             style={"display": "flex", "gap": "10px", "overflowX": "auto", "paddingBottom": "6px"},
-            children=[_build_top_buy_card(r, r["idx"]) for r in top_buy_records["conviction"]],
+            children=_top_buys_strip(top_buy_records["conviction"]),
         ),
         # Both lists' records, so sort_top_buys can swap between them
         # without another round trip for the data.
         dcc.Store(id="top-buys-records", data=top_buy_records),
+        # The link clicked in a Highlights / Top Buys card, {"kind":
+        # "company" | "manager", "key", "at"} -- set by custom.js, since
+        # those cards are HTML (see _cards_block).
+        dcc.Store(id="hl-link-click", data=None),
         dcc.Store(id="best-returns-records", data=top_buys.get("best_returns") or []),
         dcc.Store(id="best-returns-visible-count", data=_BEST_RETURNS_PAGE_SIZE),
         dcc.Interval(id="best-returns-scroll-poll", interval=1200, n_intervals=0),
@@ -4211,6 +4217,23 @@ def _pf_range_style(active):
     return {**_pf_segment_style(active, "12px", "4px 9px"), "fontFamily": _MONO}
 
 
+_PF_ALLOC_VIEWS = [("holdings", "Holdings"), ("sector", "Sector"), ("industry", "Industry"), ("type", "Type"),
+                   ("inside", "Inside ETFs")]
+_PF_ALLOC_BAR_STYLE = {"display": "flex", "height": "12px", "borderRadius": "6px", "overflow": "hidden",
+                       "backgroundColor": "var(--card-bg-2)", "gap": "2px"}
+
+
+def _pf_alloc_view_button(key, label):
+    return html.Button(label, id=f"pf-alloc-btn-{key}", n_clicks=0, type="button",
+                       style=_pf_segment_style(key == "holdings", "12px", "4px 10px"))
+
+
+def _pf_loading_text(pad=False):
+    return html.Div("Loading…", className="pf-loading-text",
+                    style={"fontSize": "12px", "color": "var(--body-text)",
+                           **({"padding": "16px 20px"} if pad else {})})
+
+
 def _pf_card(children, style=None):
     return html.Section(style={**_PF_CARD_STYLE, **(style or {})}, children=children)
 
@@ -4526,6 +4549,9 @@ def _portfolio_panel_children():
     side = html.Div(style={"flex": "1 1 300px", "display": "flex", "flexWrap": "wrap", "gap": "20px",
                            "minWidth": "0", "alignItems": "flex-start"},
                     children=[
+                        _pf_card([_pf_card_head("Coming up", sub="Earnings and ex-dividend dates, next 90 days"),
+                                  html.Div(id="pf-calendar", children=_pf_loading_text(pad=True))],
+                                 style={"flex": "1 1 300px"}),
                         _pf_card([_pf_card_head("Activity on your holdings",
                                                 sub="13F moves by tracked funds · Congress trades, last 90 days"),
                                   html.Div(id="pf-activity")], style={"flex": "1 1 300px"}),
@@ -4546,18 +4572,39 @@ def _portfolio_panel_children():
                 sub="Follows the range picked on the chart"),
             html.Div(id="pf-perf-body"),
         ]),
-        _pf_card(style={"padding": "18px 20px", "display": "flex", "flexDirection": "column", "gap": "12px",
-                        "overflow": "visible"},
-                 children=[
-                     html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "baseline",
-                                     "gap": "12px", "flexWrap": "wrap"},
-                              children=[html.H2("Allocation", style=_PF_H2_STYLE),
-                                        html.Span(id="pf-alloc-note", style={"fontSize": "12px"})]),
-                     html.Div(id="pf-alloc-bar", style={"display": "flex", "height": "12px", "borderRadius": "6px",
-                                                        "overflow": "hidden", "backgroundColor": "var(--card-bg-2)",
-                                                        "gap": "2px"}),
-                     html.Div(id="pf-alloc-legend", style={"display": "flex", "flexWrap": "wrap", "gap": "8px 18px"}),
-                 ]),
+        # Allocation: by holding (render_portfolio, shown at once) or by
+        # sector / industry / type / what the ETFs hold (render_portfolio_
+        # insights, which needs each ticker's profile), then risk notes.
+        _pf_card(style={"overflow": "visible"}, children=[
+            html.Div(style={"padding": "18px 20px", "display": "flex", "flexDirection": "column", "gap": "12px"},
+                     children=[
+                html.Div(style={"display": "flex", "justifyContent": "space-between", "alignItems": "center",
+                                "gap": "10px 12px", "flexWrap": "wrap"},
+                         children=[
+                    html.H2("Allocation", style=_PF_H2_STYLE),
+                    html.Div(className="pf-seg", style={"display": "flex", "gap": "2px", "flexWrap": "wrap"},
+                             children=[html.Span(_pf_alloc_view_button(k, label), id=f"pf-alloc-wrap-{k}",
+                                                 style=_PF_HIDDEN if k == "inside" else None)
+                                       for k, label in _PF_ALLOC_VIEWS]),
+                ]),
+                html.Div(id="pf-alloc-view-holdings", style={"display": "flex", "flexDirection": "column",
+                                                             "gap": "12px"}, children=[
+                    html.Div(id="pf-alloc-bar", style=_PF_ALLOC_BAR_STYLE),
+                    html.Div(id="pf-alloc-legend", style={"display": "flex", "flexWrap": "wrap", "gap": "8px 18px"}),
+                    html.Span(id="pf-alloc-note", style={"fontSize": "12px"}),
+                ]),
+                # Only the view picked is built (render_portfolio_alloc_view),
+                # like the Holdings tabs.
+                *[html.Div(id=f"pf-alloc-view-{k}", style=_PF_HIDDEN, children=_pf_loading_text())
+                  for k, _label in _PF_ALLOC_VIEWS if k != "holdings"],
+                dcc.Store(id="pf-alloc-view", data="holdings"),
+            ]),
+            html.Div(style={"borderTop": _PF_ROW_LINE, "padding": "14px 20px 16px", "display": "flex",
+                            "flexDirection": "column", "gap": "10px"}, children=[
+                html.Span("Worth knowing", style=_PF_LABEL_STYLE),
+                html.Div(id="pf-risk", children=_pf_loading_text()),
+            ]),
+        ]),
         html.Div(style={"display": "flex", "flexWrap": "wrap", "gap": "20px", "alignItems": "flex-start"}, children=[
             # 940px basis: the holdings table's full width -- below that the
             # side cards wrap underneath instead of squeezing it.
@@ -4807,6 +4854,390 @@ def _pf_allocation(rows, totals):
     return bar, legend, note, {"fontSize": "12px", "color": color}
 
 
+# Fixed colors per sector, so Technology is the same color in every view and
+# portfolio. Groups that aren't sectors get neutral tones.
+_PF_SECTOR_ORDER = ["Technology", "Financial Services", "Healthcare", "Consumer Cyclical", "Communication Services",
+                    "Industrials", "Consumer Defensive", "Energy", "Utilities", "Real Estate", "Basic Materials"]
+_PF_NEUTRAL = {portfolio_data.CASH: _PF_CASH_COLOR, portfolio_data.FUNDS: "oklch(0.6 0.03 250)",
+               "Bonds": "oklch(0.62 0.05 200)", "Other": "oklch(0.5 0.01 250)",
+               portfolio_data.UNKNOWN: "oklch(0.5 0.01 250)"}
+_PF_VIEW_LIMIT = 8
+
+
+def _pf_seg_color(label, i):
+    if label in _PF_NEUTRAL:
+        return _PF_NEUTRAL[label]
+    if label in _PF_SECTOR_ORDER:
+        return _PF_COLORS[_PF_SECTOR_ORDER.index(label) % len(_PF_COLORS)]
+    return _PF_COLORS[i % len(_PF_COLORS)]
+
+
+def _pf_capped(segs, limit=_PF_VIEW_LIMIT):
+    """The largest `limit` slices, the rest folded into "Other"."""
+    if len(segs) <= limit:
+        return list(segs)
+    head, rest = list(segs[:limit - 1]), segs[limit - 1:]
+    return head + [("Other", sum(w for _k, w in rest))]
+
+
+def _pf_stack_bar(segs):
+    return html.Div(style=_PF_ALLOC_BAR_STYLE, children=[
+        html.Div(title=f"{k} {w:.1f}%", className="pf-alloc-cash" if k == portfolio_data.CASH else None,
+                 style={"height": "12px", "backgroundColor": _pf_seg_color(k, i), "width": f"{w:.3f}%"})
+        for i, (k, w) in enumerate(segs)])
+
+
+def _pf_swatch(color, cash=False):
+    return html.Span(className="pf-alloc-cash" if cash else None,
+                     style={"width": "8px", "height": "8px", "borderRadius": "2px", "flex": "none",
+                            "backgroundColor": color})
+
+
+def _pf_view_chips(segs, note=None):
+    """A view as a bar and a legend of chips (industry, type)."""
+    segs = _pf_capped(segs)
+    legend = html.Div(style={"display": "flex", "flexWrap": "wrap", "gap": "8px 18px"}, children=[
+        html.Div(style={"display": "flex", "alignItems": "center", "gap": "6px", "fontSize": "12px"}, children=[
+            _pf_swatch(_pf_seg_color(k, i), k == portfolio_data.CASH),
+            html.Span(k, style={"color": "var(--text)"}),
+            html.Span(f"{w:.1f}%", style={"fontFamily": _MONO, "color": "var(--body-text)"}),
+        ]) for i, (k, w) in enumerate(segs)])
+    out = [_pf_stack_bar(segs), legend]
+    if note:
+        out.append(html.Span(note, style={"fontSize": "12px", "color": "var(--body-text)"}))
+    return out
+
+
+def _pf_view_sectors(segs, bench, note=None):
+    """A view as a bar, then one row per slice with the S&P 500's weight
+    for that sector marked on the bar (sector, inside ETFs)."""
+    segs = _pf_capped(segs, 12)
+    top = max([w for _k, w in segs] + [v * 100 for v in bench.values()] + [1e-9])
+    rows = []
+    for i, (k, w) in enumerate(segs):
+        ref = bench.get(k)
+        rows.append(html.Div(className="pf-sector-row", children=[
+            html.Div(style={"display": "flex", "alignItems": "center", "gap": "8px", "minWidth": "0"}, children=[
+                _pf_swatch(_pf_seg_color(k, i), k == portfolio_data.CASH),
+                html.Span(k, style={"color": "var(--text)", "whiteSpace": "nowrap", "overflow": "hidden",
+                                    "textOverflow": "ellipsis"}),
+            ]),
+            html.Div(className="pf-sector-track", children=[
+                html.Div(className="pf-sector-fill", style={"width": f"{w / top * 100:.1f}%",
+                                                            "backgroundColor": _pf_seg_color(k, i)}),
+            ] + ([html.Div(className="pf-sector-ref", title=f"S&P 500: {ref * 100:.1f}%",
+                           style={"left": f"{ref * 100 / top * 100:.1f}%"})] if ref is not None else [])),
+            html.Span(f"{w:.1f}%", style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+            html.Span(f"{ref * 100:.0f}%" if ref is not None else "", style={**_PF_NUM_STYLE,
+                                                                            "color": "var(--body-text)"}),
+        ]))
+    head = html.Div(className="pf-sector-row pf-sector-head", children=[
+        html.Span(""), html.Span(""),
+        html.Span("You", style={"textAlign": "right"}),
+        html.Span("S&P 500", style={"textAlign": "right"},
+                  title="Each sector's share of the S&P 500 (from SPY). The tick on each bar marks it."),
+    ])
+    out = [_pf_stack_bar(segs), html.Div([head] + rows)]
+    if note:
+        out.append(html.Span(note, style={"fontSize": "12px", "color": "var(--body-text)"}))
+    return out
+
+
+def _pf_companies(companies, titles):
+    """What you really own: the largest companies counting each fund's top
+    holdings, with how much comes from where."""
+    top = companies["top"]
+    if not top:
+        return []
+    rows = []
+    for e in top:
+        parts = ([f"{e['direct']:.1f}% direct"] if e["direct"] else []) + \
+                [f"{w:.1f}% via {f}" for f, w in e["via"][:3]]
+        rows.append(html.Div(className="pf-company-row", children=[
+            html.Span(e["t"], style={"fontFamily": _MONO, "fontWeight": "500", "color": "var(--text)"}),
+            html.Span(_pf_short_name(titles.get(e["t"]) or e["name"] or "", 30),
+                      style={"color": "var(--body-text)", "whiteSpace": "nowrap", "overflow": "hidden",
+                             "textOverflow": "ellipsis"}),
+            html.Span(" + ".join(parts), style={"fontFamily": _MONO, "fontSize": "11px", "color": "var(--body-text)",
+                                                "whiteSpace": "nowrap", "overflow": "hidden",
+                                                "textOverflow": "ellipsis"}),
+            html.Span(f"{e['weight']:.1f}%", style={**_PF_NUM_STYLE, "color": "var(--text)"}),
+        ]))
+    cov = companies["coverage"]
+    return [html.Div(style={"display": "flex", "justifyContent": "space-between", "gap": "12px", "flexWrap": "wrap",
+                            "marginTop": "6px"}, children=[
+                html.Span("Largest companies you own", style=_PF_LABEL_STYLE),
+                html.Span(f"From each fund's top 10 holdings ({cov * 100:.0f}% of what your funds hold)"
+                          if cov is not None else "", style={"fontSize": "11px", "color": "var(--body-text)"}),
+            ]),
+            html.Div(rows)]
+
+
+def _pf_alloc_views(views, bench, titles):
+    """Children for the Sector / Industry / Type / Inside ETFs views."""
+    empty = html.Div("Record a buy to see your allocation.", style={"fontSize": "12px",
+                                                                    "color": "var(--body-text)"})
+    if not views["type"]:
+        return empty, empty, empty, empty
+    funds_note = ("ETFs and funds are one slice here — see Inside ETFs for what they hold."
+                  if any(k == portfolio_data.FUNDS for k, _w in views["type"]) else None)
+    sector = _pf_view_sectors(views["sector"], bench, funds_note)
+    industry = _pf_view_chips(views["industry"], funds_note)
+    kind = _pf_view_chips(views["type"])
+    if views["inside"] is None:
+        inside = html.Div("No ETFs or funds in this portfolio.", style={"fontSize": "12px",
+                                                                         "color": "var(--body-text)"})
+    else:
+        inside = _pf_view_sectors(views["inside"], bench,
+                                  "Each fund split by the sectors it holds, plus the bonds and cash inside it.") + \
+            _pf_companies(views["companies"], titles)
+    return sector, industry, kind, inside
+
+
+_PF_RISK_COLORS = {"high": "var(--down)", "watch": "oklch(0.78 0.13 75)", "info": "var(--body-text)"}
+
+
+def _pf_risk_notes(notes, rows):
+    if not notes:
+        held = [r for r in rows if r["status"] == "open" and r["weight"] > 0]
+        if not held:
+            return html.Div("Record a buy to see notes on how concentrated your portfolio is.",
+                            style={"fontSize": "13px", "color": "var(--body-text)"})
+        big = max(held, key=lambda r: r["weight"])
+        return html.Div(f"Nothing stands out. Your largest position is {big['t']} at {big['weight']:.0f}%.",
+                        style={"fontSize": "13px", "color": "var(--body-text)"})
+    return html.Ul(className="pf-risk-list", children=[
+        html.Li(className=f"pf-risk {n['level']}", children=[
+            html.Span(className="pf-risk-dot", style={"backgroundColor": _PF_RISK_COLORS[n["level"]]}),
+            html.Span(n["text"]),
+        ]) for n in notes])
+
+
+_PF_CALENDAR_LIMIT = 8
+
+
+def _pf_calendar(events, today=None):
+    today = today or date.today()
+    if not events:
+        return html.Div("No earnings or ex-dividend dates for your holdings in the next 90 days.",
+                        style={"padding": "16px 20px", "fontSize": "13px", "color": "var(--body-text)"})
+    out = []
+    for e in events[:_PF_CALENDAR_LIMIT]:
+        days = (e["d"] - today).days
+        when = "Today" if days == 0 else "Tomorrow" if days == 1 else f"{e['d']:%a} {e['d']:%b} {e['d'].day}"
+        if e["kind"] == "earnings":
+            what = "Earnings" + (f" · {e['timing']}" if e["timing"] else "")
+        else:
+            what = "Ex-dividend" + (f" · ≈{_pf_cents(e['amount'])}" if e.get("amount") else "")
+        tip = ("Estimated from the company's usual schedule" if e["kind"] == "earnings"
+               else "Estimated from the usual gap between its dividends") if e["estimated"] else None
+        out.append(html.Div(className="pf-cal-row", children=[
+            html.Span(when, style={"fontFamily": _MONO, "fontSize": "12px",
+                                   "color": "var(--text)" if days <= 7 else "var(--body-text)"}),
+            html.Span(e["t"], style={"fontFamily": _MONO, "fontWeight": "500", "color": "var(--text)"}),
+            html.Span([what] + ([html.Span("est.", className="pf-est", title=tip)] if e["estimated"] else []),
+                      title=(f"{_pf_cents(e['per_share'])} per share" if e["kind"] == "exdiv" and e.get("per_share")
+                             else None),
+                      style={"fontSize": "12px", "color": "var(--body-text)", "display": "flex", "gap": "6px",
+                             "alignItems": "center", "justifyContent": "flex-end"}),
+        ]))
+    if len(events) > _PF_CALENDAR_LIMIT:
+        out.append(html.Div(f"+{len(events) - _PF_CALENDAR_LIMIT} more in the next 90 days",
+                            style={"padding": "10px 20px", "fontSize": "12px", "color": "var(--body-text)"}))
+    return out
+
+
+def _pf_fact(label, value, sub=None, title=None, extra=None):
+    return html.Div(className="pf-fact", title=title, children=[
+        html.Span(label, style=_PF_LABEL_STYLE),
+        html.Span(value if value not in (None, "") else "—",
+                  style={"fontFamily": _MONO, "fontSize": "14px", "color": "var(--text)"}),
+        *([extra] if extra is not None else []),
+        *([html.Span(sub, style={"fontSize": "11px", "color": "var(--body-text)"})] if sub else []),
+    ])
+
+
+def _pf_range_fact(low, high, price):
+    """52-week range: a track from low to high with today's price on it."""
+    if not (low and high and price and high > low):
+        return _pf_fact("52-week range", None)
+    pos = min(max((price - low) / (high - low), 0.0), 1.0)
+    off_high = (price / high - 1) * 100
+    return _pf_fact("52-week range", f"{_pf_price(low)} – {_pf_price(high)}",
+                    sub="At the 52-week high" if off_high > -0.5 else f"{abs(off_high):.0f}% below the high",
+                    extra=html.Div(className="pf-range-track", children=html.Div(
+                        className="pf-range-dot", style={"left": f"{pos * 100:.1f}%"},
+                        title=f"Today {_pf_price(price)}")))
+
+
+def _pf_split_bar(split):
+    parts = [("Buy", split.get("pct_buy"), "var(--up)"), ("Hold", split.get("pct_hold"), "var(--body-text)"),
+             ("Sell", split.get("pct_sell"), "var(--down)")]
+    if parts[0][1] is None:
+        return None
+    return html.Div(style={"display": "flex", "flexDirection": "column", "gap": "4px"}, children=[
+        html.Div(className="pf-split-bar", children=[
+            html.Div(style={"width": f"{(v or 0) * 100:.1f}%", "backgroundColor": c}) for _l, v, c in parts]),
+        html.Span(" · ".join(f"{l} {(v or 0) * 100:.0f}%" for l, v, _c in parts)
+                  + (f" · {int(split['rating_count'])} analysts" if split.get("rating_count") else ""),
+                  style={"fontSize": "11px", "color": "var(--body-text)", "fontFamily": _MONO}),
+    ])
+
+
+def _pf_insight_section(title, children):
+    return html.Div(className="pf-insight-section", children=[html.Span(title, style=_PF_LABEL_STYLE), *children])
+
+
+def _pf_insight(t, prof, price, split, earnings, funds, fund_total, trades, titles):
+    """A holding's details, shown above its transactions when the row is
+    open: price and valuation facts, then analysts, earnings and who else
+    holds or trades it. ETFs get fund facts and top holdings instead."""
+    muted = {"fontSize": "12px", "color": "var(--body-text)"}
+    if not prof:
+        return html.Div("Details aren't available for this ticker right now.", style=muted)
+    fund = portfolio_data.is_fund(prof)
+    facts = [_pf_range_fact(prof.get("low52"), prof.get("high52"), price)]
+    if fund:
+        facts += [
+            _pf_fact("Expense ratio", f"{prof['expense_ratio']:.2f}%" if prof.get("expense_ratio") is not None
+                     else None),
+            _pf_fact("Yield", f"{prof['div_yield']:.2f}%" if prof.get("div_yield") else None),
+            _pf_fact("Fund size", _fmt_big_dollars(prof.get("total_assets")),
+                     sub=" · ".join(x for x in (prof.get("category"), prof.get("fund_family")) if x) or None),
+        ]
+    else:
+        pe, fpe = prof.get("trailing_pe"), prof.get("forward_pe")
+        facts += [
+            _pf_fact("P/E", f"{pe:.1f}" if pe else None, sub=f"{fpe:.1f} forward" if fpe else None,
+                     title="Price over the last 12 months' earnings per share; forward uses next year's estimate"),
+            _pf_fact("Dividend yield", f"{prof['div_yield']:.2f}%" if prof.get("div_yield") else "None",
+                     sub=f"Last ex-dividend {_pf_day(prof['ex_div'])}" if prof.get("ex_div") else None),
+            _pf_fact("Market cap", _fmt_big_dollars(prof.get("market_cap")),
+                     sub=prof.get("industry")),
+            _pf_fact("Short interest",
+                     f"{prof['short_pct_float'] * 100:.1f}% of float" if prof.get("short_pct_float") is not None
+                     else None,
+                     sub=" · ".join(x for x in (
+                         f"{prof['short_ratio']:.1f} days to cover" if prof.get("short_ratio") else None,
+                         f"as of {prof['short_date']:%b} {prof['short_date'].day}" if prof.get("short_date") else None)
+                         if x) or None,
+                     title="Shares sold short, reported twice a month. Days to cover: shares short over average "
+                           "daily volume."),
+        ]
+    sections = []
+    if fund:
+        hold = ((prof.get("fund") or {}).get("holdings") or [])[:6]
+        sections.append(_pf_insight_section("Top holdings", [
+            html.Div(className="pf-mini-row", children=[
+                html.Span(sym, style={"fontFamily": _MONO, "color": "var(--text)", "width": "52px", "flex": "none"}),
+                html.Span(_pf_short_name(name, 26), style={"flex": "1", "minWidth": "0", "overflow": "hidden",
+                                                            "textOverflow": "ellipsis", "whiteSpace": "nowrap"}),
+                html.Span(f"{w * 100:.1f}%", style={"fontFamily": _MONO}),
+            ]) for sym, name, w in hold] or [html.Span("Not available.", style=muted)]))
+        secs = sorted(((prof.get("fund") or {}).get("sectors") or {}).items(), key=lambda kv: -kv[1])[:5]
+        sections.append(_pf_insight_section("Sectors", [
+            html.Div(className="pf-mini-row", children=[
+                html.Span(k, style={"flex": "1"}), html.Span(f"{v * 100:.0f}%", style={"fontFamily": _MONO})])
+            for k, v in secs] or [html.Span("Not available (e.g. a bond fund).", style=muted)]))
+    else:
+        target = prof.get("target_mean")
+        analyst = []
+        if target and price:
+            up = (target / price - 1) * 100
+            analyst.append(html.Div(style={"display": "flex", "alignItems": "baseline", "gap": "8px",
+                                           "flexWrap": "wrap"}, children=[
+                html.Span(_pf_price(target), style={"fontFamily": _MONO, "fontSize": "14px", "color": "var(--text)"}),
+                html.Span(f"{'+' if up >= 0 else '−'}{abs(up):.{0 if abs(up) >= 10 else 1}f}% from today",
+                          style={"fontFamily": _MONO, "fontSize": "12px", "color": _pf_tone(up)}),
+            ]))
+            if prof.get("target_low") and prof.get("target_high"):
+                analyst.append(html.Span(f"Range {_pf_price(prof['target_low'])} – {_pf_price(prof['target_high'])}",
+                                         style=muted))
+        bar = _pf_split_bar(split or {})
+        if bar is not None:
+            analyst.append(bar)
+        sections.append(_pf_insight_section("Analyst target", analyst or [html.Span("No analyst coverage.",
+                                                                                     style=muted)]))
+        earn = []
+        nxt = prof.get("next_earnings")
+        if nxt is not None:
+            d = nxt.astimezone(portfolio_data._NY).date()
+            timing = portfolio_data.earnings_timing(nxt)
+            earn.append(html.Div(style={"display": "flex", "gap": "6px", "alignItems": "center"}, children=[
+                html.Span(f"Next {d:%a} {d:%b} {d.day}" + (f", {timing}" if timing else ""),
+                          style={"fontSize": "13px", "color": "var(--text)"}),
+            ] + ([html.Span("est.", className="pf-est", title="Yahoo's estimate from the usual schedule")]
+                 if prof.get("earnings_estimated") else [])))
+        reported = [e for e in (earnings or []) if e["actual"] is not None][-4:]
+        for e in reversed(reported):
+            est, act = e["estimate"], e["actual"]
+            if est:
+                surprise = (act - est) / abs(est) * 100
+                verdict, color = ("Beat", "var(--up)") if act > est else ("Missed", "var(--down)") if act < est \
+                    else ("Met", "var(--body-text)")
+                how = f"{verdict} by {abs(surprise):.0f}%" if verdict != "Met" else "Met"
+            else:
+                how, color = "", "var(--body-text)"
+            earn.append(html.Div(className="pf-mini-row", children=[
+                html.Span(f"{e['date']:%b} {e['date'].day} '{e['date']:%y}",
+                          style={"fontFamily": _MONO, "width": "78px", "flex": "none", "whiteSpace": "nowrap"}),
+                html.Span(f"EPS ${act:.2f}" + (f" vs ${est:.2f}" if est is not None else ""),
+                          style={"fontFamily": _MONO, "flex": "1"}),
+                html.Span(how, style={"fontFamily": _MONO, "color": color}),
+            ]))
+        sections.append(_pf_insight_section("Earnings", earn or [html.Span("No earnings data.", style=muted)]))
+    who = []
+    if funds:
+        who.append(html.Span(f"Held by {fund_total} tracked fund{'s' if fund_total != 1 else ''}", style=muted))
+        for i, (cik, name, w) in enumerate(funds[:3]):
+            who.append(html.Div(className="pf-mini-row", children=[
+                _pf_link("manager", cik, f"i{t}{i}", _short_manager_name(name),
+                         style={"fontFamily": "inherit", "fontWeight": "400", "color": "var(--text)", "flex": "1",
+                                "textAlign": "left", "minWidth": "0", "overflow": "hidden",
+                                "textOverflow": "ellipsis", "whiteSpace": "nowrap"},
+                         title="Open in Managers"),
+                html.Span(f"{w:.1f}% of fund", style={"fontFamily": _MONO}),
+            ]))
+    # One line per member and direction, newest first (trades come newest
+    # first), repeat trades added up -- as in the Activity card.
+    grouped = {}
+    for tr in trades:
+        g = grouped.setdefault((tr["member_key"], tr["side"]), {**tr, "n": 0, "low": 0, "high": 0})
+        g["n"] += 1
+        g["low"] += tr["low"] or 0
+        g["high"] += tr["high"] or 0
+    groups = list(grouped.values())
+    for i, g in enumerate(groups[:3]):
+        who.append(html.Div(className="pf-mini-row", children=[
+            _pf_link("politician", g["member_key"], f"c{t}{i}", g["member"],
+                     style={"fontFamily": "inherit", "fontWeight": "400", "color": "var(--text)", "flex": "1",
+                            "textAlign": "left", "minWidth": "0", "overflow": "hidden", "textOverflow": "ellipsis",
+                            "whiteSpace": "nowrap"},
+                     title="Open in Politicians"),
+            html.Span(f"{'Bought' if g['side'] == 'buy' else 'Sold'} {_pf_money_range(g['low'], g['high'])}"
+                      + (f" ×{g['n']}" if g["n"] > 1 else ""),
+                      title=f"{g['n']} trades in the last 90 days" if g["n"] > 1 else None,
+                      style={"fontFamily": _MONO, "color": "var(--up)" if g["side"] == "buy" else "var(--down)"}),
+            html.Span(f"{g['date']:%b} {g['date'].day}", style={"fontFamily": _MONO, "width": "48px",
+                                                                "textAlign": "right"}),
+        ]))
+    if len(groups) > 3:
+        more = sum(g["n"] for g in groups[3:])
+        who.append(html.Span(f"+{more} more Congress trade{'s' if more != 1 else ''} in 90 days", style=muted))
+    # 13F holdings resolve to stocks, so for a fund an empty section says
+    # nothing useful -- left out.
+    if who or not fund:
+        sections.append(_pf_insight_section("Funds & Congress", who or [
+            html.Span("No tracked fund holds it, and no Congress trades in 90 days.", style=muted)]))
+    return html.Div(className="pf-insight", children=[
+        html.Div(className="pf-facts", children=facts),
+        html.Div(className="pf-insight-grid", children=sections),
+        html.Div(style={"display": "flex", "justifyContent": "flex-end"}, children=_pf_link(
+            "company", t, f"i{t}", f"Open {t} in Companies →", title=f"Open {t} in Companies",
+            style={"fontFamily": "inherit", "fontSize": "12px", "fontWeight": "400", "color": "var(--body-text)"})),
+    ])
+
+
 def _pf_head(cells, grid):
     return html.Div(style={**_PF_TABLE_HEAD_STYLE, "gridTemplateColumns": grid}, children=[
         html.Span(c, style={"textAlign": "right"} if right else None, title=title)
@@ -4833,10 +5264,10 @@ def _pf_signed_cents(v):
     return "$0.00" if abs(v) < 0.005 else f"{'+' if v > 0 else '−'}${abs(v):,.2f}"
 
 
-def _pf_security_cell(t, i, titles, color, v, expandable=True, sub=None):
+def _pf_security_cell(t, i, titles, color, v, expandable=True, sub=None, opened=False):
     """Chevron (expands the row's transactions), swatch, ticker link, name."""
     chev = (html.Button("›", id={"type": "pf-expand", "t": t, "v": v}, n_clicks=0, type="button",
-                        className="pf-chev", title=f"Show {t}'s transactions",
+                        className="pf-chev open" if opened else "pf-chev", title=f"Show {t}'s details",
                         **{"aria-label": f"Show {t}'s transactions"})
             if expandable else html.Span(className="pf-chev-spacer"))
     name = html.Span(_pf_short_name(titles.get(t, "")), style={"color": "var(--body-text)", "whiteSpace": "nowrap",
@@ -4878,7 +5309,7 @@ def _pf_lot_text(lot):
                       _pf_cents(lot["px"])], style={"fontFamily": _MONO})
 
 
-def _pf_detail(r, v):
+def _pf_detail(r, v, insight=None, opened=False):
     """A row's expansion: its transactions oldest first, then dividends,
     realized gain, its target weight and removing it. Hidden until the
     row's chevron is clicked (see apply_portfolio_expanded)."""
@@ -4924,7 +5355,18 @@ def _pf_detail(r, v):
         message=f"Remove {t} and all {len(r['lots'])} of its transactions from this portfolio? Cash isn't changed.",
         children=html.Button(f"Remove {t}", type="button", className="pf-remove-btn pf-text-btn",
                              style={**_PF_ICON_BTN_STYLE, "fontSize": "12px"})))
-    return html.Div(id={"type": "pf-detail", "t": t, "v": v}, className="pf-detail", style=_PF_HIDDEN, children=[
+    # The holding's details, above its transactions: fetched only once the
+    # row is opened (render_portfolio_insight), then built in with the
+    # table while it stays open (render_portfolio), so an edit doesn't
+    # blank them. "filled" marks the ones that have them.
+    insight = ([html.Div(id={"type": "pf-insight", "t": t, "v": v},
+                         className="pf-insight-wrap" + (" filled" if insight is not None else ""),
+                         children=insight if insight is not None else _pf_loading_text(),
+                         style={"padding": "12px 20px 4px 50px"})] if v == "o" else [])
+    return html.Div(id={"type": "pf-detail", "t": t, "v": v}, className="pf-detail",
+                    style={"display": "block"} if opened else _PF_HIDDEN, children=[
+        *insight,
+        *([html.Div("Transactions", className="pf-detail-label")] if insight else []),
         *lot_rows,
         html.Div(style={"display": "flex", "gap": "10px 22px", "alignItems": "center", "flexWrap": "wrap",
                         "justifyContent": "flex-end", "padding": "8px 20px 12px 50px", "fontSize": "12px"},
@@ -4942,7 +5384,11 @@ def _pf_trade_buttons(t, can_sell=True):
                       className="pf-header-btn", title=f"Record a sale of {t}", style=btn)] if can_sell else []))
 
 
-def _pf_open_table(rows, totals, titles):
+def _pf_open_table(rows, totals, titles, insights=None):
+    """The Open tab. `insights` ({ticker: details}) are the rows that are
+    expanded: drawn open, with their details, so an edit re-renders them
+    as they were in one pass."""
+    insights = insights or {}
     head = _pf_head([("Security", False, None), ("Shares", True, None),
                      ("Avg cost", True, "What you paid per share, on average, for the shares you still hold"),
                      ("Price", True, None), ("Value", True, None),
@@ -4989,7 +5435,7 @@ def _pf_open_table(rows, totals, titles):
         weight_text = f"{r['weight']:.1f}%"
         out.append(html.Div(className="pf-hrow", children=[
             html.Div(className="pf-row", style={**_PF_ROW_STYLE, "gridTemplateColumns": _PF_OPEN_GRID}, children=[
-                _pf_security_cell(t, i, titles, color, "o",
+                _pf_security_cell(t, i, titles, color, "o", opened=t in insights,
                                   sub=f"{len(r['lots'])} transactions" if len(r["lots"]) > 1 else None),
                 html.Span(_pf_shares(r["shares"]), style={**_PF_NUM_STYLE, "color": "var(--text)"}),
                 html.Span(_pf_price(r["avg"]), style={**_PF_NUM_STYLE, "color": "var(--body-text)"}),
@@ -5004,7 +5450,7 @@ def _pf_open_table(rows, totals, titles):
                 _pf_return_cell(r),
                 _pf_trade_buttons(t),
             ]),
-            _pf_detail(r, "o"),
+            _pf_detail(r, "o", insights.get(t), opened=t in insights),
         ]))
     out.append(_pf_cash_row(totals, max_weight))
     return out
@@ -6062,12 +6508,9 @@ def update_global_search_suggestions(query):
     # branch, both entirely inside the always-eager Manager panel so
     # neither needs the pending-store indirection the other two do.
     Input({"type": "manager-holding-link", "ticker": ALL}, "n_clicks"),
-    # Top Buys From Largest Managers' own cards -- a separate pattern
-    # (top-buy-link, not manager-holding-link) since that list is cross-
-    # manager and always built eagerly; see _build_top_buy_card for why
-    # sharing one pattern with the per-manager tables risks a duplicate
-    # id if the same ticker ever appears in both at once.
-    Input({"type": "top-buy-link", "ticker": ALL, "idx": ALL}, "n_clicks"),
+    # A ticker in a Highlights or Top Buys card (HTML, not components --
+    # see _cards_block -- so custom.js reports the click here).
+    Input("hl-link-click", "data"),
     Input("all-positions-table", "active_cell"),
     # A sidebar watchlist row. Manager rows only switch the view here --
     # select_manager_candidate loads them by CIK (see _WATCHLIST_RECENT_DAYS's notes).
@@ -6080,7 +6523,7 @@ def update_global_search_suggestions(query):
     prevent_initial_call=True,
 )
 def select_global_search_result(company_clicks, manager_clicks, member_clicks, holding_clicks,
-                                 top_buy_clicks, active_cell, _watchlist_clicks, _pf_link_clicks, manager_n_submit,
+                                 card_click, active_cell, _watchlist_clicks, _pf_link_clicks, manager_n_submit,
                                  all_positions_data):
     # IMPORTANT: this callback must never declare company-input,
     # politician-chamber-tabs, or politician-input as Outputs, even
@@ -6112,10 +6555,15 @@ def select_global_search_result(company_clicks, manager_clicks, member_clicks, h
             raise PreventUpdate
         view = "company"
         pending_company_selection = ticker
-    elif isinstance(triggered, dict) and triggered["type"] in ("manager-holding-link", "top-buy-link"):
-        clicks = holding_clicks if triggered["type"] == "manager-holding-link" else top_buy_clicks
-        if not any(clicks or []):
-            raise PreventUpdate  # fires with all-zero clicks whenever either list re-renders
+    elif triggered == "hl-link-click":
+        # A fund's name is select_manager_candidate's; only tickers here.
+        if not card_click or card_click.get("kind") != "company" or not card_click.get("key"):
+            raise PreventUpdate
+        view = "company"
+        pending_company_selection = card_click["key"]
+    elif isinstance(triggered, dict) and triggered["type"] == "manager-holding-link":
+        if not any(holding_clicks or []):
+            raise PreventUpdate  # fires with all-zero clicks whenever the list re-renders
         view = "company"
         pending_company_selection = triggered["ticker"]
     elif isinstance(triggered, dict) and triggered["type"] in ("watchlist-item", "pf-link"):
@@ -9117,8 +9565,7 @@ def sort_top_buys(sort_key, records):
     if sort_key not in _TOP_BUYS_SORTS:
         sort_key = "conviction"
     _label, note, _list_key = _TOP_BUYS_SORTS[sort_key]
-    return [_build_top_buy_card(r, r["idx"], show_filed=sort_key == "newest")
-            for r in (records or {}).get(sort_key, [])], note
+    return _top_buys_strip((records or {}).get(sort_key, []), show_filed=sort_key == "newest"), note
 
 
 _EMPTY_BAR_LIST = _build_delta_bar_list([], True)
@@ -9216,21 +9663,32 @@ def generate_manager(_n_submit, query):
     Input({"type": "watchlist-item", "kind": "manager", "key": ALL}, "n_clicks"),
     # A fund link in the Portfolio view (key is the CIK), same as above.
     Input({"type": "pf-link", "kind": "manager", "key": ALL, "idx": ALL}, "n_clicks"),
+    # A fund's name in a Highlights or Top Buys card (HTML -- see
+    # _cards_block -- so custom.js reports the click here).
+    Input("hl-link-click", "data"),
     prevent_initial_call=True,
 )
 def select_manager_candidate(candidate_clicks, suggestion_clicks, top_buy_manager_clicks, _watchlist_clicks,
-                             _pf_link_clicks):
-    if ctx.triggered_id and ctx.triggered_id["type"] in ("watchlist-item", "pf-link"):
+                             _pf_link_clicks, card_click):
+    triggered = ctx.triggered_id
+    if triggered == "hl-link-click":
+        # A ticker is select_global_search_result's; only funds here.
+        if not card_click or card_click.get("kind") != "manager" or not card_click.get("key"):
+            raise PreventUpdate
+        key = str(card_click["key"])
+        cik = int(key) if key.isdigit() else key
+    elif triggered and triggered["type"] in ("watchlist-item", "pf-link"):
         if not ctx.triggered[0]["value"]:
             raise PreventUpdate  # fires with all-zero clicks whenever the watchlist re-renders
-        cik = ctx.triggered_id["key"]
+        cik = triggered["key"]
     elif not any(candidate_clicks) and not any(suggestion_clicks) and not any(top_buy_manager_clicks):
         raise PreventUpdate  # fires with all-zero clicks whenever a button/card list re-renders
     else:
-        cik = ctx.triggered_id["cik"]
-    # A Top Buys card's manager name sits above the lookup section, so on
-    # mobile scroll down to where the result lands (same as a top-search pick).
-    scroll = "manager" if ctx.triggered_id["type"] == "top-buy-manager-link" else no_update
+        cik = triggered["cik"]
+    # A card's manager name sits above the lookup section, so on mobile
+    # scroll down to where the result lands (same as a top-search pick).
+    scroll = ("manager" if triggered == "hl-link-click" or triggered["type"] == "top-buy-manager-link"
+              else no_update)
 
     try:
         result = fetch_manager_comparison_by_cik(cik, session=_session)
@@ -10693,8 +11151,9 @@ app.clientside_callback(
     Input("portfolio-panel", "style"),
     Input("watchlist-refresh", "n_intervals"),
     Input("watchlist-store", "data"),
+    State("pf-expanded", "data"),
 )
-def render_portfolio(portfolios, active_id, panel_style, _n, watch_items):
+def render_portfolio(portfolios, active_id, panel_style, _n, watch_items, expanded):
     if not _pf_panel_open(panel_style):
         raise PreventUpdate
     p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
@@ -10724,7 +11183,9 @@ def render_portfolio(portfolios, active_id, panel_style, _n, watch_items):
         p["name"], str(max(len(p["name"]), 4)), subtitle,
         _pf_stat_tiles(totals),
         bar, legend, alloc_note, alloc_note_style,
-        _pf_open_table(rows, totals, titles),
+        _pf_open_table(rows, totals, titles, _pf_insights(
+            [r["t"] for r in rows if r["status"] == "open" and f"{r['t']}|o" in set(expanded or [])],
+            index, titles)),
         tab_label("Open", n_open), tab_label("Closed", n_closed), tab_label("Transactions", n_tx),
         tab_label("Dividends", sum(len(r["div_events"]) for r in rows)),
         f"{watch_n} not yet held" if watch_n else "",
@@ -10764,6 +11225,174 @@ def render_portfolio_tab(tab, portfolios, active_id, panel_style, _n):
     table = {"closed": lambda: _pf_closed_table(rows, titles), "all": lambda: _pf_tx_table(rows, titles),
              "div": lambda: _pf_dividends_table(rows, totals, titles)}[tab]()
     return tuple(table if k == tab else [] for k in ("closed", "all", "div"))
+
+
+def _pf_insight_inputs(p):
+    """rows, totals, hists and profiles (open holdings + SPY) for the
+    insight callbacks -- all cached after a portfolio's first look."""
+    tickers = [h["t"] for h in p["holdings"]]
+    hists = portfolio_data.histories(p)
+    rows, totals = portfolio_data.position_rows(p, fetch_quotes(tickers) if tickers else {}, hists)
+    held = [r["t"] for r in rows if r["status"] == "open"]
+    profs = portfolio_data.profiles(held + [portfolio_data.BENCH_SECTORS_FROM])
+    return rows, totals, hists, profs
+
+
+@app.callback(
+    *[Output(f"pf-alloc-view-{k}", "children") for k, _label in _PF_ALLOC_VIEWS if k != "holdings"],
+    Input("pf-alloc-view", "data"),
+    Input("portfolios-store", "data"),
+    Input("active-portfolio", "data"),
+    Input("portfolio-panel", "style"),
+    Input("watchlist-refresh", "n_intervals"),
+)
+def render_portfolio_alloc_view(view, portfolios, active_id, panel_style, _n):
+    """The Allocation card's Sector / Industry / Type / Inside ETFs view --
+    only the one picked; the others are emptied (every component on the
+    page slows the browser's re-renders)."""
+    keys = [k for k, _label in _PF_ALLOC_VIEWS if k != "holdings"]
+    if not _pf_panel_open(panel_style):
+        raise PreventUpdate
+    if view not in keys:
+        if ctx.triggered_id == "pf-alloc-view":
+            return tuple(_pf_loading_text() for _k in keys)
+        raise PreventUpdate
+    p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
+    if p is None:
+        raise PreventUpdate
+    rows, totals, _hists, profs = _pf_insight_inputs(p)
+    views = portfolio_data.allocation_views(rows, totals, profs)
+    built = dict(zip(keys, _pf_alloc_views(views, portfolio_data.bench_sectors(), _pf_ticker_titles())))
+    return tuple(built[k] if k == view else _pf_loading_text() for k in keys)
+
+
+@app.callback(
+    Output("pf-alloc-wrap-inside", "style"),
+    Output("pf-risk", "children"),
+    Output("pf-calendar", "children"),
+    Input("portfolios-store", "data"),
+    Input("active-portfolio", "data"),
+    Input("portfolio-panel", "style"),
+    Input("watchlist-refresh", "n_intervals"),
+)
+def render_portfolio_insights(portfolios, active_id, panel_style, _n):
+    """Risk notes and the calendar (and whether Inside ETFs applies).
+    Separate from render_portfolio because they need each holding's profile
+    (stock_price.fetch_profile): a Yahoo call per ticker the first time,
+    cached for hours after -- the rest of the page doesn't wait for it."""
+    if not _pf_panel_open(panel_style):
+        raise PreventUpdate
+    p = _pf_find(accounts.clean_portfolios(portfolios), active_id)
+    if p is None:
+        raise PreventUpdate
+    rows, totals, hists, profs = _pf_insight_inputs(p)
+    bench = portfolio_data.bench_sectors()
+    views = portfolio_data.allocation_views(rows, totals, profs)
+    notes = portfolio_data.risk_notes(rows, totals, views, profs, bench)
+    return (None if views["inside"] is not None else _PF_HIDDEN,
+            _pf_risk_notes(notes, rows), _pf_calendar(portfolio_data.calendar(rows, profs, hists)))
+
+
+def _pf_insight_data(t, index):
+    """Everything a holding's details show, fetched side by side (each
+    piece cached: profile and analysts for hours, earnings for 6 hours)."""
+    def earnings():
+        try:
+            return fetch_earnings_history(t)
+        except PriceDataError:
+            return None
+
+    def split():
+        try:
+            return fetch_analyst_split(t)
+        except Exception:  # noqa: BLE001 -- best-effort, like the overview's
+            return None
+
+    prof = fetch_profile(t)
+    split_v = earn_v = None
+    if prof and not portfolio_data.is_fund(prof):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            split_f, earn_f = pool.submit(split), pool.submit(earnings)
+            split_v, earn_v = split_f.result(), earn_f.result()
+    price = (fetch_quotes([t]).get(t) or {}).get("price")
+    funds = sorted(((cik, index.names.get(cik, cik), w[t]) for cik, w in index.weights.items() if t in w),
+                   key=lambda f: -f[2])
+    trades = portfolio_data.congress_trades([t]).get(t, [])
+    return prof, price, split_v, earn_v, funds, index.holder_counts.get(t, 0), trades
+
+
+def _pf_insights(tickers, index, titles):
+    """{ticker: details component} for `tickers`, fetched side by side."""
+    if not tickers:
+        return {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(3, len(tickers))) as pool:
+        data = dict(zip(tickers, pool.map(lambda t: _pf_insight_data(t, index), tickers)))
+    return {t: _pf_insight(t, *d, titles) for t, d in data.items()}
+
+
+@app.callback(
+    Output({"type": "pf-insight", "t": ALL, "v": ALL}, "children"),
+    Output({"type": "pf-insight", "t": ALL, "v": ALL}, "className"),
+    Input("pf-expanded", "data"),
+    State({"type": "pf-insight", "t": ALL, "v": ALL}, "className"),
+)
+def render_portfolio_insight(expanded, classes):
+    """Fills in the details of a row when it's opened -- only rows that are
+    open and not filled yet, so a page doesn't fetch details nobody looks
+    at, and opening a second row doesn't resend the first."""
+    outs = ctx.outputs_list[0] if ctx.outputs_list else []
+    opened = set(expanded or [])
+    want = [o["id"]["t"] for o, cls in zip(outs, classes or [])
+            if f"{o['id']['t']}|{o['id']['v']}" in opened and "filled" not in (cls or "")]
+    if not want:
+        raise PreventUpdate
+    made = _pf_insights(want, portfolio_data.holders_index(load_ticker_map(_session)), _pf_ticker_titles())
+    return ([made.get(o["id"]["t"], no_update) for o in outs],
+            ["pf-insight-wrap filled" if o["id"]["t"] in made else no_update for o in outs])
+
+
+app.clientside_callback(
+    """
+    function() {
+        const trig = window.dash_clientside.callback_context.triggered_id;
+        const keys = %s;
+        if (!trig) { return Array(keys.length * 2 + 1).fill(window.dash_clientside.no_update); }
+        const key = trig.replace("pf-alloc-btn-", "");
+        const on = %s, off = %s, shown = {display: "flex", flexDirection: "column", gap: "12px"};
+        return [key].concat(keys.map(function (k) { return k === key ? on : off; }))
+            .concat(keys.map(function (k) { return k === key ? shown : {display: "none"}; }));
+    }
+    """ % (json.dumps([k for k, _l in _PF_ALLOC_VIEWS]),
+           json.dumps(_pf_segment_style(True, "12px", "4px 10px")),
+           json.dumps(_pf_segment_style(False, "12px", "4px 10px"))),
+    Output("pf-alloc-view", "data"),
+    *[Output(f"pf-alloc-btn-{k}", "style") for k, _l in _PF_ALLOC_VIEWS],
+    *[Output(f"pf-alloc-view-{k}", "style") for k, _l in _PF_ALLOC_VIEWS],
+    *[Input(f"pf-alloc-btn-{k}", "n_clicks") for k, _l in _PF_ALLOC_VIEWS],
+    prevent_initial_call=True,
+)
+
+# Switching portfolios: show "Loading…" in the insight sections until
+# render_portfolio_insights answers, not the last portfolio's.
+app.clientside_callback(
+    """
+    function() {
+        const loading = {type: "Div", namespace: "dash_html_components",
+                         props: {children: "Loading…", className: "pf-loading-text",
+                                 style: {fontSize: "12px", color: "var(--body-text)"}}};
+        const padded = {type: "Div", namespace: "dash_html_components",
+                        props: {children: "Loading…", className: "pf-loading-text",
+                                style: {fontSize: "12px", color: "var(--body-text)", padding: "16px 20px"}}};
+        return [loading, loading, loading, loading, loading, padded];
+    }
+    """,
+    *[Output(f"pf-alloc-view-{k}", "children", allow_duplicate=True) for k, _l in _PF_ALLOC_VIEWS
+      if k != "holdings"],
+    Output("pf-risk", "children", allow_duplicate=True),
+    Output("pf-calendar", "children", allow_duplicate=True),
+    Input("active-portfolio", "data"),
+    prevent_initial_call=True,
+)
 
 
 app.clientside_callback(
@@ -11248,12 +11877,28 @@ app.clientside_callback(
 
 app.clientside_callback(
     """
-    function(expanded) {
-        const cc = window.dash_clientside.callback_context;
+    function(expanded, _open, _closed, styles, classes) {
+        // Only rows whose state changed: the Open table already arrives
+        // drawn as it was (render_portfolio), and every prop set costs a
+        // pass over the whole page in Dash's renderer.
+        const cc = window.dash_clientside.callback_context, nu = window.dash_clientside.no_update;
         const open = new Set(expanded || []);
         const isOpen = function (o) { return open.has(o.id.t + "|" + o.id.v); };
-        return [cc.outputs_list[0].map(function (o) { return isOpen(o) ? {display: "block"} : {display: "none"}; }),
-                cc.outputs_list[1].map(function (o) { return "pf-chev" + (isOpen(o) ? " open" : ""); })];
+        let changed = false;
+        const st = cc.outputs_list[0].map(function (o, i) {
+            const want = isOpen(o) ? "block" : "none";
+            if (((styles || [])[i] || {}).display === want) { return nu; }
+            changed = true;
+            return {display: want};
+        });
+        const cl = cc.outputs_list[1].map(function (o, i) {
+            const want = "pf-chev" + (isOpen(o) ? " open" : "");
+            if ((classes || [])[i] === want) { return nu; }
+            changed = true;
+            return want;
+        });
+        if (!changed) { throw window.dash_clientside.PreventUpdate; }
+        return [st, cl];
     }
     """,
     Output({"type": "pf-detail", "t": ALL, "v": ALL}, "style"),
@@ -11261,6 +11906,8 @@ app.clientside_callback(
     Input("pf-expanded", "data"),
     Input("pf-open-rows", "children"),
     Input("pf-closed-rows", "children"),
+    State({"type": "pf-detail", "t": ALL, "v": ALL}, "style"),
+    State({"type": "pf-expand", "t": ALL, "v": ALL}, "className"),
 )
 
 

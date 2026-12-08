@@ -407,6 +407,162 @@ def _fetch_ticker_overview_uncached(ticker):
     }
 
 
+# Slow-changing facts per ticker for the Portfolio view's insights (sector,
+# 52-week range, next earnings, ETF breakdown...), see fetch_profile. A
+# portfolio asks for every holding at once, so these are kept for hours,
+# not fetch_ticker_overview's 2 minutes: nothing here moves within a day
+# except the 52-week range at its edges. A failed fetch is remembered for a
+# few minutes so a Yahoo outage doesn't turn every re-render into N retries.
+_PROFILE_TTL = 6 * 3600
+_PROFILE_FAIL_TTL = 600
+_PROFILE_MAX = 400
+_profile_cache = OrderedDict()  # TICKER -> (fetched_at, profile dict or None)
+_profile_lock = threading.Lock()
+_profile_fetch_locks = {}  # TICKER -> Lock: one fetch per ticker at a time
+
+# Yahoo's fund sector keys -> the sector names it gives stocks.
+FUND_SECTOR_NAMES = {
+    "technology": "Technology", "financial_services": "Financial Services", "healthcare": "Healthcare",
+    "consumer_cyclical": "Consumer Cyclical", "consumer_defensive": "Consumer Defensive",
+    "communication_services": "Communication Services", "industrials": "Industrials", "energy": "Energy",
+    "utilities": "Utilities", "realestate": "Real Estate", "basic_materials": "Basic Materials",
+}
+FUND_QUOTE_TYPES = ("ETF", "MUTUALFUND")
+
+
+def fetch_profile(ticker):
+    """Facts about `ticker` that change slowly, for the Portfolio view, or
+    None if Yahoo has nothing (never raises). Dates are dates; next_earnings
+    is a UTC datetime. For funds (quote_type ETF / MUTUALFUND), "fund" holds
+    its sector mix ({sector name: share of the fund's stocks}), asset mix
+    (stocks / bonds / cash / other, shares of the fund) and top holdings
+    ([(symbol, name, share of fund)], usually 10)."""
+    t = ticker.upper()
+    with _profile_lock:
+        hit = _profile_cache.get(t)
+        if hit and time.time() - hit[0] < (_PROFILE_TTL if hit[1] is not None else _PROFILE_FAIL_TTL):
+            _profile_cache.move_to_end(t)
+            return hit[1]
+        fetch_lock = _profile_fetch_locks.setdefault(t, threading.Lock())
+    with fetch_lock:
+        with _profile_lock:
+            hit = _profile_cache.get(t)
+            if hit and time.time() - hit[0] < (_PROFILE_TTL if hit[1] is not None else _PROFILE_FAIL_TTL):
+                return hit[1]
+        try:
+            with _closes_fetch_slots:
+                profile = _fetch_profile_uncached(t)
+        except Exception as e:  # noqa: BLE001 -- best-effort; logged, cached briefly
+            _log.warning("profile for %s failed: %s", t, e)
+            profile = None
+        with _profile_lock:
+            _profile_cache[t] = (time.time(), profile)
+            _profile_cache.move_to_end(t)
+            while len(_profile_cache) > _PROFILE_MAX:
+                old, _ = _profile_cache.popitem(last=False)
+                _profile_fetch_locks.pop(old, None)
+        return profile
+
+
+def _ts_date(v):
+    return datetime.fromtimestamp(v, ZoneInfo("UTC")).date() if isinstance(v, (int, float)) and v > 0 else None
+
+
+def _fetch_profile_uncached(t):
+    obj = yf.Ticker(t)
+    info = obj.info or {}
+    if not info or not (info.get("quoteType") or info.get("shortName")):
+        return None
+    now = time.time()
+    # earningsTimestamp is the last report (or the next, once it's set);
+    # earningsTimestampStart the next one, often Yahoo's estimate.
+    upcoming = [v for v in (info.get("earningsTimestamp"), info.get("earningsTimestampStart"))
+                if isinstance(v, (int, float)) and v > now - 86400]
+    nxt = min(upcoming) if upcoming else None
+    quote_type = (info.get("quoteType") or "").upper()
+    profile = {
+        "name": info.get("longName") or info.get("shortName"),
+        "quote_type": quote_type,
+        "sector": info.get("sector"),
+        "industry": info.get("industry"),
+        "category": info.get("category"),
+        "fund_family": info.get("fundFamily"),
+        "low52": info.get("fiftyTwoWeekLow"),
+        "high52": info.get("fiftyTwoWeekHigh"),
+        "market_cap": info.get("marketCap"),
+        "total_assets": info.get("totalAssets"),
+        "expense_ratio": info.get("netExpenseRatio"),
+        "trailing_pe": info.get("trailingPE"),
+        "forward_pe": info.get("forwardPE"),
+        # Percent (2.98 = 2.98%) in this yfinance version.
+        "div_yield": info.get("dividendYield"),
+        "div_rate": info.get("dividendRate"),
+        "ex_div": _ts_date(info.get("exDividendDate")),
+        "next_earnings": datetime.fromtimestamp(nxt, ZoneInfo("UTC")) if nxt else None,
+        "earnings_estimated": bool(info.get("isEarningsDateEstimate")) if nxt else False,
+        "target_mean": info.get("targetMeanPrice"),
+        "target_low": info.get("targetLowPrice"),
+        "target_high": info.get("targetHighPrice"),
+        "analysts": info.get("numberOfAnalystOpinions"),
+        "short_pct_float": info.get("shortPercentOfFloat"),
+        "short_ratio": info.get("shortRatio"),
+        "short_date": _ts_date(info.get("dateShortInterest")),
+        "fund": None,
+    }
+    if quote_type in FUND_QUOTE_TYPES:
+        profile["fund"] = _fund_breakdown(obj)
+    return profile
+
+
+def _fund_breakdown(obj):
+    """A fund's sector mix, asset mix and top holdings, or None."""
+    try:
+        fd = obj.funds_data
+        sectors = {FUND_SECTOR_NAMES.get(k, k.replace("_", " ").title()): float(v)
+                   for k, v in (fd.sector_weightings or {}).items() if v}
+        assets = fd.asset_classes or {}
+        top = fd.top_holdings
+        holdings = []
+        if top is not None and not top.empty:
+            for sym, row in top.iterrows():
+                holdings.append((str(sym).upper(), str(row.get("Name") or sym), float(row.get("Holding Percent") or 0)))
+    except Exception as e:  # noqa: BLE001
+        _log.warning("fund breakdown failed: %s", e)
+        return None
+    total = sum(sectors.values())
+    return {
+        "sectors": {k: v / total for k, v in sectors.items()} if total else {},
+        "stocks": float(assets.get("stockPosition") or 0),
+        "bonds": float(assets.get("bondPosition") or 0),
+        "cash": float(assets.get("cashPosition") or 0),
+        "other": float((assets.get("otherPosition") or 0) + (assets.get("preferredPosition") or 0)
+                       + (assets.get("convertiblePosition") or 0)),
+        "holdings": holdings,
+    }
+
+
+_ANALYST_TTL = 6 * 3600
+_analyst_cache = OrderedDict()  # TICKER -> (fetched_at, split dict)
+_analyst_lock = threading.Lock()
+
+
+def fetch_analyst_split(ticker):
+    """Buy / hold / sell shares of analyst ratings (see _fetch_analyst_split),
+    cached for hours -- for the Portfolio view's row details."""
+    t = ticker.upper()
+    with _analyst_lock:
+        hit = _analyst_cache.get(t)
+        if hit and time.time() - hit[0] < _ANALYST_TTL:
+            return hit[1]
+    split = _fetch_analyst_split(yf.Ticker(t))
+    split = {k: (float(v) if v is not None else None) for k, v in split.items()}
+    with _analyst_lock:
+        _analyst_cache[t] = (time.time(), split)
+        while len(_analyst_cache) > _PROFILE_MAX:
+            _analyst_cache.popitem(last=False)
+    return split
+
+
 # fetch_put_call_ratio results per ticker. Open interest is only updated
 # once a day (after the previous session settles), so an hour is plenty --
 # and it keeps this to a handful of Yahoo requests per ticker per hour.

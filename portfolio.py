@@ -27,13 +27,15 @@ import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 
 from company_growth_calc import resolve_ticker_for_security
 from congress_trades import load_activity_summary_snapshot
-from stock_price import PriceDataError, fetch_daily_history, fetch_price_history
+from stock_price import (FUND_QUOTE_TYPES, PriceDataError, fetch_daily_history, fetch_price_history,
+                         fetch_profile)
 from thirteenf import iter_top_managers_snapshot
 
 # A fund's position change counts as a notable "move" on a ticker (shown in
@@ -767,4 +769,251 @@ def congress_trades(tickers, days=CONGRESS_WINDOW_DAYS, today=None):
         })
     for rows in out.values():
         rows.sort(key=lambda r: r["date"], reverse=True)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Insights: allocation by sector / industry / type, what the ETFs hold, risk
+# notes and upcoming earnings / ex-dividend dates. All from fetch_profile
+# (cached for hours), so after a portfolio's first look they cost nothing.
+# ---------------------------------------------------------------------------
+
+BENCH_SECTORS_FROM = "SPY"  # its sector mix stands in for the S&P 500's
+FUNDS = "ETFs & funds"
+CASH = "Cash"
+UNKNOWN = "Unclassified"
+_NY = ZoneInfo("America/New_York")
+
+
+def profiles(tickers):
+    """{ticker: fetch_profile(ticker)} (None where Yahoo has nothing),
+    fetched side by side."""
+    tickers = list(dict.fromkeys(tickers))
+    if not tickers:
+        return {}
+    with ThreadPoolExecutor(max_workers=min(3, len(tickers))) as pool:
+        return dict(zip(tickers, pool.map(fetch_profile, tickers)))
+
+
+def is_fund(profile):
+    return bool(profile) and profile.get("quote_type") in FUND_QUOTE_TYPES
+
+
+def _ranked(weights):
+    # Under 0.05% is rounding dust (e.g. a fund's 0.01% "other").
+    return sorted(((k, w) for k, w in weights.items() if w >= 0.05), key=lambda kv: -kv[1])
+
+
+def allocation_views(rows, totals, profs):
+    """The Allocation card's views, each a list of (label, % of portfolio
+    value) largest first, cash included:
+      sector   -- stocks by sector; ETFs and funds as one slice
+      industry -- stocks by industry; ETFs and funds as one slice
+      type     -- stocks / ETFs & funds / cash
+      inside   -- sectors with each fund split by what it holds, plus bonds
+                  and cash held inside funds (None when nothing is a fund)
+    plus "companies": what_you_own()."""
+    held = [r for r in rows if r["status"] == "open" and r["weight"] > 0]
+    sector, industry, kind, inside = Counter(), Counter(), Counter(), Counter()
+    any_fund = False
+    for r in held:
+        p, w = profs.get(r["t"]), r["weight"]
+        if is_fund(p):
+            any_fund = True
+            sector[FUNDS] += w
+            industry[FUNDS] += w
+            kind[FUNDS] += w
+            f = p.get("fund") or {}
+            stocks = f.get("stocks") or 0.0
+            if stocks and f.get("sectors"):
+                for name, share in f["sectors"].items():
+                    inside[name] += w * stocks * share
+            elif stocks:
+                inside[UNKNOWN] += w * stocks
+            inside["Bonds"] += w * (f.get("bonds") or 0.0)
+            inside[CASH] += w * (f.get("cash") or 0.0)
+            rest = 1.0 - stocks - (f.get("bonds") or 0.0) - (f.get("cash") or 0.0)
+            inside["Other"] += w * max(rest, 0.0) if f else w
+        else:
+            name = (p or {}).get("sector") or UNKNOWN
+            sector[name] += w
+            inside[name] += w
+            industry[(p or {}).get("industry") or UNKNOWN] += w
+            kind["Stocks"] += w
+    cash = totals["cash_weight"]
+    for view in (sector, industry, kind, inside):
+        if cash > 0:
+            view[CASH] += cash
+    return {"sector": _ranked(sector), "industry": _ranked(industry), "type": _ranked(kind),
+            "inside": _ranked(inside) if any_fund else None,
+            "companies": what_you_own(held, profs) if any_fund else None}
+
+
+def what_you_own(held, profs, limit=10):
+    """The companies behind the holdings: each stock held directly plus its
+    share of every fund's top holdings, as % of portfolio value. Returns
+    {"top": [{"t", "name", "weight", "direct", "via": [(fund, %)]}],
+    "coverage": share of the funds' value their listed top holdings cover}."""
+    out = {}
+    fund_value = covered = 0.0
+    for r in held:
+        p, w = profs.get(r["t"]), r["weight"]
+        if is_fund(p):
+            holdings = ((p.get("fund") or {}).get("holdings")) or []
+            fund_value += w
+            for sym, name, share in holdings:
+                e = out.setdefault(sym, {"t": sym, "name": name, "weight": 0.0, "direct": 0.0, "via": []})
+                e["weight"] += w * share
+                e["via"].append((r["t"], w * share))
+                covered += w * share
+        else:
+            e = out.setdefault(r["t"], {"t": r["t"], "name": (p or {}).get("name") or "", "weight": 0.0,
+                                        "direct": 0.0, "via": []})
+            e["weight"] += w
+            e["direct"] += w
+            if not e["name"]:
+                e["name"] = (p or {}).get("name") or ""
+    top = sorted(out.values(), key=lambda e: -e["weight"])[:limit]
+    for e in top:
+        e["via"].sort(key=lambda v: -v[1])
+    return {"top": top, "coverage": covered / fund_value if fund_value else None}
+
+
+def bench_sectors():
+    """The S&P 500's sector mix ({sector: share of its stocks}), from SPY's
+    profile, or {} if Yahoo has none."""
+    p = fetch_profile(BENCH_SECTORS_FROM)
+    return dict(((p or {}).get("fund") or {}).get("sectors") or {})
+
+
+def _stock_sector_shares(views):
+    """Sector shares of the portfolio's stocks alone (look-through when it
+    holds funds) -- comparable with the S&P 500's, which has no cash or
+    bonds."""
+    src = views["inside"] if views["inside"] is not None else views["sector"]
+    skip = {CASH, "Bonds", "Other", FUNDS, UNKNOWN}
+    stock = {k: w for k, w in src if k not in skip}
+    total = sum(stock.values())
+    return {k: w / total * 100 for k, w in stock.items()} if total else {}
+
+
+def risk_notes(rows, totals, views, profs, bench, limit=5):
+    """Plain-language flags about concentration, largest first:
+    [{"level": "high" | "watch" | "info", "text"}]. Empty when nothing
+    stands out."""
+    held = sorted((r for r in rows if r["status"] == "open" and r["weight"] > 0), key=lambda r: -r["weight"])
+    notes = []
+    for r in held:
+        if r["weight"] >= 15 and not is_fund(profs.get(r["t"])):
+            notes.append({"level": "high" if r["weight"] >= 25 else "watch", "score": r["weight"],
+                          "text": f"{r['t']} is {r['weight']:.0f}% of your portfolio."})
+    companies = (views.get("companies") or {}).get("top") or []
+    for e in companies:
+        hidden = e["weight"] - e["direct"]
+        if e["weight"] >= 10 and hidden >= 3:
+            funds = ", ".join(f for f, _w in e["via"][:2])
+            notes.append({"level": "watch", "score": e["weight"],
+                          "text": f"Counting what's inside {funds}, {e['t']} is {e['weight']:.0f}% of your portfolio"
+                                  + (f" ({e['direct']:.0f}% held directly)." if e["direct"] else ".")})
+    stocks = [r for r in held if not is_fund(profs.get(r["t"]))]
+    if len(stocks) >= 4:
+        top3 = sum(r["weight"] for r in stocks[:3])
+        if top3 >= 60:
+            notes.append({"level": "watch", "score": top3 - 30,
+                          "text": f"Your 3 largest stocks ({', '.join(r['t'] for r in stocks[:3])}) are "
+                                  f"{top3:.0f}% of the portfolio."})
+    if bench:
+        mine = _stock_sector_shares(views)
+        for name, pct in sorted(mine.items(), key=lambda kv: -kv[1]):
+            ref = bench.get(name, 0.0) * 100
+            if pct >= 25 and pct >= ref + 15:
+                notes.append({"level": "high" if pct >= ref + 30 else "watch", "score": pct - ref,
+                              "text": f"{name} is {pct:.0f}% of your stocks vs {ref:.0f}% for the S&P 500."})
+    if totals["cash_weight"] >= 20:
+        notes.append({"level": "info", "score": totals["cash_weight"] / 4,
+                      "text": f"{totals['cash_weight']:.0f}% of the portfolio is cash."})
+    funds = [r for r in held if is_fund(profs.get(r["t"]))]
+    for i, a in enumerate(funds):
+        for b in funds[i + 1:]:
+            overlap = _fund_overlap(profs[a["t"]], profs[b["t"]])
+            if overlap >= 0.6:
+                notes.append({"level": "info", "score": 5,
+                              "text": f"{a['t']} and {b['t']} largely hold the same top companies "
+                                      f"({overlap * 100:.0f}% overlap in their top 10)."})
+    order = {"high": 0, "watch": 1, "info": 2}
+    notes.sort(key=lambda n: (order[n["level"]], -n["score"]))
+    return [{"level": n["level"], "text": n["text"]} for n in notes[:limit]]
+
+
+def _fund_overlap(pa, pb):
+    """Share of the smaller top-holdings list that the other fund holds too,
+    weight for weight (1.0 = identical)."""
+    ha = {s: w for s, _n, w in (pa.get("fund") or {}).get("holdings") or []}
+    hb = {s: w for s, _n, w in (pb.get("fund") or {}).get("holdings") or []}
+    base = min(sum(ha.values()), sum(hb.values()))
+    if not base:
+        return 0.0
+    return sum(min(ha[s], hb[s]) for s in ha.keys() & hb.keys()) / base
+
+
+def earnings_timing(when):
+    """"before open" / "after close" / None for a UTC report time."""
+    if when is None:
+        return None
+    ny = when.astimezone(_NY)
+    minutes = ny.hour * 60 + ny.minute
+    if minutes and minutes < 9 * 60 + 30:
+        return "before open"
+    if minutes >= 16 * 60:
+        return "after close"
+    return None
+
+
+def next_ex_dividend(profile, hist, today):
+    """(date, per share, estimated) of the next ex-dividend date, or None:
+    Yahoo's announced date when it's still ahead, else the last one plus the
+    usual gap between them (median of the last few), if that's ahead."""
+    divs = hist["div"] if hist is not None else None
+    last_amount = float(divs.iloc[-1]) if divs is not None and len(divs) else None
+    announced = (profile or {}).get("ex_div")
+    if announced and announced >= today:
+        return announced, last_amount, False
+    if divs is None or len(divs) < 2:
+        return None
+    days = [d if isinstance(d, date) and not isinstance(d, datetime) else d.date() for d in divs.index[-5:]]
+    gaps = sorted((b - a).days for a, b in zip(days, days[1:]))
+    gap = gaps[len(gaps) // 2]
+    if gap < 20 or gap > 400:
+        return None
+    nxt = days[-1] + timedelta(days=gap)
+    # Already past with none recorded (Yahoo can lag a few days): the
+    # cycle after.
+    while nxt < today:
+        nxt += timedelta(days=gap)
+    return nxt, last_amount, True
+
+
+def calendar(rows, profs, hists, today=None, days=90):
+    """Upcoming earnings and ex-dividend dates for open holdings within
+    `days`, soonest first: [{"d", "t", "kind": "earnings" | "exdiv",
+    "estimated", "timing" (earnings), "per_share", "amount" (ex-div)}]."""
+    today = today or date.today()
+    until = today + timedelta(days=days)
+    out = []
+    for r in rows:
+        if r["status"] != "open":
+            continue
+        p = profs.get(r["t"])
+        when = (p or {}).get("next_earnings")
+        if when is not None:
+            d = when.astimezone(_NY).date()
+            if today <= d <= until:
+                out.append({"d": d, "t": r["t"], "kind": "earnings", "estimated": p.get("earnings_estimated"),
+                            "timing": earnings_timing(when)})
+        ex = next_ex_dividend(p, hists.get(r["t"]), today)
+        if ex and ex[0] <= until:
+            d, per_share, est = ex
+            out.append({"d": d, "t": r["t"], "kind": "exdiv", "estimated": est, "per_share": per_share,
+                        "amount": per_share * r["shares"] if per_share else None})
+    out.sort(key=lambda e: (e["d"], e["t"], e["kind"]))
     return out

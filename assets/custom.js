@@ -706,7 +706,9 @@ document.addEventListener("focusin", function (e) {
         return track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0;
     }
     function cardCount(track) {
-        return track.children.length;
+        // The cards sit inside one HTML block (dash_app._cards_block), not
+        // directly in the track.
+        return track.querySelectorAll(".hl-card").length;
     }
     function goTo(carousel, index, smooth) {
         var track = carousel.querySelector(".hl-track");
@@ -733,6 +735,18 @@ document.addEventListener("focusin", function (e) {
     function pauseManual(carousel) {
         carousel.dataset.pausedUntil = String(Date.now() + MANUAL_PAUSE_MS);
     }
+
+    // A fund or ticker link in a Highlights / Top Buys card. The cards are
+    // HTML (dash_app._cards_block), not Dash components, so a click is
+    // handed to Dash through the hl-link-click store ("at" makes a repeat
+    // click on the same link still count as a change).
+    document.addEventListener("click", function (e) {
+        var link = e.target.closest && e.target.closest("[data-hl-kind]");
+        if (!link || !window.dash_clientside || !window.dash_clientside.set_props) return;
+        window.dash_clientside.set_props("hl-link-click", {
+            data: {kind: link.dataset.hlKind, key: link.dataset.hlKey, at: Date.now()}
+        });
+    });
 
     document.addEventListener("click", function (e) {
         var btn = e.target.closest && e.target.closest(".hl-nav, .hl-progress");

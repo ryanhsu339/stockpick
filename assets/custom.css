@@ -2357,3 +2357,190 @@ details summary { cursor: pointer; color: var(--body-text); font-size: 13px; }
         font-size: 26px;
     }
 }
+
+/* Portfolio insights: allocation views, risk notes, calendar, row details */
+.pf-sector-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 190px) minmax(80px, 1fr) 56px 56px;
+    gap: 12px;
+    align-items: center;
+    padding: 5px 0;
+    font-size: 12px;
+}
+.pf-sector-head {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--body-text);
+    padding-bottom: 2px;
+}
+.pf-sector-track {
+    position: relative;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--card-bg-2);
+}
+.pf-sector-fill {
+    height: 6px;
+    border-radius: 3px;
+}
+.pf-sector-ref {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 12px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--text);
+    opacity: 0.55;
+}
+.pf-company-row {
+    display: grid;
+    grid-template-columns: 52px minmax(90px, 180px) minmax(0, 1fr) 56px;
+    gap: 12px;
+    align-items: center;
+    padding: 6px 0;
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+}
+.pf-risk-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.pf-risk {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.45;
+}
+.pf-risk-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translateY(-1px);
+}
+.pf-cal-row {
+    display: grid;
+    grid-template-columns: 96px 52px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+.pf-est {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--body-text);
+    cursor: help;
+}
+.pf-insight {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.pf-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px 20px;
+}
+.pf-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.pf-range-track {
+    position: relative;
+    height: 4px;
+    margin: 4px 0 2px;
+    border-radius: 2px;
+    background: var(--card-bg-2);
+}
+.pf-range-dot {
+    position: absolute;
+    top: -3px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 50%;
+    background: var(--text);
+}
+.pf-split-bar {
+    display: flex;
+    height: 6px;
+    gap: 2px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--card-bg-2);
+}
+.pf-insight-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px 24px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+.pf-insight-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+.pf-mini-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--body-text);
+    min-width: 0;
+}
+.pf-detail-label {
+    padding: 12px 20px 4px 50px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--body-text);
+}
+@media (max-width: 768px) {
+    .pf-sector-row {
+        grid-template-columns: minmax(84px, 120px) minmax(36px, 1fr) 46px 34px;
+        gap: 8px;
+    }
+    .pf-sector-head span:last-child {
+        font-size: 0;
+    }
+    .pf-sector-head span:last-child::after {
+        content: "S&P";
+        font-size: 11px;
+    }
+    .pf-company-row {
+        grid-template-columns: 48px minmax(0, 1fr) 52px;
+    }
+    .pf-company-row > :nth-child(3) {
+        display: none;
+    }
+    /* The holdings table scrolls sideways on a phone; keep a row's details
+       pinned to the visible width so they wrap instead. */
+    .pf-insight-wrap {
+        position: sticky;
+        left: 0;
+        box-sizing: border-box;
+        width: calc(100vw - 34px);
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+    .pf-cal-row {
+        grid-template-columns: 82px 46px minmax(0, 1fr);
+        padding: 10px 16px;
+    }
+}
