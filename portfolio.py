@@ -493,6 +493,11 @@ def performance(portfolio, range_key, hists, bench_hist=None, intraday_prices=No
                    a gain or loss, however big or well-timed
       bench_twr -- the benchmark's total return over the same bars
                    (dividends included; price only intraday)
+      ret       -- the simple return (a fraction): gain over the starting
+                   value plus money added in the range (sales don't
+                   reduce it); None if that's not positive
+      bench_ret -- the same for the same money flows into the benchmark
+                   (dividends included; price only intraday)
       drawdown  -- the largest drop from a peak of `growth`: {"pct",
                    "peak", "trough"} (bars), or None
       holdings  -- per ticker held in the range, biggest gain first:
@@ -589,16 +594,25 @@ def performance(portfolio, range_key, hists, bench_hist=None, intraday_prices=No
     w0 = 0 if since else 1  # first bar whose flows / dividends count
     base_value = 0.0 if since else value[0]
     gain = value[-1] - base_value - (invested[-1] - (0.0 if since else invested[0])) + divs[w0:].sum()
+    # The simple return: the gain over the starting value plus money
+    # added (buys). Money taken out counts in the gain but doesn't shrink
+    # the base, so a big sale can't blow the % up. Its sign is the gain's.
+    added = flow[w0:]
+    capital = base_value + float(added[added > 0].sum())
+    ret = float(gain / capital) if capital > 1e-6 else None
     # The benchmark: the starting value, then the same money in and out,
     # at its price.
     bench = None
-    bench_twr = None
+    bench_twr = bench_ret = None
     if "bench" in prices.columns:
         bp = prices["bench"].to_numpy(dtype="float64")[keep]
         if not np.isnan(bp).any() and (bp > 0).all():
             # (flow[0] is 0 unless the range starts at the first buy.)
             units = base_value / bp[0] + np.cumsum(flow / bp)
             bench = units * bp
+            # Dividends in the simple-return comparison too, where there
+            # are daily adjusted closes (price only intraday).
+            total_px = bp
             if intra or bench_hist is None:
                 bench_twr = float(bp[-1] / bp[0] - 1)
             else:
@@ -608,6 +622,12 @@ def performance(portfolio, range_key, hists, bench_hist=None, intraday_prices=No
                 adj_end = adj[[d <= days_kept[-1] for d in adj.index]]
                 if len(adj_start) and len(adj_end):
                     bench_twr = float(adj_end.iloc[-1]) / float(adj_start.iloc[-1]) - 1
+                adj_kept = adj.sort_index().reindex(days_kept, method="ffill").to_numpy(dtype="float64")
+                if not np.isnan(adj_kept).any() and (adj_kept > 0).all():
+                    total_px = adj_kept
+            if capital > 1e-6:
+                bench_end = (base_value / total_px[0] + np.cumsum(flow / total_px))[-1] * total_px[-1]
+                bench_ret = float((bench_end - base_value - flow[w0:].sum()) / capital)
     frame = pd.DataFrame({"value": value, "invested": invested, "flow": flow, "div": divs,
                           "bench": bench if bench is not None else np.full(len(value), np.nan),
                           "growth": growth}, index=idx)
@@ -632,7 +652,8 @@ def performance(portfolio, range_key, hists, bench_hist=None, intraday_prices=No
         h["share"] = abs(h["gain"]) / total_size
     holdings.sort(key=lambda h: -h["gain"])
     return {"frame": frame, "since": since, "gain": float(gain), "dividends": float(divs[w0:].sum()),
-            "twr": float(growth[-1] - 1), "bench_twr": bench_twr, "drawdown": drawdown, "holdings": holdings,
+            "twr": float(growth[-1] - 1), "bench_twr": bench_twr, "ret": ret, "bench_ret": bench_ret,
+            "drawdown": drawdown, "holdings": holdings,
             "intraday": intra}
 
 

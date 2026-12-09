@@ -5611,10 +5611,23 @@ def _pf_when(ts, intraday):
     return f"{day:%b} {day.day}, {day.year}"
 
 
+def _pf_range_returns(perf):
+    """(your return, the S&P 500's) over the range, in %: the gain over the
+    starting value plus money added (portfolio.performance's "ret"), so it
+    shares the dollar gain's sign. Time-weighted in the unlikely case
+    there's nothing to divide by."""
+    if perf["ret"] is not None:
+        bench = perf["bench_ret"]
+        return perf["ret"] * 100, (bench * 100 if bench is not None else None)
+    bench = perf["bench_twr"]
+    return perf["twr"] * 100, (bench * 100 if bench is not None else None)
+
+
 def _pf_performance_body(perf, irr, range_key):
-    """The Performance card: time-weighted return, the S&P 500 over the
-    same bars, the largest drop, the annualized money-weighted return,
-    and each holding's contribution over the range."""
+    """The Performance card: the range's simple return, the same money in
+    the S&P 500, the time-weighted return, the largest drop, the
+    annualized money-weighted return since the first buy, and each
+    holding's contribution over the range."""
     def stat(label, value, sub, color="var(--text)", title=None):
         return html.Div(style={"display": "flex", "flexDirection": "column", "gap": "4px", "minWidth": "0"},
                         title=title, children=[
@@ -5627,18 +5640,23 @@ def _pf_performance_body(perf, irr, range_key):
         return html.Div("Record a buy to see how your holdings perform." if irr is None
                         else "Nothing was held in this period.",
                         style={"padding": "18px 20px", "fontSize": "13px", "color": "var(--body-text)"})
-    twr, bench = perf["twr"] * 100, perf["bench_twr"]
-    stats = [stat("Your return", _pf_signed_pct(twr), "time-weighted — money added or taken out doesn't count",
-                  _pf_tone(twr), title="Each day's return on what you held that day, chained together — so the "
-                                       "size and timing of your buys and sales don't skew it")]
+    ret, bench = _pf_range_returns(perf)
+    stats = [stat("Your return", _pf_signed_pct(ret), "gain on your starting value plus money added",
+                  _pf_tone(ret), title="What your money made over the period (dividends included), over what you "
+                                       "had in at the start plus what you put in. New money isn't counted as gain.")]
     if bench is not None:
-        diff = twr - bench * 100
-        stats.append(stat("S&P 500", _pf_signed_pct(bench * 100),
+        diff = ret - bench
+        stats.append(stat("S&P 500", _pf_signed_pct(bench),
                           ("you're " + (f"{abs(diff):.1f} pts ahead" if diff > 0 else f"{abs(diff):.1f} pts behind")
                            if abs(diff) >= 0.05 else "level with it"),
-                          _pf_tone(bench * 100),
-                          title="SPY over the same period" + (", price only" if perf["intraday"]
-                                                               else ", dividends included")))
+                          _pf_tone(bench),
+                          title="The same money put into SPY on the same days" + (
+                              ", price only" if perf["intraday"] else ", dividends included")))
+    twr = perf["twr"] * 100
+    stats.append(stat("Investment performance", _pf_signed_pct(twr), "time-weighted — ignores when money moved",
+                      _pf_tone(twr), title="Each day's return on what you held that day, chained together: how your "
+                                           "picks did, whatever the size and timing of your buys and sales. Can "
+                                           "differ in sign from your return when money moved mid-period."))
     dd = perf["drawdown"]
     stats.append(stat("Largest drop", _pf_signed_pct(dd["pct"] * 100, 1) if dd else "None",
                       f"{_pf_when(dd['peak'], perf['intraday'])} → {_pf_when(dd['trough'], perf['intraday'])}"
@@ -5658,7 +5676,7 @@ def _pf_performance_body(perf, irr, range_key):
                               title="What your money has earned, counting when you put it in and took it out "
                                     "(dividends included). Not tied to the chart's range."))
     grid = html.Div(stats, style={"display": "grid", "gap": "16px 24px", "padding": "16px 20px",
-                                  "gridTemplateColumns": "repeat(auto-fit, minmax(180px, 1fr))",
+                                  "gridTemplateColumns": "repeat(auto-fit, minmax(160px, 1fr))",
                                   "borderBottom": _PF_ROW_LINE})
     holdings = perf["holdings"]
     if not holdings:
@@ -5927,13 +5945,13 @@ def _empty_portfolio_figure(theme):
     return fig
 
 
-def build_portfolio_figure(frame, gain, theme="dark", mobile=False, range_key="1Y"):
+def build_portfolio_figure(frame, ret, theme="dark", mobile=False, range_key="1Y"):
     """The value chart: what the holdings were worth at each bar (green or
-    red by whether they made money over the range, `gain`), over a dashed
-    line of the net money put in, and a line for the same money put into
-    the S&P 500 instead (portfolio.performance's frame)."""
+    red by the range's return, `ret` -- the % in the headline), over a
+    dashed line of the net money put in, and a line for the same money put
+    into the S&P 500 instead (portfolio.performance's frame)."""
     colors = _chart_colors(theme)
-    up = gain >= 0
+    up = ret >= 0
     color = _PRICE_UP_COLOR if up else _PRICE_DOWN_COLOR
     # Fit the axis to value and the S&P line. Net invested joins only if it
     # doesn't flatten them: on a day or a week it is usually far below.
@@ -11480,19 +11498,23 @@ def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme,
         return (_empty_portfolio_figure(theme), _PF_HIDDEN, empty_style, label, _pf_usd(totals["holdings_value"]),
                 "", {}, "", "—", "—", _PF_HIDDEN, _PF_HIDDEN, empty_text, no_update, phrase, perf_body)
     # The headline: what the holdings made over the range (value change +
-    # dividends - money put in), and the time-weighted return -- each
-    # bar's return chained, so money added or taken out mid-range doesn't
-    # count as a gain or swamp one.
-    change, twr = perf["gain"], perf["twr"] * 100
+    # dividends - money put in), and that gain over the starting value
+    # plus money added (see _pf_range_returns).
+    change = perf["gain"]
+    ret, b = _pf_range_returns(perf)
     since = perf["since"]
     when = (f"since you first bought ({_pf_day(since)})" if since and not intraday else phrase)
-    change_text = f"{_pf_signed_usd(change) if abs(change) >= 0.5 else '$0'} ({_pf_signed_pct(twr)}) {when}"
+    # Each in its own color: they share a sign except in
+    # _pf_range_returns's time-weighted fallback.
+    change_text = [
+        html.Span(_pf_signed_usd(change) if abs(change) >= 0.5 else "$0", style={"color": _pf_tone(change)}),
+        " (", html.Span(_pf_signed_pct(ret), style={"color": _pf_tone(ret)}), f") {when}",
+    ]
     if perf["dividends"] >= 0.5:
-        change_text += f" · incl. {_pf_usd(perf['dividends'])} dividends"
+        change_text.append(f" · incl. {_pf_usd(perf['dividends'])} dividends")
     bench_line = ""
-    if perf["bench_twr"] is not None:
-        b = perf["bench_twr"] * 100
-        diff = twr - b
+    if b is not None:
+        diff = ret - b
         bench_line = html.Span([
             html.Span(className="pf-legend-line bench", style={"display": "inline-block", "marginRight": "6px",
                                                                 "verticalAlign": "middle"}),
@@ -11502,8 +11524,8 @@ def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme,
                       style={"fontFamily": _MONO, "color": _pf_tone(diff)}) if abs(diff) >= 0.05 else "",
         ])
     caption = ("Dashed line: net money put in (buys minus sales). Dotted: the same money put into the S&P 500 "
-               "(SPY) on the same days instead. The % is time-weighted, so the timing and size of your buys "
-               "don't skew it.")
+               "(SPY) on the same days instead. The % is the gain over what you had in at the start plus "
+               "money you added.")
     if intraday:
         caption += " Today's and this week's charts use 5- and 15-minute prices."
     undated = [r["t"] for r in rows if r["undated"]]
@@ -11511,9 +11533,9 @@ def update_portfolio_chart(portfolios, active_id, range_key, panel_style, theme,
         caption += (f" {_pf_join(undated)} {'has' if len(undated) == 1 else 'have'} a buy with no date, so "
                     f"{'it counts' if len(undated) == 1 else 'they count'} from the start of the period — "
                     f"add the date in Holdings for an accurate chart.")
-    return (build_portfolio_figure(frame, change, theme or "dark", bool(mobile), range_key), chart_style,
+    return (build_portfolio_figure(frame, ret, theme or "dark", bool(mobile), range_key), chart_style,
             _PF_HIDDEN, label, _pf_usd(totals["holdings_value"]), change_text,
-            {"fontFamily": _MONO, "fontSize": "13px", "color": _pf_tone(change)}, bench_line,
+            {"fontFamily": _MONO, "fontSize": "13px", "color": "var(--body-text)"}, bench_line,
             _pf_usd(float(frame["value"].max())), _pf_usd(float(frame["value"].min())), caption_style, _PF_HIDDEN,
             no_update, caption, phrase, perf_body)
 
