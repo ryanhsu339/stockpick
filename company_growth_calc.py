@@ -52,10 +52,13 @@ KNOWN LIMITATIONS (read before trusting old data blindly)
 """
 
 import argparse
+import copy
 import json
 import re
 import sys
+import threading
 import time
+from collections import OrderedDict
 from datetime import date
 from pathlib import Path
 
@@ -1126,6 +1129,62 @@ def fetch_growth_data(query, years=6, session=None, user_agent=None):
     facts, title, ticker = _resolve_and_fetch_facts(query, session, user_agent)
     rows, debt_warning = build_rows(facts, years)
     return rows, title, ticker, debt_warning
+
+
+# Finished growth rows + statements per company, so revisiting one (the
+# browser's back button, a second visitor, a crawler) doesn't download and
+# parse its SEC facts again. Only these small derived results are kept --
+# the raw facts are several MB of JSON each.
+_FINANCIALS_TTL = 6 * 3600
+_FINANCIALS_MAX = 200
+# At most this many facts files are downloaded/parsed at once, which bounds
+# the memory a burst of lookups can use.
+_financials_slots = threading.BoundedSemaphore(2)
+_financials_lock = threading.Lock()
+_financials_cache = OrderedDict()  # (TICKER, years) -> (fetched_at, result)
+
+
+def _cached_financials(key):
+    with _financials_lock:
+        hit = _financials_cache.get(key)
+        if hit is None or time.time() - hit[0] >= _FINANCIALS_TTL:
+            return None
+        _financials_cache.move_to_end(key)
+        return copy.deepcopy(hit[1])
+
+
+def fetch_financials(query, years=4, session=None, user_agent=None):
+    """Everything the company page shows from SEC XBRL, from one download of
+    the company's facts: a dict with "rows", "title", "ticker",
+    "debt_warning", and "income"/"balance"/"cash_flow". Each statement is
+    what its build_* function returns, or the CompanyDataError it raised.
+    Raises the same exceptions as fetch_growth_data. Cached for
+    _FINANCIALS_TTL."""
+    session = session or requests.Session()
+    ticker = resolve_company(query, load_ticker_map(session))["ticker"]
+    key = (ticker.upper(), years)
+    cached = _cached_financials(key)
+    if cached is not None:
+        return cached
+    with _financials_slots:
+        cached = _cached_financials(key)  # filled while waiting for a slot
+        if cached is not None:
+            return cached
+        facts, title, ticker = _resolve_and_fetch_facts(ticker, session, user_agent)
+        rows, debt_warning = build_rows(facts, years)
+        result = {"rows": rows, "title": title, "ticker": ticker, "debt_warning": debt_warning}
+        for name, build in (("income", build_income_statement), ("balance", build_balance_sheet),
+                            ("cash_flow", build_cash_flow_statement)):
+            try:
+                result[name] = build(facts, years)
+            except CompanyDataError as e:
+                result[name] = CompanyDataError(str(e))  # without the traceback, which pins `facts`
+    with _financials_lock:
+        _financials_cache[key] = (time.time(), copy.deepcopy(result))
+        _financials_cache.move_to_end(key)
+        while len(_financials_cache) > _FINANCIALS_MAX:
+            _financials_cache.popitem(last=False)
+    return result
 
 
 def fetch_income_statement_data(query, years=4, session=None, user_agent=None):

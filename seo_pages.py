@@ -356,6 +356,36 @@ def _politicians():
         return items
 
 
+# Slug lookups for the app's own URLs (/managers/<slug>, /politicians/<slug>
+# -- see assets/routes.js), so both use the same names as the pages here.
+@functools.lru_cache(maxsize=1)
+def _slug_maps():
+    return ({str(m["cik"]): m["slug"] for m in _managers()},
+            {m["slug"]: str(m["cik"]) for m in _managers()},
+            {p["key"]: p["slug"] for p in _politicians()},
+            {p["slug"]: p["key"] for p in _politicians()})
+
+
+def manager_slug(cik):
+    """None for a manager outside the snapshot, whose URL uses its CIK."""
+    return _slug_maps()[0].get(str(cik))
+
+
+def manager_cik(slug):
+    """A manager URL's CIK, or None if it isn't one."""
+    if cik := _slug_maps()[1].get(slug):
+        return cik
+    return slug if re.fullmatch(r"[0-9]{1,10}", slug) else None
+
+
+def politician_slug(key):
+    return _slug_maps()[2].get(key)
+
+
+def politician_key(slug):
+    return _slug_maps()[3].get(slug)
+
+
 @functools.lru_cache(maxsize=1)
 def _member_positions():
     try:
@@ -462,7 +492,7 @@ def _manager_page(site_url, slug):
 compared with the previous quarter ({_e(_long_date(entry.get("previous_period")))}). 13F filings list the
 long U.S. equity positions held by institutional investment managers with over $100 million under management.</p>
 <div class="stats">{stats_html}</div>
-<a class="open-app" href="/">Explore {_e(name)} in the live tracker →</a>
+<a class="open-app" href="/managers/{_e(slug)}" rel="nofollow">Explore {_e(name)} in the live tracker →</a>
 <div class="cols">
 <section><h2>Biggest Buys ({_e(quarter)})</h2>{_table(move_headers, _manager_move_rows(entry.get("top_increases") or []))}</section>
 <section><h2>Biggest Sells ({_e(quarter)})</h2>{_table(move_headers, _manager_move_rows(entry.get("top_decreases") or []))}</section>
@@ -596,7 +626,7 @@ def _politician_page(site_url, slug):
 <p>Stock transactions disclosed by {_e(who)} in Periodic Transaction Reports filed under the STOCK Act.
 Members of Congress must report trades over $1,000 within 45 days, as a dollar range rather than an exact amount.</p>
 <div class="stats">{stats_html}</div>
-<a class="open-app" href="/">Explore congressional trades in the live tracker →</a>
+<a class="open-app" href="/politicians/{_e(slug)}" rel="nofollow">Explore {_e(name)}'s trades in the live tracker →</a>
 {"".join(sections)}
 <p class="note">Estimated positions accumulate the midpoint of each disclosed purchase (+) and sale (−) range over
 all available filing history, so they're approximations, not reported holdings.</p>

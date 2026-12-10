@@ -60,10 +60,7 @@ from company_growth_calc import (
     CompanyLookupError,
     NoXbrlFactsError,
     compute_dcf,
-    fetch_balance_sheet_data,
-    fetch_cash_flow_data,
-    fetch_growth_data,
-    fetch_income_statement_data,
+    fetch_financials,
     load_ticker_map,
     resolve_company,
     resolve_ticker_for_security,
@@ -1854,7 +1851,11 @@ def _company_panel_skeleton():
 _COMPANY_SKELETON_ID = "company-skeleton"
 
 
-def _company_tracker_children():
+# What the Companies view opens on when nothing else was picked.
+_DEFAULT_TICKER = "AAPL"
+
+
+def _company_tracker_children(initial_ticker=None):
     financials_1, valuation_1 = _financials_valuation_blocks("")
     return [
         # Kept here (not inside the per-ticker blocks) because callbacks
@@ -1963,7 +1964,7 @@ def _company_tracker_children():
                     style={"position": "relative"},
                     children=[
                         html.Label("Ticker or company name"),
-                        dcc.Input(id="company-input", type="text", value="AAPL",
+                        dcc.Input(id="company-input", type="text", value=initial_ticker or _DEFAULT_TICKER,
                                   placeholder="e.g. AAPL or Apple",
                                   autoComplete="off", n_submit=0,
                                   style={"width": "220px", "display": "block", "color": "var(--text)"}),
@@ -3111,7 +3112,7 @@ def _manager_tracker_children():
                     style={"position": "relative"},
                     children=[
                         html.Label("Investment manager name"),
-                        dcc.Input(id="manager-input", type="text", value="Berkshire Hathaway",
+                        dcc.Input(id="manager-input", type="text", value=_DEFAULT_MANAGER,
                                   placeholder="e.g. Berkshire Hathaway",
                                   autoComplete="off", n_submit=0,
                                   style={"width": "260px", "display": "block", "color": "var(--text)"}),
@@ -3271,6 +3272,38 @@ def _manager_tracker_children():
 _CHAMBER_ROSTER_FN = {"house": list_all_house_members, "senate": list_all_senators,
                       "president": lambda session=None: [PRESIDENT_CANDIDATE]}
 _CHAMBER_DEFAULT_KEY_PREFIX = {"house": "house|Pelosi|", "senate": "", "president": ""}
+
+
+# What the Managers view opens on.
+_DEFAULT_MANAGER = "Berkshire Hathaway"
+_DEFAULT_MANAGER_CIK = "1067983"
+_PRESIDENT_SLUG = "donald-trump"
+
+
+def _manager_route(cik):
+    """What the URL needs to know about a manager (see "URL routing")."""
+    return {"slug": seo_pages.manager_slug(cik), "is_default": str(cik) == _DEFAULT_MANAGER_CIK}
+
+
+def _politician_route(key):
+    """Same, for a "chamber|last|first" key."""
+    if not key:
+        return None
+    slug = _PRESIDENT_SLUG if key.startswith("president|") else seo_pages.politician_slug(key)
+    _, last, first = key.split("|", 2)
+    return {"slug": slug, "name": f"{first} {last}".strip(),
+            "is_default": key.startswith(_CHAMBER_DEFAULT_KEY_PREFIX["house"])}
+
+
+def _route_politician_key(route):
+    """The member a URL asks for, as a "chamber|last|first" key, or None."""
+    if not route or route.get("view") != "politician" or not route.get("load"):
+        return None
+    if not route.get("id"):
+        return _politician_dropdown_options("house")[1]
+    if route["id"] == _PRESIDENT_SLUG:
+        return _politician_dropdown_key(PRESIDENT_CANDIDATE)
+    return seo_pages.politician_key(route["id"])
 
 
 def _politician_dropdown_key(c):
@@ -3530,6 +3563,8 @@ def _politician_tracker_children(initial_pending=None):
             ],
         ),
         dcc.Store(id="politician-positions-full", data=[]),
+        # The shown member's URL name -- see "URL routing".
+        dcc.Store(id="politician-route", data=None),
     ]
 
 
@@ -3644,6 +3679,50 @@ app.index_string = """<!DOCTYPE html>
         </footer>
     </body>
 </html>"""
+
+
+# The app's pages share index_string; this points each one's title/canonical
+# at itself, or at its crawlable seo_pages.py version where there is one.
+_TICKER_PATH_RE = re.compile(r"/companies/([A-Za-z0-9.\-]{1,12})")
+
+
+def _page_head(path):
+    """(title, canonical path) of an app URL."""
+    path = path.rstrip("/")
+    if path == "/companies":
+        return "Company Financials & Valuations | Stockpick", path
+    if m := _TICKER_PATH_RE.fullmatch(path):
+        ticker = m[1].upper()
+        return f"{ticker} Stock Price, Financials & Valuation | Stockpick", f"/companies/{ticker}"
+    if path == "/congress":
+        return app.title, "/politicians"
+    if path.startswith("/managers/"):
+        slug = path.removeprefix("/managers/").lower()
+        cik = seo_pages.manager_cik(slug)
+        if cik and seo_pages.manager_slug(cik) == slug:
+            return app.title, f"/manager/{slug}"
+    if path.startswith("/politicians/"):
+        slug = path.removeprefix("/politicians/").lower()
+        if seo_pages.politician_key(slug):
+            return app.title, f"/politician/{slug}"
+    return app.title, "/"
+
+
+_base_interpolate_index = app.interpolate_index
+
+
+def _interpolate_index(**kwargs):
+    title, canonical = _page_head(flask.request.path if flask.has_request_context() else "/")
+    page = _base_interpolate_index(**{**kwargs, "title": html_lib.escape(title)})
+    return (page.replace(f'<link rel="canonical" href="{_SITE_URL}/">',
+                         f'<link rel="canonical" href="{_SITE_URL}{canonical}">')
+            .replace(f'<meta property="og:url" content="{_SITE_URL}/">',
+                     f'<meta property="og:url" content="{_SITE_URL}{canonical}">')
+            .replace(f'<meta property="og:title" content="{app.title}">',
+                     f'<meta property="og:title" content="{html_lib.escape(title)}">'))
+
+
+app.interpolate_index = _interpolate_index
 # gunicorn's entry point in production is "dash_app:server" -- it imports
 # this module and serves this Flask app directly, never calling app.run()
 # below, so debug mode (and the dev-tools UI it enables) only ever exist
@@ -6020,12 +6099,14 @@ app.layout = html.Div(
         # The portfolio id the open pf-note was written for, if a note came
         # with switching to it (see hide_portfolio_note).
         dcc.Store(id="pf-note-owner", data=None),
-        # storage_type="session": a refresh keeps whichever tracker was
-        # open, but a brand-new tab/session lands back on _DEFAULT_VIEW.
-        # Nothing reads this store server-side (see the clientside nav
-        # callback below) -- it exists purely so other future callbacks
-        # have a single source of truth for "which view is active".
-        dcc.Store(id="active-view", storage_type="session", data=_DEFAULT_VIEW),
+        # Which view is open. Not persisted: the URL is what brings a
+        # refreshed page back to the same place (see "URL routing").
+        dcc.Store(id="active-view", data=_DEFAULT_VIEW),
+        # What the URL asks for -- see assets/routes.js's request(). "route"
+        # is what the server callbacks act on; "route-pop" is how routes.js
+        # reports a back/forward.
+        dcc.Store(id="route", data=None),
+        dcc.Store(id="route-pop", data=None),
         # Kept in sync with the #app-shell mobile breakpoint (768px, see
         # custom.css) by the clientside callback below -- update_price_chart
         # reads it to turn off the price chart's click-drag zoom-box on
@@ -6166,16 +6247,20 @@ app.layout = html.Div(
     Output("company-panel", "children"),
     Input("active-view", "data"),
     State("company-panel", "children"),
+    State("pending-company-selection", "data"),
     prevent_initial_call=True,
 )
-def build_company_panel(active_view, existing_children):
+def build_company_panel(active_view, existing_children, pending_ticker):
     # The panel starts out holding _company_panel_skeleton, which counts as
     # "not built yet" -- only real content already there means skip.
     is_skeleton = isinstance(existing_children, dict) and \
         (existing_children.get("props") or {}).get("id") == _COMPANY_SKELETON_ID
     if active_view != "company" or (existing_children and not is_skeleton):
         raise PreventUpdate
-    return html.Div(id="company-content", style=_APP_CONTENT_STYLE, children=_company_tracker_children())
+    # A company already picked is built in from the start, rather than loading
+    # the default one first only to replace it.
+    return html.Div(id="company-content", style=_APP_CONTENT_STYLE,
+                    children=_company_tracker_children(pending_ticker))
 
 
 @app.callback(
@@ -6183,11 +6268,13 @@ def build_company_panel(active_view, existing_children):
     Input("active-view", "data"),
     State("politician-panel", "children"),
     State("pending-member-selection", "data"),
+    State("route", "data"),
     prevent_initial_call=True,
 )
-def build_politician_panel(active_view, existing_children, pending):
+def build_politician_panel(active_view, existing_children, pending, route):
     if active_view != "politician" or existing_children:
         raise PreventUpdate
+    pending = pending or _route_politician_key(route)
     return html.Div(style=_APP_CONTENT_STYLE, children=_politician_tracker_children(pending))
 
 
@@ -6659,6 +6746,10 @@ def select_global_search_result(company_clicks, manager_clicks, member_clicks, h
 def apply_pending_company_selection(pending_ticker, _panel_children, current_n_submit, current_value):
     if not pending_ticker:
         raise PreventUpdate
+    # The panel was just built with this ticker, so it's loading already.
+    if ("company-panel.children" in ctx.triggered_prop_ids and not current_n_submit
+            and pending_ticker == current_value):
+        raise PreventUpdate
     # Only suppress on an actual value change -- see select_mover.
     return pending_ticker, (current_n_submit or 0) + 1, pending_ticker != current_value
 
@@ -7091,9 +7182,7 @@ def _run_company_lookup(query, years):
         return _run_etf_lookup(company["ticker"]), None
 
     try:
-        rows, title, ticker, debt_warning = fetch_growth_data(
-            query, years=years, session=_session,
-        )
+        financials = fetch_financials(query, years=years, session=_session)
     except CompanyLookupError as e:
         return _empty_company_outputs(str(e)), (e.candidates or None)
     except CompanyDataError as e:
@@ -7130,47 +7219,39 @@ def _run_company_lookup(query, years):
     except requests.RequestException as e:
         return _empty_company_outputs(f"Network error talking to SEC EDGAR: {e}"), None
 
+    rows, title, ticker = financials["rows"], financials["title"], financials["ticker"]
     # No "Found: ..." line -- the page header already names the company,
     # so status-msg only carries the debt warning (if any).
-    status = debt_warning or ""
+    status = financials["debt_warning"] or ""
 
-    # Resolved to a single exact ticker above, so reuse it here (skips
-    # re-doing name resolution and guarantees all three statements match
-    # the same company that produced `rows`). Raw periods/line_items are
-    # kept (not just the display-formatted records) so _dcf_defaults can
-    # read actual numbers out of them below.
+    # Raw periods/line_items are kept (not just the display-formatted
+    # records) so _dcf_defaults can read actual numbers out of them below.
     is_data, is_columns = [], EMPTY_COLS
     is_periods, is_line_items = [], []
-    try:
-        is_periods, is_line_items, _, _ = fetch_income_statement_data(
-            ticker, years=years, session=_session,
-        )
+    if isinstance(financials["income"], CompanyDataError):
+        status += f"\nIncome statement unavailable: {financials['income']}"
+    else:
+        is_periods, is_line_items = financials["income"]
         is_data = financial_table_records(is_periods, is_line_items)
         is_columns = financial_table_columns(is_periods)
-    except (CompanyLookupError, CompanyDataError, requests.RequestException) as e:
-        status += f"\nIncome statement unavailable: {e}"
 
     bs_data, bs_columns = [], EMPTY_COLS
     bs_periods, bs_line_items = [], []
-    try:
-        bs_periods, bs_line_items, mrq_period, _, _ = fetch_balance_sheet_data(
-            ticker, years=years, session=_session,
-        )
+    if isinstance(financials["balance"], CompanyDataError):
+        status += f"\nBalance sheet unavailable: {financials['balance']}"
+    else:
+        bs_periods, bs_line_items, mrq_period = financials["balance"]
         bs_data = financial_table_records(bs_periods, bs_line_items)
         bs_columns = financial_table_columns(bs_periods, mrq_period)
-    except (CompanyLookupError, CompanyDataError, requests.RequestException) as e:
-        status += f"\nBalance sheet unavailable: {e}"
 
     cf_data, cf_columns = [], EMPTY_COLS
     cf_periods, cf_line_items = [], []
-    try:
-        cf_periods, cf_line_items, _, _ = fetch_cash_flow_data(
-            ticker, years=years, session=_session,
-        )
+    if isinstance(financials["cash_flow"], CompanyDataError):
+        status += f"\nCash flow statement unavailable: {financials['cash_flow']}"
+    else:
+        cf_periods, cf_line_items = financials["cash_flow"]
         cf_data = financial_table_records(cf_periods, cf_line_items)
         cf_columns = financial_table_columns(cf_periods)
-    except (CompanyLookupError, CompanyDataError, requests.RequestException) as e:
-        status += f"\nCash flow statement unavailable: {e}"
 
     dcf_defaults = _dcf_defaults(ticker, title, rows, is_periods, is_line_items,
                                   bs_periods, bs_line_items, cf_periods, cf_line_items)
@@ -9614,7 +9695,12 @@ def _manager_found_status(name, result):
     Output("download-positions-btn", "disabled"),
     Output("manager-positions-meta", "data"),
     Output("manager-summary-tiles", "children"),
+    Output("manager-input", "value", allow_duplicate=True),
+    Output("suppress-next-manager-suggestions", "data", allow_duplicate=True),
     Input("manager-input", "n_submit"),
+    # The page's URL (see "URL routing"). Loading its manager here, rather
+    # than in a callback of its own, keeps the page load to one lookup.
+    Input("route", "data"),
     State("manager-input", "value"),
     # This callback's own "manager-suggestions" output is itself declared
     # allow_duplicate=True (update_manager_suggestions owns it primarily),
@@ -9624,13 +9710,34 @@ def _manager_found_status(name, result):
     # opt-in for "fire on load anyway."
     prevent_initial_call="initial_duplicate",
 )
-def generate_manager(_n_submit, query):
+def generate_manager(n_submit, route, query):
+    if ctx.triggered_id == "manager-input" and n_submit:
+        return (*_manager_search_outputs(query), no_update, no_update)
+    route = route or {}
+    is_manager_route = route.get("view") == "manager" and route.get("load")
+    if not is_manager_route and not route.get("initial", True):
+        raise PreventUpdate  # back/forward to something else
+    cik = seo_pages.manager_cik(route["id"]) if is_manager_route and route.get("id") else None
+    if cik is None:
+        # value/suppress only when going back to the default from another manager.
+        return (*_manager_search_outputs(_DEFAULT_MANAGER),
+                *((_DEFAULT_MANAGER, True) if is_manager_route else (no_update, no_update)))
+    outputs = _manager_search_outputs(cik=cik)
+    name = (outputs[9] or {}).get("name")
+    return (*outputs, *((name, True) if name else (no_update, no_update)))
+
+
+def _manager_search_outputs(query=None, cik=None):
+    """generate_manager's results for a manager name, or for a CIK."""
+    if cik is not None:
+        query = f"CIK {cik}"
     if not query or not query.strip():
         return ("Enter an investment manager name.", _EMPTY_BAR_LIST, _EMPTY_BAR_LIST, [], None, None, [],
                 _POSITIONS_PAGE_SIZE, True, None, [])
 
     try:
-        result = fetch_manager_comparison(query, session=_session)
+        result = (fetch_manager_comparison_by_cik(cik, session=_session) if cik is not None
+                  else fetch_manager_comparison(query, session=_session))
     except ManagerLookupError as e:
         if e.candidates:
             return (str(e), _EMPTY_BAR_LIST, _EMPTY_BAR_LIST, [], _render_candidates(e.candidates, query), None,
@@ -9649,7 +9756,7 @@ def generate_manager(_n_submit, query):
     increases = [_manager_row_to_record(r, companies) for r in result["top_increases"]]
     decreases = [_manager_row_to_record(r, companies) for r in result["top_decreases"]]
     all_positions = [_all_positions_row_to_record(r, companies) for r in result["all_positions"]]
-    meta = {"cik": result["cik"], "name": result["resolved_name"],
+    meta = {"cik": result["cik"], "name": result["resolved_name"], **_manager_route(result["cik"]),
             "truncated": result.get("positions_truncated", False),
             "latest_period": result["latest_period"], "period": result["latest_period"]}
     return (status, _build_delta_bar_list(increases, True), _build_delta_bar_list(decreases, False),
@@ -9722,7 +9829,7 @@ def select_manager_candidate(candidate_clicks, suggestion_clicks, top_buy_manage
     increases = [_manager_row_to_record(r, companies) for r in result["top_increases"]]
     decreases = [_manager_row_to_record(r, companies) for r in result["top_decreases"]]
     all_positions = [_all_positions_row_to_record(r, companies) for r in result["all_positions"]]
-    meta = {"cik": result["cik"], "name": result["resolved_name"],
+    meta = {"cik": result["cik"], "name": result["resolved_name"], **_manager_route(result["cik"]),
             "truncated": result.get("positions_truncated", False),
             "latest_period": result["latest_period"], "period": result["latest_period"]}
     # Setting manager-input's value below re-triggers update_manager_suggestions
@@ -10152,6 +10259,7 @@ def _generate_president():
     Output("politician-positions-full", "data"),
     Output("president-summary-tiles", "children"),
     Output("politician-note", "children"),
+    Output("politician-route", "data"),
     Input("politician-input", "value"),
     # "politician-positions-table" has other callbacks (filter_politician_
     # positions, clear_politician_filters) writing to it with
@@ -10164,6 +10272,10 @@ def _generate_president():
     prevent_initial_call="initial_duplicate",
 )
 def generate_politician(dropdown_value):
+    return (*_politician_outputs(dropdown_value), _politician_route(dropdown_value))
+
+
+def _politician_outputs(dropdown_value):
     if not dropdown_value:
         return "Select a member of Congress.", [], [], [], [], [], _POLITICIAN_NOTE
     if dropdown_value.startswith("president|"):
@@ -10615,6 +10727,94 @@ def _view_switch_values(view):
             _sidebar_nav_row_style(view == "manager"), _sidebar_nav_dot_style(view == "manager"),
             _sidebar_nav_row_style(view == "politician"), _sidebar_nav_dot_style(view == "politician"),
             _sidebar_nav_row_style(view == "company"), _sidebar_nav_dot_style(view == "company"))
+
+
+# ---------------------------------------------------------------------------
+# URL routing -- see assets/routes.js
+# ---------------------------------------------------------------------------
+# URL -> app, on page load and back/forward. One callback for both, and one
+# that writes every store the rest of the app reacts to itself: on page load,
+# a clientside callback chained off another's output doesn't fire reliably.
+app.clientside_callback(
+    """
+    function(_load, pop) {
+        const nu = window.dash_clientside.no_update;
+        const routes = window.stockpickRoutes;
+        const isPop = !!pop;  // null until the first back/forward
+        const route = isPop ? pop : routes.initial();
+        const viewValues = %(views)s;
+        const nViewOutputs = viewValues["manager"].length;
+        const switching = route.view !== routes.currentView();
+        if (isPop && switching) requestAnimationFrame(function () { window.scrollTo(0, 0); });
+        return [
+            // Back/forward to a company is handled by pending-company-selection.
+            !isPop || (route.load && route.view !== "company") ? route : nu,
+            ...(switching ? viewValues[route.view] : Array(nViewOutputs).fill(nu)),
+            route.load && route.view === "company" ? (route.id || %(ticker)s) : nu,
+            route.load && route.id ? route.view : nu,
+        ];
+    }
+    """ % {"views": json.dumps({v: _view_switch_values(v) for v in ("manager", "company", "politician", "portfolio")}),
+           "ticker": json.dumps(_DEFAULT_TICKER)},
+    Output("route", "data"),
+    *_VIEW_SWITCH_OUTPUTS,
+    Output("pending-company-selection", "data", allow_duplicate=True),
+    Output("scroll-to-lookup-trigger", "data", allow_duplicate=True),
+    Input("page-load-trigger", "data"),
+    Input("route-pop", "data"),
+    prevent_initial_call="initial_duplicate",
+)
+
+
+@app.callback(
+    Output("pending-member-selection", "data", allow_duplicate=True),
+    Input("route", "data"),
+    prevent_initial_call=True,
+)
+def open_route_politician(route):
+    key = _route_politician_key(route)
+    if not key:
+        raise PreventUpdate
+    return key
+
+
+# App -> URL: report what's open to routes.js. Separate callbacks because
+# ticker-store and politician-route only exist once their panel is built.
+app.clientside_callback(
+    """function(view) { window.stockpickRoutes.set("view", view || "manager"); }""",
+    Input("active-view", "data"),
+)
+app.clientside_callback(
+    """
+    function(meta) {
+        if (!meta) return;
+        window.stockpickRoutes.set("manager",
+            {id: meta.slug || String(meta.cik), isDefault: meta.is_default, label: meta.name});
+    }
+    """,
+    Input("manager-positions-meta", "data"),
+)
+app.clientside_callback(
+    """
+    function(route) {
+        if (!route) return;
+        window.stockpickRoutes.set("politician",
+            {id: route.slug, isDefault: route.is_default, label: route.name});
+    }
+    """,
+    Input("politician-route", "data"),
+)
+_REPORT_TICKER_JS = """
+    function(value) {
+        const ticker = value && value.ticker ? value.ticker : value;
+        if (!ticker) return;
+        window.stockpickRoutes.set("company", {id: ticker, isDefault: ticker === %s, label: ticker});
+    }
+""" % json.dumps(_DEFAULT_TICKER)
+# The pick itself, so the URL changes right away...
+app.clientside_callback(_REPORT_TICKER_JS, Input("pending-company-selection", "data"))
+# ...and what actually loaded, which also covers the Companies view's own search.
+app.clientside_callback(_REPORT_TICKER_JS, Input("ticker-store", "data"))
 
 
 def _pf_panel_open(style):
