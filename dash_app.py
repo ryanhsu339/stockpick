@@ -83,6 +83,7 @@ from thirteenf import (
     fetch_manager_comparison_for_period,
     latest_13f_filing_date,
     load_top_buys,
+    manager_estimated_return_pct,
     quarter_ends_back,
     search_managers,
 )
@@ -2724,7 +2725,26 @@ def _build_delta_bar_list(records, up):
     return [_build_delta_bar_row(r, max_abs, up) for r in records]
 
 
-def _manager_summary_tiles(all_positions):
+def _manager_return_tile(comparison):
+    """Est. return over the quarter on screen -- the same figure the Best
+    Performing Funds card ranks by (thirteenf.manager_estimated_return_pct).
+    "—" for past quarters, or when too little of the portfolio is priced."""
+    period, previous = comparison.get("latest_period"), comparison.get("previous_period")
+    try:
+        label = f"Est. Q{(date.fromisoformat(period).month - 1) // 3 + 1} Return"
+    except (TypeError, ValueError):
+        label = "Est. Return"
+    ret = manager_estimated_return_pct(comparison)
+    if ret is None:
+        return _kpi_tile(label, None, title="Not available: only the latest quarter is estimated, and only when "
+                                            "at least 90% of the portfolio can be priced.")
+    return _kpi_tile(label, f"{ret:+.1f}%",
+                     title=f"Estimated return from {_quarter_end_label(previous)} to {_quarter_end_label(period)} "
+                           "on the 13F portfolio as of the start of the quarter, as if held unchanged and "
+                           "ignoring trading during the quarter.")
+
+
+def _manager_summary_tiles(all_positions, comparison):
     if not all_positions:
         return []
     aum_m = sum(r.get("value_m") or 0 for r in all_positions)
@@ -2739,6 +2759,7 @@ def _manager_summary_tiles(all_positions):
         _kpi_tile("Top 5 Weight", f"{top5_weight:.1f}%" if all_positions else None),
         _kpi_tile("New Positions", str(new_count)),
         _kpi_tile("Turnover", f"{turnover * 100:.1f}%" if turnover is not None else None),
+        _manager_return_tile(comparison),
     ]
 
 
@@ -4245,7 +4266,7 @@ _PF_HIDDEN = {"display": "none"}
 _PF_COLORS = [f"oklch(0.72 0.11 {h})" for h in (150, 235, 70, 300, 25, 195, 110, 270, 340, 45)]
 _PF_RANGES = [("1D", "1D"), ("1W", "1W"), ("1M", "1M"), ("3M", "3M"), ("6M", "6M"), ("YTD", "YTD"),
               ("1Y", "1Y"), ("3Y", "3Y"), ("ALL", "Max")]
-_PF_DEFAULT_RANGE = "1Y"
+_PF_DEFAULT_RANGE = "1D"
 _PF_RANGE_PHRASE = {"1D": "today", "1W": "past week", "1M": "past month", "3M": "past 3 months",
                     "6M": "past 6 months", "YTD": "year to date", "1Y": "past year", "3Y": "past 3 years",
                     "ALL": "since you started"}
@@ -9762,7 +9783,7 @@ def _manager_search_outputs(query=None, cik=None):
     return (status, _build_delta_bar_list(increases, True), _build_delta_bar_list(decreases, False),
             all_positions[:_POSITIONS_PAGE_SIZE], None, None,
             all_positions, min(_POSITIONS_PAGE_SIZE, len(all_positions)), not all_positions, meta,
-            _manager_summary_tiles(all_positions))
+            _manager_summary_tiles(all_positions, result))
 
 
 @app.callback(
@@ -9839,7 +9860,7 @@ def select_manager_candidate(candidate_clicks, suggestion_clicks, top_buy_manage
             all_positions[:_POSITIONS_PAGE_SIZE], None, None,
             result["resolved_name"], True,
             all_positions, min(_POSITIONS_PAGE_SIZE, len(all_positions)), not all_positions, meta,
-            _manager_summary_tiles(all_positions), scroll)
+            _manager_summary_tiles(all_positions, result), scroll)
 
 
 def _quarter_option_label(iso):
@@ -9917,7 +9938,7 @@ def load_manager_quarter(period, meta):
     return (status, _build_delta_bar_list(increases, True), _build_delta_bar_list(decreases, False),
             all_positions[:_POSITIONS_PAGE_SIZE], all_positions,
             min(_POSITIONS_PAGE_SIZE, len(all_positions)), not all_positions, new_meta,
-            _manager_summary_tiles(all_positions), no_update)
+            _manager_summary_tiles(all_positions, result), no_update)
 
 
 # "Top Buys (Q4 2025)" etc. -- names the quarter on screen, the latest one

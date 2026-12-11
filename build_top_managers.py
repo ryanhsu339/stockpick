@@ -14,6 +14,8 @@ data/thirteenf_top_buys.json and data/thirteenf_top_managers.json.
    more managers than the live app could hold in memory. Stock splits are
    detected across the whole pool first (thirteenf_splits.json, also used
    by the live app's own lookups) and every comparison restated for them.
+   The pool's median quarter-end prices go to thirteenf_prices.json, for
+   the live app's estimated return on any one manager.
 3. Keeps only the top --snapshot-n (default 300) of those comparisons in
    thirteenf_top_managers.json, one manager per line, which the live app
    reads one line at a time for instant manager lookups (see
@@ -38,8 +40,8 @@ from thirteenf import (_MANAGER_RANKING_PATH, _SPLITS_PATH, _TOP_BUYS_PATH, _TOP
                        apply_split_adjustments, build_top_managers, detect_split_factors,
                        NOTABLE_FUND_CIKS, best_estimated_returns, fetch_sec_13f_ranking, headline_moves,
                        largest_managers_top_buys,
-                       newest_filings_top_buys,
-                       top_buys_across_managers, write_top_managers_snapshot)
+                       newest_filings_top_buys, quarter_end_prices,
+                       top_buys_across_managers, truncated_manager_returns, write_quarter_end_prices, write_top_managers_snapshot)
 
 # Only the top of the ranking is ever used; the full list (~9,000 filers)
 # would just bloat the repo.
@@ -146,6 +148,7 @@ def main():
     extra = [{"cik": cik, "name": name, "value_b": None}
              for cik, name in NOTABLE_FUND_CIKS.items() if cik not in pooled]
     results, failures = build_top_managers([m["cik"] for m in pool + extra])
+    rest_positions = {cik: c.pop("rest_positions") for cik, c in results.items() if "rest_positions" in c}
     names = {m["cik"]: m["name"] for m in managers + extra}
     print(f"Built {len(results)} of the top {args.pool_n}; {len(failures)} failed:")
     for cik, error in failures.items():
@@ -196,6 +199,10 @@ def main():
     _TOP_BUYS_PATH.write_text(json.dumps(top_buys, indent=1), encoding="utf-8")
     print(f"Wrote {len(top_buys['conviction'])} conviction and {len(top_buys['fund_size'])} fund-size "
           f"top buys to {_TOP_BUYS_PATH}")
+    prices = quarter_end_prices(results)
+    write_quarter_end_prices(prices, splits.get("latest_period"), splits.get("previous_period"),
+                             truncated_manager_returns(results, rest_positions, splits, prices))
+    print(f"Wrote quarter-end prices for {len(prices)} securities")
     write_top_managers_snapshot(snapshot)
     print(f"Wrote {len(snapshot)} of the top {args.snapshot_n} 13F filers to {_TOP_MANAGERS_SNAPSHOT_PATH}")
 

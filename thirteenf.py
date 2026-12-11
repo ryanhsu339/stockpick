@@ -1025,7 +1025,14 @@ def _snapshot_comparison(session, cik, comparison_top_n):
     all_positions = comparison["all_positions"]
     truncated = len(all_positions) > _MAX_SNAPSHOT_POSITIONS
     if truncated:
-        comparison = {**comparison, "all_positions": all_positions[:_MAX_SNAPSHOT_POSITIONS]}
+        # The rest of last quarter's holdings, just for the estimated return
+        # (build_top_managers.py takes this back out of the comparison):
+        # without them the biggest funds fall short of _RETURN_MIN_COVERAGE.
+        rest = [{k: p[k] for k in ("issuer", "cusip", "shares_m", "prev_shares_m", "share_price",
+                                   "prev_share_price")}
+                for p in all_positions[_MAX_SNAPSHOT_POSITIONS:] if p["prev_shares_m"]]
+        comparison = {**comparison, "all_positions": all_positions[:_MAX_SNAPSHOT_POSITIONS],
+                      "rest_positions": rest}
     comparison["positions_truncated"] = truncated
     return _round_floats(comparison)
 
@@ -1647,26 +1654,12 @@ _RETURN_MIN_PRICE_QUOTES = 3
 BEST_RETURNS_N = 50  # how many the Managers tab's Best Performing Funds card can scroll through
 
 
-def best_estimated_returns(comparisons, top_n=BEST_RETURNS_N,
-                           min_public_equity_portfolio_m=_MIN_PUBLIC_EQUITY_PORTFOLIO_M):
-    """The `top_n` managers by estimated quarterly return on their
-    previous-quarter 13F portfolio: every position held at the previous
-    quarter-end, priced at both quarter-ends, as if it were held unchanged
-    through the quarter --
-
-        sum(prev_shares * (latest_price - prev_price)) / sum(prev_shares * prev_price)
-
-    Prices are the median share price (value / shares) every manager in
-    `comparisons` reported for that CUSIP at each quarter-end -- robust to
-    one filer's reporting error, and it still prices a position this
-    manager sold out of entirely (no latest price of its own) as long as
-    others held it. Falls back to the manager's own price where fewer than
-    _RETURN_MIN_PRICE_QUOTES managers reported one. An estimate only: it
-    ignores trading within the quarter, dividends, and fees, and 13F covers
-    long US-listed equity only. Expects split-adjusted comparisons (see
-    apply_split_adjustments). Each row: cik, manager_name, est_return_pct,
-    equity_aum_m (previous quarter), positions, coverage_pct,
-    top_contributor, previous_period, latest_period."""
+def quarter_end_prices(comparisons):
+    """{cusip: [previous quarter-end price, latest quarter-end price]}: the
+    median share price (value / shares) every manager in `comparisons`
+    reported for that CUSIP at each quarter-end, or None for an end fewer
+    than _RETURN_MIN_PRICE_QUOTES managers reported. CUSIPs with neither
+    price are left out."""
     cur_quotes, prev_quotes = {}, {}
     for comparison in comparisons.values():
         for row in comparison.get("all_positions", []):
@@ -1682,49 +1675,150 @@ def best_estimated_returns(comparisons, top_n=BEST_RETURNS_N,
         mid = len(prices) // 2
         return prices[mid] if len(prices) % 2 else (prices[mid - 1] + prices[mid]) / 2
 
+    medians = {cusip: [median_price(prev_quotes, cusip), median_price(cur_quotes, cusip)]
+               for cusip in set(cur_quotes) | set(prev_quotes)}
+    return {cusip: pair for cusip, pair in medians.items() if any(pair)}
+
+
+def estimated_return(comparison, prices):
+    """One manager's estimated quarterly return on their previous-quarter
+    13F portfolio: every position held at the previous quarter-end, priced
+    at both quarter-ends, as if it were held unchanged through the quarter --
+
+        sum(prev_shares * (latest_price - prev_price)) / sum(prev_shares * prev_price)
+
+    `prices` is quarter_end_prices' medians -- robust to one filer's
+    reporting error, and they still price a position this manager sold out
+    of entirely (no latest price of its own) as long as others held it.
+    Falls back to the manager's own price where there's no median. An
+    estimate only: it ignores trading within the quarter, dividends, and
+    fees, and 13F covers long US-listed equity only. Expects a
+    split-adjusted comparison (see apply_split_adjustments).
+
+    None if under _RETURN_MIN_COVERAGE of the portfolio could be priced."""
+    held = [r for r in comparison.get("all_positions", []) if r.get("prev_shares_m")]
+    # Total previous-quarter portfolio, recovered from any one position's
+    # value and weight (the same derivation _pooled_buys uses) -- not
+    # just the sum of `held`, which the snapshot's position cap can cut short.
+    sized = next((r for r in held if r.get("prev_value_m") and r.get("prev_portfolio_pct")), None)
+    if sized is None:
+        return None
+    total_prev_m = sized["prev_value_m"] / (sized["prev_portfolio_pct"] / 100)
+    gain = base = 0.0
+    contributions = []
+    for row in held:
+        median_prev, median_cur = prices.get(row["cusip"]) or (None, None)
+        prev_price = median_prev or row.get("prev_share_price")
+        cur_price = median_cur or (row.get("share_price") if row.get("shares_m") else None)
+        if not prev_price or not cur_price:
+            continue
+        if not 1 / _RETURN_MAX_PRICE_RATIO <= cur_price / prev_price <= _RETURN_MAX_PRICE_RATIO:
+            continue
+        position_gain = row["prev_shares_m"] * (cur_price - prev_price)
+        gain += position_gain
+        base += row["prev_shares_m"] * prev_price
+        contributions.append((position_gain, row["issuer"]))
+    if not base or base / total_prev_m < _RETURN_MIN_COVERAGE:
+        return None
+    top_gain, top_issuer = max(contributions)
+    return {
+        "est_return_pct": gain / base * 100,
+        "equity_aum_m": total_prev_m,
+        "positions": len(contributions),
+        "coverage_pct": min(100.0, base / total_prev_m * 100),
+        "top_contributor": top_issuer,
+        "top_contributor_pct": top_gain / base * 100,
+    }
+
+
+def best_estimated_returns(comparisons, top_n=BEST_RETURNS_N,
+                           min_public_equity_portfolio_m=_MIN_PUBLIC_EQUITY_PORTFOLIO_M):
+    """The `top_n` managers by estimated_return, of those with a big enough
+    portfolio and at least _RETURN_MIN_POSITIONS priced positions. Each row:
+    cik, manager_name, est_return_pct, equity_aum_m (previous quarter),
+    positions, coverage_pct, top_contributor, previous_period,
+    latest_period."""
+    prices = quarter_end_prices(comparisons)
     results = []
     for cik, comparison in comparisons.items():
-        held = [r for r in comparison.get("all_positions", []) if r.get("prev_shares_m")]
-        # Total previous-quarter portfolio, recovered from any one position's
-        # value and weight (the same derivation _pooled_buys uses) -- not
-        # just the sum of `held`, which the snapshot's position cap can cut short.
-        sized = next((r for r in held if r.get("prev_value_m") and r.get("prev_portfolio_pct")), None)
-        if sized is None:
+        est = estimated_return(comparison, prices)
+        if (est is None or est["equity_aum_m"] < min_public_equity_portfolio_m
+                or est["positions"] < _RETURN_MIN_POSITIONS):
             continue
-        total_prev_m = sized["prev_value_m"] / (sized["prev_portfolio_pct"] / 100)
-        if total_prev_m < min_public_equity_portfolio_m:
-            continue
-        gain = base = 0.0
-        contributions = []
-        for row in held:
-            prev_price = median_price(prev_quotes, row["cusip"]) or row.get("prev_share_price")
-            cur_price = median_price(cur_quotes, row["cusip"]) or (
-                row.get("share_price") if row.get("shares_m") else None)
-            if not prev_price or not cur_price:
-                continue
-            if not 1 / _RETURN_MAX_PRICE_RATIO <= cur_price / prev_price <= _RETURN_MAX_PRICE_RATIO:
-                continue
-            position_gain = row["prev_shares_m"] * (cur_price - prev_price)
-            gain += position_gain
-            base += row["prev_shares_m"] * prev_price
-            contributions.append((position_gain, row["issuer"]))
-        if len(contributions) < _RETURN_MIN_POSITIONS or not base or base / total_prev_m < _RETURN_MIN_COVERAGE:
-            continue
-        top_gain, top_issuer = max(contributions)
         results.append({
             "cik": cik,
             "manager_name": comparison.get("manager_name", ""),
-            "est_return_pct": gain / base * 100,
-            "equity_aum_m": total_prev_m,
-            "positions": len(contributions),
-            "coverage_pct": min(100.0, base / total_prev_m * 100),
-            "top_contributor": top_issuer,
-            "top_contributor_pct": top_gain / base * 100,
+            **est,
             "previous_period": comparison.get("previous_period"),
             "latest_period": comparison.get("latest_period"),
         })
     results.sort(key=lambda r: r["est_return_pct"], reverse=True)
     return results[:top_n]
+
+
+# quarter_end_prices over the weekly job's whole ~1000-manager pool, so the
+# live app can work out any one manager's estimated return.
+_PRICES_PATH = Path(__file__).parent / "data" / "thirteenf_prices.json"
+_prices_cache = None
+
+
+def truncated_manager_returns(comparisons, rest_positions, splits, prices):
+    """{cik: est_return_pct or None} for the managers whose all_positions is
+    capped, from their complete holdings: the split-adjusted `comparisons`
+    plus `rest_positions` ({cik: the raw rows past the cap}, see
+    _snapshot_comparison)."""
+    factors = splits.get("factors") or {}
+    returns = {}
+    for cik, rest in rest_positions.items():
+        comparison = comparisons.get(cik)
+        periods = (splits.get("latest_period"), splits.get("previous_period"))
+        if comparison is None or (comparison.get("latest_period"), comparison.get("previous_period")) != periods:
+            continue
+        rest = [_split_adjusted_position(p, factors[p["cusip"]]) if p["cusip"] in factors else p for p in rest]
+        est = estimated_return({**comparison, "all_positions": comparison["all_positions"] + rest}, prices)
+        returns[cik] = est["est_return_pct"] if est else None
+    return returns
+
+
+def write_quarter_end_prices(prices, latest_period, previous_period, returns=None):
+    rounded = {cusip: [p and float(f"{p:.6g}") for p in pair] for cusip, pair in sorted(prices.items())}
+    _PRICES_PATH.write_text(
+        json.dumps({"latest_period": latest_period, "previous_period": previous_period, "returns": returns or {},
+                    "prices": rounded}, separators=(",", ":")), encoding="utf-8")
+
+
+def _load_quarter_end_prices():
+    global _prices_cache
+    if _prices_cache is None:
+        try:
+            with open(_PRICES_PATH, encoding="utf-8") as f:
+                _prices_cache = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            _prices_cache = {}
+    return _prices_cache
+
+
+def manager_estimated_return_pct(comparison):
+    """The Managers tab's Est. Return for one manager lookup's comparison
+    (with its "cik"), in percent, or None. Only for the quarter pair
+    thirteenf_prices.json covers: older quarters have neither prices from
+    other managers nor split adjustments, so a 10-for-1 split would read
+    as a 90% loss. A manager on the Best Performing Funds card gets that
+    card's own figure, so the two always agree."""
+    data = _load_quarter_end_prices()
+    periods = (comparison.get("latest_period"), comparison.get("previous_period"))
+    if not data.get("prices") or periods != (data.get("latest_period"), data.get("previous_period")):
+        return None
+    for r in load_top_buys()["best_returns"]:
+        if (str(r["cik"]) == str(comparison.get("cik"))
+                and (r.get("latest_period"), r.get("previous_period")) == periods):
+            return r["est_return_pct"]
+    # Only the top positions of the very biggest funds are on hand here.
+    returns = data.get("returns") or {}
+    if str(comparison.get("cik")) in returns:
+        return returns[str(comparison["cik"])]
+    est = estimated_return(comparison, data["prices"])
+    return est["est_return_pct"] if est else None
 
 
 # Both card lists for the Managers tab, precomputed by build_top_managers.py
