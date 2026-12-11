@@ -1277,6 +1277,51 @@ h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin: 8px 0 4
 h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.005em; margin: 28px 0 8px; }
 p  { line-height: 1.55; text-wrap: pretty; }
 
+/* Look Up a Manager's card (see _manager_tracker_children). */
+.mgr-card {
+    margin-top: 16px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.mgr-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 32px;
+    padding: 20px 22px 24px;
+}
+.mgr-id { flex: 1 1 300px; min-width: 0; }
+.mgr-stats {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    gap: 16px 40px;
+}
+.mgr-moves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+.mgr-moves > div { padding: 20px 22px; min-width: 0; }
+.mgr-moves > div + div { border-left: 1px solid var(--border); }
+.mgr-moves-title { font-size: 16px; margin: 0 0 10px; color: var(--text); }
+.mgr-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 22px;
+}
+@media (max-width: 900px) {
+    .mgr-head, .mgr-filters { padding-left: 16px; padding-right: 16px; }
+    .mgr-stats { flex-basis: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mgr-moves { grid-template-columns: minmax(0, 1fr); }
+    .mgr-moves > div { padding: 16px; }
+    .mgr-moves > div + div { border-left: none; border-top: 1px solid var(--border); }
+}
+
 /* Tables: mono tabular figures, first column stays in the UI sans */
 .dash-spreadsheet td.dash-cell,
 .dash-spreadsheet th.dash-header {
@@ -2543,4 +2588,15 @@ details summary { cursor: pointer; color: var(--body-text); font-size: 13px; }
         grid-template-columns: 82px 46px minmax(0, 1fr);
         padding: 10px 16px;
     }
+}
+/* The positions table sits flush in the card: no frame of its own, and
+   hairline rows (DataTable resets --border to lightgrey on its container). */
+.mgr-card .dash-table-container {
+    border: none;
+    border-top: 1px solid var(--table-line);
+    border-radius: 0;
+}
+#all-positions-table table { --border: var(--table-line); }
+@media (min-width: 901px) and (max-width: 1250px) {
+    .mgr-stats { flex-basis: 100%; gap: 16px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }

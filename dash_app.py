@@ -2736,29 +2736,66 @@ def _manager_return_tile(comparison):
         label = "Est. Return"
     ret = manager_estimated_return_pct(comparison)
     if ret is None:
-        return _kpi_tile(label, None, title="Not available: only the latest quarter is estimated, and only when "
-                                            "at least 90% of the portfolio can be priced.")
-    return _kpi_tile(label, f"{ret:+.1f}%",
-                     title=f"Estimated return from {_quarter_end_label(previous)} to {_quarter_end_label(period)} "
-                           "on the 13F portfolio as of the start of the quarter, as if held unchanged and "
-                           "ignoring trading during the quarter.")
+        return _manager_stat(label, None, "not available",
+                             title="Not available: only the latest quarter is estimated, and only when "
+                                   "at least 90% of the portfolio can be priced.")
+    return _manager_stat(label, f"{ret:+.1f}%", "if held unchanged",
+                         title=f"Estimated return from {_quarter_end_label(previous)} to {_quarter_end_label(period)} "
+                               "on the 13F portfolio as of the start of the quarter, as if held unchanged and "
+                               "ignoring trading during the quarter.")
+
+
+def _manager_stat(label, value, sub="", title=None):
+    """One of the figures in the manager card's header."""
+    stat = html.Div([
+        html.Div(label, style={**_KPI_TILE_LABEL_STYLE, "fontSize": "10px", "whiteSpace": "nowrap"}),
+        html.Div(value if value is not None else "—",
+                 style={"fontFamily": _MONO, "fontSize": "19px", "lineHeight": "1.3", "color": "var(--text)",
+                        "whiteSpace": "nowrap", "marginTop": "4px"}),
+        html.Div(sub, style={"fontSize": "12px", "color": "var(--body-text)", "marginTop": "4px"}),
+    ])
+    if title:
+        stat.title = title
+    return stat
+
+
+def _manager_total_m(positions):
+    """The quarter's whole portfolio value ($M), from its heaviest position's
+    value and weight -- a sum would miss everything past the cap on a huge
+    fund's list (see thirteenf._MAX_SNAPSHOT_POSITIONS)."""
+    top = max(positions, key=lambda r: r.get("portfolio_pct") or 0)
+    return top["value_m"] / (top["portfolio_pct"] / 100) if top.get("value_m") and top.get("portfolio_pct") else None
+
+
+def _manager_new_exited_stat(all_positions, comparison):
+    new = sum(1 for r in all_positions if r.get("shares_m") and not r.get("prev_shares_m"))
+    if comparison.get("positions_truncated"):
+        # Only the heaviest positions are listed, so every exit (weight 0)
+        # and the smaller new ones are missing.
+        return _manager_stat("New / Exited", f"{new}+ / —", "positions",
+                             title="Only this fund's largest positions are loaded: new positions are a minimum, "
+                                   "and exits aren't counted.")
+    exited = sum(1 for r in all_positions if r.get("prev_shares_m") and not r.get("shares_m"))
+    return _manager_stat("New / Exited", f"{new} / {exited}", "positions")
 
 
 def _manager_summary_tiles(all_positions, comparison):
     if not all_positions:
         return []
-    aum_m = sum(r.get("value_m") or 0 for r in all_positions)
+    total_m = _manager_total_m(all_positions)
     # all_positions is already sorted by portfolio_pct descending (see
     # thirteenf.build_holdings_comparison), so the first 5 are the top 5.
     top5_weight = sum(r.get("portfolio_pct") or 0 for r in all_positions[:5])
-    new_count = sum(1 for r in all_positions if r.get("delta_shares_pct") is None)
-    turnover = (sum(abs(r.get("delta_shares_value_m") or 0) for r in all_positions) / aum_m
-                if aum_m else None)
+    listed_m = sum(r.get("value_m") or 0 for r in all_positions)
+    turnover = (sum(abs(r.get("delta_shares_value_m") or 0) for r in all_positions) / listed_m * 100
+                if listed_m else None)
     return [
-        _kpi_tile("Equity AUM", _fmt_big_dollars(aum_m * 1e6) if aum_m else None),
-        _kpi_tile("Top 5 Weight", f"{top5_weight:.1f}%" if all_positions else None),
-        _kpi_tile("New Positions", str(new_count)),
-        _kpi_tile("Turnover", f"{turnover * 100:.1f}%" if turnover is not None else None),
+        _manager_stat("Equity AUM", _fmt_big_dollars(total_m * 1e6) if total_m else None),
+        _manager_stat("Top 5 Weight", f"{top5_weight:.1f}%",
+                      "concentrated" if top5_weight >= 50 else "moderate" if top5_weight >= 25 else "diversified"),
+        _manager_new_exited_stat(all_positions, comparison),
+        _manager_stat("Turnover", f"{turnover:.1f}%" if turnover is not None else None,
+                      "" if turnover is None else "low" if turnover < 10 else "moderate" if turnover < 30 else "high"),
         _manager_return_tile(comparison),
     ]
 
@@ -3156,52 +3193,36 @@ def _manager_tracker_children():
                 ),
             ],
         ),
-        dcc.Loading(
-            custom_spinner=html.Div(className="spinner"),
-            children=html.Div(id="manager-status-msg", style={"marginTop": "16px", "whiteSpace": "pre-wrap"}),
-        ),
         html.Div(id="manager-candidates", style={"marginTop": "8px"}),
-        # Filled in by generate_manager/select_manager_candidate once a
-        # manager's loaded (empty/hidden until then, same as the KPI grid
-        # on the Company Tracker).
-        html.Div(id="manager-summary-tiles",
-                 style={"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(150px,1fr))",
-                        "gap": "10px", "marginTop": "16px"}),
-        html.P("Top holding increases and decreases quarter-over-quarter, from SEC 13F-HR filings.",
-               style={**_PARA_STYLE, "marginTop": "24px"}),
-        html.Div(
-            style={"display": "flex", "gap": "24px", "flexWrap": "wrap"},
-            children=[
-                html.Div(
-                    style={"flex": "1 1 420px", "minWidth": "0"},
-                    children=[
-                        html.H3("Top Buys", id="manager-increases-heading", style=_HEADER_STYLE),
-                        html.P(_MANAGER_NOTE, style={**_PARA_STYLE, "fontSize": "13px"}),
-                        html.Div(id="increases-table-container"),
-                    ],
-                ),
-                html.Div(
-                    style={"flex": "1 1 420px", "minWidth": "0"},
-                    children=[
-                        html.H3("Top Sells", id="manager-decreases-heading", style=_HEADER_STYLE),
-                        html.P(_MANAGER_NOTE, style={**_PARA_STYLE, "fontSize": "13px"}),
-                        html.Div(id="decreases-table-container"),
-                    ],
-                ),
-            ],
-        ),
-        html.H3("All Equity Positions", style={**_HEADER_STYLE, "marginTop": "40px"}),
         dcc.Download(id="download-positions-csv"),
-        html.P("Every current or prior-quarter holding, ranked by portfolio weight, with "
-               "quarter-over-quarter share/value/allocation changes.",
-               style={**_PARA_STYLE, "fontSize": "13px"}),
-        # Filter chips apply instantly (no Calculate step) -- "All" doubles
-        # as the old "Clear Filters" button, since it's just another chip.
         dcc.Store(id="position-filter-chip", data="all"),
-        html.Div(
-            style={"display": "flex", "gap": "8px", "alignItems": "center", "flexWrap": "wrap",
-                   "marginTop": "8px"},
-            children=[
+        # One card (.mgr-* in custom.css): who the manager is and key
+        # figures, then Top Buys | Top Sells, then the positions table.
+        html.Div(className="mgr-card", children=[
+            html.Div(className="mgr-head", children=[
+                html.Div(className="mgr-id", children=dcc.Loading(
+                    custom_spinner=html.Div(className="spinner"),
+                    children=html.Div(id="manager-status-msg", style={"whiteSpace": "pre-wrap"}),
+                )),
+                # Filled in by generate_manager/select_manager_candidate
+                # once a manager's loaded.
+                html.Div(id="manager-summary-tiles", className="mgr-stats"),
+            ]),
+            html.Div(className="mgr-moves", children=[
+                html.Div([
+                    html.H3("Top Buys", id="manager-increases-heading", className="mgr-moves-title",
+                            title=_MANAGER_NOTE),
+                    html.Div(id="increases-table-container"),
+                ]),
+                html.Div([
+                    html.H3("Top Sells", id="manager-decreases-heading", className="mgr-moves-title",
+                            title=_MANAGER_NOTE),
+                    html.Div(id="decreases-table-container"),
+                ]),
+            ]),
+            # Filter chips apply instantly (no Calculate step) -- "All" doubles
+            # as the old "Clear Filters" button, since it's just another chip.
+            html.Div(className="mgr-filters", children=[
                 html.Span("Show", style={"fontSize": "12px", "color": "var(--body-text)", "marginRight": "4px"}),
                 *[
                     html.Div(label, id=f"chip-{key}", n_clicks=0, style=_position_chip_style(key == "all"))
@@ -3209,11 +3230,8 @@ def _manager_tracker_children():
                 ],
                 html.Button("Export CSV", id="download-positions-btn", n_clicks=0, disabled=True,
                             style={"marginLeft": "auto", "fontSize": "12px"}),
-            ],
-        ),
-        html.Div(
-            style={"marginTop": "12px"},
-            children=dash_table.DataTable(
+            ]),
+            dash_table.DataTable(
                 id="all-positions-table",
                 columns=ALL_POSITIONS_COLUMNS,
                 data=[],
@@ -3265,7 +3283,7 @@ def _manager_tracker_children():
                         "textDecoration": "underline", "cursor": "pointer"},
                    ]},
             ),
-        ),
+        ]),
         dcc.Store(id="suppress-next-manager-suggestions", data=False),
         dcc.Store(id="manager-search-debounced", data=""),
         # Infinite scroll for the positions table: only the first
@@ -9691,17 +9709,22 @@ def sort_top_buys(sort_key, records):
 _EMPTY_BAR_LIST = _build_delta_bar_list([], True)
 
 
-# Manager status line once a lookup succeeds: the fund's name at the
-# section heading's size (h3 in custom.css), then its CIK and the two
-# quarters compared at the line's usual size.
-_MANAGER_NAME_STYLE = {"fontSize": "20px", "fontWeight": "600", "letterSpacing": "-0.005em",
-                       "color": _HEADER_TEXT_COLOR}
+_MANAGER_NAME_STYLE = {"fontSize": "28px", "fontWeight": "600", "letterSpacing": "-0.02em", "lineHeight": "1.2",
+                       "margin": "6px 0", "color": _HEADER_TEXT_COLOR}
 
 
 def _manager_found_status(name, result):
-    return [html.Span(name, style=_MANAGER_NAME_STYLE),
-            # Non-breaking space: "(CIK 1067983)" wraps as one piece on a phone.
-            html.Span(f" (CIK {result['cik']}) — {result['latest_period']} vs {result['previous_period']}")]
+    """The manager card's top-left once a lookup succeeds."""
+    # Past quarters' comparisons don't carry a filing date.
+    filed = result.get("latest_filing_date")
+    when = (f"Filed {_quarter_end_label(filed)}" if filed
+            else f"Quarter ended {_quarter_end_label(result['latest_period'])}")
+    held = sum(1 for r in result["all_positions"] if r.get("shares_m"))
+    count = f"{held:,}{'+' if result.get('positions_truncated') else ''} position{'' if held == 1 else 's'}"
+    small = {"fontSize": "13px", "color": "var(--body-text)"}
+    return [html.Div(f"Manager · CIK {int(result['cik']):010d}", style=small),
+            html.Div(name, style=_MANAGER_NAME_STYLE),
+            html.Div(f"{when} · {count}", style=small)]
 
 
 @app.callback(
