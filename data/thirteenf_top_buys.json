@@ -2106,6 +2106,27 @@
  ],
  "newest": [
   {
+   "issuer": "EXXONMOBIL HOLDINGS CORP (COM SHS)",
+   "cusip": "30233Q108",
+   "shares_m": 0.2126,
+   "prev_shares_m": 0.0,
+   "delta_shares_pct": null,
+   "delta_shares_value_m": 34.6045,
+   "share_price": 162.7498,
+   "prev_share_price": null,
+   "value_m": 34.6045,
+   "prev_value_m": 0.0,
+   "delta_value_pct": null,
+   "portfolio_pct": 0.5806,
+   "prev_portfolio_pct": 0.0,
+   "delta_pct": 0.5806,
+   "manager_name": "World Investment Advisors",
+   "cik": "1652594",
+   "filing_date": "2026-12-09",
+   "delta_shares_value_pct_of_portfolio": 0.5806,
+   "total_portfolio_value_m": 5960.127454357561
+  },
+  {
    "issuer": "ISHARES TR (CORE S&P500 ETF)",
    "cusip": "464287200",
    "shares_m": 1.6324,
@@ -3133,27 +3154,6 @@
    "filing_date": "2026-11-16",
    "delta_shares_value_pct_of_portfolio": 0.6172944079626657,
    "total_portfolio_value_m": 66776.11115261074
-  },
-  {
-   "issuer": "HCA HEALTHCARE INC",
-   "cusip": "40412C101",
-   "shares_m": 0.9782,
-   "prev_shares_m": 0.0071,
-   "delta_shares_pct": 13612.069,
-   "delta_shares_value_m": 396.5163,
-   "share_price": 426.74,
-   "prev_share_price": 389.9058,
-   "value_m": 417.4452,
-   "prev_value_m": 2.7816,
-   "delta_value_pct": 14907.4427,
-   "portfolio_pct": 0.651,
-   "prev_portfolio_pct": 0.0043,
-   "delta_pct": 0.6467,
-   "manager_name": "BROWN ADVISORY INC",
-   "cik": "1345929",
-   "filing_date": "2026-11-16",
-   "delta_shares_value_pct_of_portfolio": 0.6183616707055202,
-   "total_portfolio_value_m": 64123.6866359447
   }
  ],
  "best_returns": [
@@ -3208,12 +3208,12 @@
   {
    "cik": "1480751",
    "manager_name": "Amova Asset Management Americas, Inc.",
-   "est_return_pct": 14.295172305197685,
+   "est_return_pct": 14.295172173131137,
    "equity_aum_m": 7747.344817630642,
    "positions": 274,
-   "coverage_pct": 99.97817642359497,
+   "coverage_pct": 99.97817653911842,
    "top_contributor": "10X GENOMICS INC-CLASS A",
-   "top_contributor_pct": 2.815693136194929,
+   "top_contributor_pct": 2.8156931329414334,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3256,12 +3256,12 @@
   {
    "cik": "1426196",
    "manager_name": "CAPSTONE INVESTMENT ADVISORS, LLC",
-   "est_return_pct": 10.635400202896635,
+   "est_return_pct": 10.635400647694743,
    "equity_aum_m": 10925.59444869903,
    "positions": 361,
-   "coverage_pct": 90.10769780583685,
+   "coverage_pct": 90.10769744356826,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 6.114349751923557,
+   "top_contributor_pct": 6.114349776505663,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3328,12 +3328,12 @@
   {
    "cik": "1923739",
    "manager_name": "Harvest Portfolios Group Inc.",
-   "est_return_pct": 7.3142620680682295,
+   "est_return_pct": 7.314271189913766,
    "equity_aum_m": 7092.173208592483,
    "positions": 267,
    "coverage_pct": 100.0,
    "top_contributor": "STRATEGY INC (CL A NEW)",
-   "top_contributor_pct": 2.9109693336693065,
+   "top_contributor_pct": 2.9109695883842908,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3364,12 +3364,12 @@
   {
    "cik": "1649647",
    "manager_name": "EDMOND DE ROTHSCHILD HOLDING S.A.",
-   "est_return_pct": 6.776470620997258,
+   "est_return_pct": 6.776469797226261,
    "equity_aum_m": 7584.748102139408,
    "positions": 458,
-   "coverage_pct": 99.44051807650102,
+   "coverage_pct": 99.44051858943827,
    "top_contributor": "VEEVA SYS INC (CL A COM)",
-   "top_contributor_pct": 1.6854890170093801,
+   "top_contributor_pct": 1.6854890083152367,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3388,19 +3388,19 @@
   {
    "cik": "932974",
    "manager_name": "LORING WOLCOTT & COOLIDGE FIDUCIARY ADVISORS LLP/MA",
-   "est_return_pct": 6.494645725753072,
+   "est_return_pct": 6.494638937805449,
    "equity_aum_m": 10303.301375743577,
    "positions": 492,
-   "coverage_pct": 99.4624785594065,
+   "coverage_pct": 99.4624848969383,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.5217637061048994,
+   "top_contributor_pct": 2.5217635454236365,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
   {
    "cik": "1535602",
    "manager_name": "BANQUE PICTET & CIE SA",
-   "est_return_pct": 6.44782595619059,
+   "est_return_pct": 6.447825860180078,
    "equity_aum_m": 9719.798882241814,
    "positions": 318,
    "coverage_pct": 100.0,
@@ -3412,7 +3412,7 @@
   {
    "cik": "1578242",
    "manager_name": "Circle Wealth Management, LLC",
-   "est_return_pct": 6.396463409369904,
+   "est_return_pct": 6.396463405652978,
    "equity_aum_m": 7959.238430771931,
    "positions": 253,
    "coverage_pct": 99.71643059397906,
@@ -3424,19 +3424,19 @@
   {
    "cik": "937729",
    "manager_name": "Fayez Sarofim & Co",
-   "est_return_pct": 6.375790813811044,
+   "est_return_pct": 6.375827380982011,
    "equity_aum_m": 42539.950751820616,
    "positions": 299,
-   "coverage_pct": 99.93592317278488,
+   "coverage_pct": 99.93588881936006,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.7210546873045343,
+   "top_contributor_pct": 2.7210556226796903,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
   {
    "cik": "1138995",
    "manager_name": "GLENVIEW CAPITAL MANAGEMENT, LLC",
-   "est_return_pct": 6.3364357858209885,
+   "est_return_pct": 6.33643560174528,
    "equity_aum_m": 5006.125673917086,
    "positions": 42,
    "coverage_pct": 99.99933437134308,
@@ -3482,6 +3482,18 @@
    "latest_period": "2026-09-30"
   },
   {
+   "cik": "1615423",
+   "manager_name": "Compagnie Lombard Odier SCmA",
+   "est_return_pct": 5.934667964580612,
+   "equity_aum_m": 9247.899080341973,
+   "positions": 439,
+   "coverage_pct": 99.9234686901805,
+   "top_contributor": "MICROSOFT CORP",
+   "top_contributor_pct": 2.2772377005933437,
+   "previous_period": "2026-06-30",
+   "latest_period": "2026-09-30"
+  },
+  {
    "cik": "1600177",
    "manager_name": "Employees Provident Fund Board",
    "est_return_pct": 5.796146591848316,
@@ -3506,18 +3518,6 @@
    "latest_period": "2026-09-30"
   },
   {
-   "cik": "1615423",
-   "manager_name": "Compagnie Lombard Odier SCmA",
-   "est_return_pct": 5.775543479908357,
-   "equity_aum_m": 9247.899080341973,
-   "positions": 438,
-   "coverage_pct": 98.68214455371775,
-   "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.30588310686206,
-   "previous_period": "2026-06-30",
-   "latest_period": "2026-09-30"
-  },
-  {
    "cik": "1510481",
    "manager_name": "Sarasin & Partners LLP",
    "est_return_pct": 5.681520924966041,
@@ -3532,7 +3532,7 @@
   {
    "cik": "1123274",
    "manager_name": "Bank Pictet & Cie (Europe) AG",
-   "est_return_pct": 5.527181349796124,
+   "est_return_pct": 5.527181327558931,
    "equity_aum_m": 5116.88659678233,
    "positions": 204,
    "coverage_pct": 100.0,
@@ -3556,36 +3556,36 @@
   {
    "cik": "1789082",
    "manager_name": "Crake Asset Management LLP",
-   "est_return_pct": 5.49191302556056,
+   "est_return_pct": 5.491913025560562,
    "equity_aum_m": 4179.222359077292,
    "positions": 23,
-   "coverage_pct": 99.99994113552523,
+   "coverage_pct": 99.9999411355252,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 3.2325674950084737,
+   "top_contributor_pct": 3.2325674950084746,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
   {
    "cik": "1325447",
    "manager_name": "First Eagle Investment Management, LLC",
-   "est_return_pct": 5.3911577297499775,
+   "est_return_pct": 5.391156642702568,
    "equity_aum_m": 59905.714682981095,
    "positions": 413,
-   "coverage_pct": 99.85240223205076,
+   "coverage_pct": 99.8524032619692,
    "top_contributor": "WORKDAY INC (CL A)",
-   "top_contributor_pct": 1.0037548139558885,
+   "top_contributor_pct": 1.0037548036027517,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
   {
    "cik": "1908765",
    "manager_name": "Performance Wealth Partners, LLC",
-   "est_return_pct": 5.366192440946369,
+   "est_return_pct": 5.366193379579915,
    "equity_aum_m": 4026.481909977993,
    "positions": 234,
-   "coverage_pct": 99.97903227775842,
+   "coverage_pct": 99.97903149283002,
    "top_contributor": "APPLE INC",
-   "top_contributor_pct": 4.265529960620161,
+   "top_contributor_pct": 4.265529994108539,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3688,7 +3688,7 @@
   {
    "cik": "1556915",
    "manager_name": "ARGA Investment Management, LP",
-   "est_return_pct": 4.4975613188625,
+   "est_return_pct": 4.497561304064498,
    "equity_aum_m": 3919.9135215511333,
    "positions": 121,
    "coverage_pct": 99.98812348720004,
@@ -3734,6 +3734,18 @@
    "latest_period": "2026-09-30"
   },
   {
+   "cik": "2056095",
+   "manager_name": "Banque Transatlantique SA",
+   "est_return_pct": 4.222246199614589,
+   "equity_aum_m": 4655.6847376847745,
+   "positions": 429,
+   "coverage_pct": 100.0,
+   "top_contributor": "MICROSOFT CORP",
+   "top_contributor_pct": 3.1551877094434153,
+   "previous_period": "2026-06-30",
+   "latest_period": "2026-09-30"
+  },
+  {
    "cik": "1730896",
    "manager_name": "United Super Pty Ltd in its capacity as Trustee for the Construction & Building Unions Superannuation Fund",
    "est_return_pct": 4.209551231381619,
@@ -3742,18 +3754,6 @@
    "coverage_pct": 99.9988579640956,
    "top_contributor": "MICROSOFT CORP",
    "top_contributor_pct": 1.5872033190311476,
-   "previous_period": "2026-06-30",
-   "latest_period": "2026-09-30"
-  },
-  {
-   "cik": "1775715",
-   "manager_name": "MILFORD FUNDS LTD",
-   "est_return_pct": 4.208215563136157,
-   "equity_aum_m": 6140.522293818606,
-   "positions": 91,
-   "coverage_pct": 99.73343474975928,
-   "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.3224430469312707,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   }
