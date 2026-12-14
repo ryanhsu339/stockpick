@@ -54,6 +54,7 @@ import accounts
 import portfolio as portfolio_data
 from fund_holdings import fetch_top_holdings
 import seo_pages
+import social_brief
 import tracking
 from company_growth_calc import (
     CompanyDataError,
@@ -1146,6 +1147,12 @@ _SUGGESTION_ROW_STYLE = {
 }
 
 
+# News card polling (see update_news): every 2s while social_brief's
+# background run is pending, giving up after 2 minutes.
+_NEWS_POLL_MS = 2000
+_NEWS_POLL_MAX = 60
+
+
 def _financials_valuation_blocks(suffix):
     """One ticker's Financials tabs and its Valuation/DCF panel, returned
     as two separate lists of children: (financials, valuation). Built once
@@ -1288,6 +1295,21 @@ def _financials_valuation_blocks(suffix):
     dcf_row_children = [dcf_assumptions_panel, dcf_chart_column]
 
     return [
+        # Hidden until update_news has something to show (see _news_outputs):
+        # a "Loading" line while social_brief runs its ~5-20s background
+        # search, then the card. Stays hidden when that finds nothing.
+        html.Div(
+            id=f"news-wrap{suffix}",
+            style={"display": "none"},
+            children=[
+                html.H3("News", style={**_HEADER_STYLE, "marginBottom": "4px"}),
+                html.Div(id=f"news-body{suffix}"),
+                # Enabled only while a run is pending; max_intervals caps the
+                # wait at 2 minutes.
+                dcc.Interval(id=f"news-poll{suffix}", interval=_NEWS_POLL_MS, disabled=True,
+                             max_intervals=_NEWS_POLL_MAX),
+            ],
+        ),
         # Hidden until update_earnings_chart finds earnings history for the
         # loaded ticker (funds and recent IPOs have none).
         html.Div(
@@ -2162,13 +2184,14 @@ def _company_tracker_children(initial_ticker=None):
             style={"display": "flex", "flexWrap": "wrap", "gap": "32px", "alignItems": "flex-start",
                    "marginTop": "24px"},
             children=[
-                # financials_1[0] is the Earnings block, which loads off the
-                # fast ticker store -- kept outside the Financials spinner so
-                # it isn't hidden while the slower SEC lookup finishes.
+                # financials_1[:2] are the News and Earnings blocks, which
+                # load off the fast ticker store -- kept outside the
+                # Financials spinner so they aren't hidden while the slower
+                # SEC lookup finishes.
                 html.Div(style={"flex": "1", "minWidth": "0"}, children=[
-                    financials_1[0],
+                    *financials_1[:2],
                     html.Div(style={"position": "relative"},
-                             children=[_section_loading_overlay("financials-loading"), *financials_1[1:]]),
+                             children=[_section_loading_overlay("financials-loading"), *financials_1[2:]]),
                 ]),
                 # Hidden until Compare mode is on (see render_compare_mode).
                 html.Div(id="financials-col-2", style={"flex": "1", "minWidth": "0", "display": "none"},
@@ -9161,6 +9184,171 @@ def update_earnings_chart_2(store, theme, mobile):
     if not store and ctx.triggered_id != "ticker-store-2":
         raise PreventUpdate
     return _earnings_outputs(store, theme, mobile, suffix="-2")
+
+
+# --- News card (above Earnings) ---------------------------------------------
+# Built from social_brief's digest: top headlines, then a row of three tiles
+# (StockTwits sentiment, Polymarket odds, the busiest discussion thread).
+# All of it is internet text, so
+# it's only ever put into plain components (never Markdown), and
+# social_brief has already dropped any link that isn't http(s).
+
+_NEWS_HEADLINES = 5
+_NEWS_MUTED_STYLE = {"fontSize": "12px", "color": "var(--body-text)"}
+_NEWS_LIST_STYLE = {"listStyle": "none", "padding": "0", "margin": "0",
+                    "display": "flex", "flexDirection": "column", "gap": "10px"}
+
+
+def _news_link(text, href, style=None):
+    return html.A(text, href=href, target="_blank", rel="noopener noreferrer",
+                  className="news-link", style=style)
+
+
+def _news_date(iso):
+    """'2026-12-11' -> 'Dec 11'."""
+    try:
+        d = date.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return ""
+    return f"{d:%b} {d.day}"
+
+
+def _news_ago(fetched_at):
+    mins = max(0, int((time.time() - (fetched_at or 0)) // 60))
+    if mins < 1:
+        return "just now"
+    if mins < 60:
+        return f"{mins} min ago"
+    hours = mins // 60
+    return f"{hours} hour{'s' if hours > 1 else ''} ago"
+
+
+def _news_meta(*parts):
+    return html.Div(" · ".join(p for p in parts if p), style=_NEWS_MUTED_STYLE)
+
+
+def _news_article_rows(articles):
+    return html.Ul(style=_NEWS_LIST_STYLE, children=[
+        html.Li([_news_link(a["title"], a["url"], {"fontWeight": "600", "fontSize": "14px"}),
+                 _news_meta(a["publisher"], _news_date(a["date"]))])
+        for a in articles])
+
+
+def _news_tile(label, children):
+    return html.Div(style={**_KPI_TILE_STYLE, "gap": "8px"},
+                    children=[html.Span(label, style=_KPI_TILE_LABEL_STYLE), *children])
+
+
+def _news_sentiment_tile(s):
+    tagged = s["bullish"] + s["bearish"]
+    if not tagged:
+        return None
+    pct = round(100 * s["bullish"] / tagged)
+    bullish = pct >= 50
+    return _news_tile("StockTwits sentiment", [
+        html.Span(f"{pct}% bullish" if bullish else f"{100 - pct}% bearish",
+                  style={**_KPI_TILE_VALUE_STYLE, "color": "var(--up)" if bullish else "var(--down)"}),
+        html.Div(className="news-sentiment-bar", children=[
+            html.Div(style={"width": f"{pct}%", "backgroundColor": "var(--up)"}),
+            html.Div(style={"width": f"{100 - pct}%", "backgroundColor": "var(--down)"}),
+        ]),
+        html.Span(f"{s['bullish']} bullish · {s['bearish']} bearish of the last {s['sample']} posts",
+                  style=_KPI_TILE_SUB_STYLE),
+    ])
+
+
+def _news_market_line(m):
+    return html.Div(style={"display": "flex", "gap": "10px", "alignItems": "baseline",
+                           "justifyContent": "space-between"},
+                    children=[_news_link(m["question"], m["url"], {"fontSize": "13px"}),
+                              html.B(f"{m['odds'] * 100:.0f}%",
+                                     style={"fontFamily": "'IBM Plex Mono', monospace",
+                                            "color": "var(--text)", "whiteSpace": "nowrap"})])
+
+
+def _news_markets_tile(markets):
+    return _news_tile("Polymarket odds", [_news_market_line(m) for m in markets[:2]])
+
+
+def _news_discussion_meta(t):
+    return _news_meta(t["source"], _news_date(t["date"]),
+                      f"{t['points']:,} points" if t["points"] else "",
+                      f"{t['comments']:,} comments" if t["comments"] else "")
+
+
+def _news_discussion_tile(threads):
+    top = max(threads, key=lambda t: (t["comments"] + t["points"], t["date"]))
+    return _news_tile("Most-discussed thread", [
+        _news_link(top["title"], top["thread_url"], {"fontSize": "13px", "fontWeight": "600"}),
+        _news_discussion_meta(top),
+    ])
+
+
+def _news_card(d):
+    tiles = [t for t in (
+        _news_sentiment_tile(d["sentiment"]) if d.get("sentiment") else None,
+        _news_markets_tile(d["markets"]) if d.get("markets") else None,
+        _news_discussion_tile(d["discussions"]) if d.get("discussions") else None,
+    ) if t is not None]
+    children = [_news_meta("Last 30 days", f"updated {_news_ago(d.get('fetched_at'))}")]
+    if d.get("news"):
+        children.append(html.Div(style={"marginTop": "12px"},
+                                 children=_news_article_rows(d["news"][:_NEWS_HEADLINES])))
+    if tiles:
+        children.append(html.Div(className="news-tiles", children=tiles))
+    return children
+
+
+def _news_loading():
+    return html.Div(style={**_NEWS_MUTED_STYLE, "display": "flex", "alignItems": "center", "gap": "8px"},
+                    children=[html.Div(className="spinner news-spinner"),
+                              "Searching news, prediction markets and social posts…"])
+
+
+def _news_outputs(store, n_intervals):
+    """(wrap style, body, poll disabled, poll n_intervals) for one ticker."""
+    hidden = {"display": "none"}
+    shown = {"marginBottom": "24px"}
+    from_poll = ctx.triggered_id is not None and str(ctx.triggered_id).startswith("news-poll")
+    reset = no_update if from_poll else 0
+    if not store or not store.get("ticker"):
+        return hidden, None, True, reset
+    state, digest = social_brief.lookup(store["ticker"])
+    if state == "pending":
+        if from_poll and (n_intervals or 0) >= _NEWS_POLL_MAX:
+            return hidden, None, True, reset  # gave up waiting
+        # On a poll tick the spinner's already showing -- don't re-send it.
+        return shown, no_update if from_poll else _news_loading(), False, reset
+    if state != "ready" or social_brief.is_empty(digest):
+        return hidden, None, True, reset
+    return shown, _news_card(digest), True, reset
+
+
+@app.callback(
+    Output("news-wrap", "style"),
+    Output("news-body", "children"),
+    Output("news-poll", "disabled"),
+    Output("news-poll", "n_intervals"),
+    Input("ticker-store", "data"),
+    Input("news-poll", "n_intervals"),
+)
+def update_news(store, n_intervals):
+    return _news_outputs(store, n_intervals)
+
+
+@app.callback(
+    Output("news-wrap-2", "style"),
+    Output("news-body-2", "children"),
+    Output("news-poll-2", "disabled"),
+    Output("news-poll-2", "n_intervals"),
+    Input("ticker-store-2", "data"),
+    Input("news-poll-2", "n_intervals"),
+)
+def update_news_2(store, n_intervals):
+    # Nothing to show until Compare mode has a second ticker.
+    if not store and ctx.triggered_id != "ticker-store-2":
+        raise PreventUpdate
+    return _news_outputs(store, n_intervals)
 
 
 # Compare mode's second ticker: same KPI tiles, but no second page header

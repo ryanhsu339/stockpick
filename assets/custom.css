@@ -2600,3 +2600,16 @@ details summary { cursor: pointer; color: var(--body-text); font-size: 13px; }
 @media (min-width: 901px) and (max-width: 1250px) {
     .mgr-stats { flex-basis: 100%; gap: 16px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* News card above Earnings (dash_app._news_card). Headline links read as
+   text until hovered; the tile row reuses the KPI tile look. */
+.news-link { color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.news-link:hover { color: var(--accent); text-decoration: underline; }
+.news-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+}
+.news-sentiment-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--border); }
+.spinner.news-spinner { width: 14px; height: 14px; border-width: 2px; flex: none; }

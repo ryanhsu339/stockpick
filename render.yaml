@@ -4,7 +4,12 @@ services:
     runtime: python
     plan: starter
     healthCheckPath: /
-    buildCommand: pip install -r requirements.txt
+    # build_social_engine.sh fetches the last30days engine and compiles the
+    # news tool for the News card (social_brief.py). It never fails the build.
+    # To switch the card off, add SOCIAL_NEWS_ENABLED=0 in Render's dashboard
+    # (deliberately not listed under envVars, where a Blueprint sync would
+    # reset it).
+    buildCommand: pip install -r requirements.txt && bash scripts/build_social_engine.sh
     # No --preload: dash_app is ~230MB resident after import (snapshot
     # caches), and preloading in the gunicorn master means master + forked
     # worker can approach 2x that on a 512MB starter instance as the worker's
