@@ -31,6 +31,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -392,6 +393,7 @@ def get_brief(ticker: str, company: str | None = None, days: int = 30, limit: in
 # --- Cache and background runs (for the app) --------------------------------
 
 FRESH_SECONDS = 3 * 3600       # served without a refresh
+NO_NEWS_FRESH_SECONDS = 15 * 60  # same, for a digest without news (often a fetch problem)
 MAX_AGE_SECONDS = 24 * 3600    # served (while refreshing) up to this old
 RETRY_AFTER_SECONDS = 10 * 60  # after a failed run
 _MAX_WORKERS = 2               # ~80MB each; Render's instance has 512MB
@@ -456,9 +458,38 @@ def _remember(t: str, digest: dict) -> None:
         _memory.popitem(last=False)
 
 
+_tool_checked = False
+
+
+def _log_news_tool_once() -> None:
+    """Say once per process whether news-rss-pp-cli is findable -- without
+    it the card silently has no headlines."""
+    global _tool_checked
+    if _tool_checked:
+        return
+    _tool_checked = True
+    found = shutil.which("news-rss-pp-cli", path=_child_path())
+    if found:
+        _log.warning("social_brief: news tool found at %s", found)
+    else:
+        _log.warning("social_brief: news-rss-pp-cli not found (looked in ./bin, $GOBIN, ~/go/bin "
+                     "and PATH); the News card will have no headlines")
+
+
+def _log_missing_news(t: str, report: dict) -> None:
+    status = (report.get("source_status") or {}).get("news_rss")
+    state = status.get("state") if isinstance(status, dict) else status
+    error = (report.get("errors_by_source") or {}).get("news_rss", "")
+    _log.warning("social_brief: no news for %s (news_rss state=%s; %s)", t, state, str(error)[:300])
+
+
 def _run(t: str) -> None:
     try:
-        digest = get_digest(t)
+        _log_news_tool_once()
+        report = get_results(t)
+        digest = digest_from_report(report)
+        if not digest["news"]:
+            _log_missing_news(t, report)
         _write_disk(t, digest)
         with _lock:
             _remember(t, digest)
@@ -497,7 +528,8 @@ def lookup(ticker: str) -> tuple[str, dict | None]:
     with _lock:
         if digest is not None:
             _remember(t, digest)
-        if age is not None and age < FRESH_SECONDS:
+        fresh_for = FRESH_SECONDS if digest and digest.get("news") else NO_NEWS_FRESH_SECONDS
+        if age is not None and age < fresh_for:
             return "ready", digest
         usable = age is not None and age < MAX_AGE_SECONDS
         failed_at = _failures.get(t)
