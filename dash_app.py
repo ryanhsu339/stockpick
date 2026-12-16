@@ -198,6 +198,12 @@ HOLDINGS_COLUMNS = [
     {"name": "Symbol", "id": "symbol"},
     {"name": "Name", "id": "name"},
     {"name": "% of Fund", "id": "holding_pct", "type": "numeric", "format": _HOLDINGS_PCT_FORMAT},
+    # Latest price and 1-day % move per holding (stock_price.fetch_quotes);
+    # "—" for a holding Yahoo has no quote for (no ticker, foreign listing).
+    {"name": "Price ($)", "id": "price", "type": "numeric",
+     "format": Format(precision=2, scheme=Scheme.fixed, group=True).nully("—")},
+    {"name": "1D Return (%)", "id": "day_pct", "type": "numeric",
+     "format": Format(precision=2, scheme=Scheme.fixed, sign=Sign.positive).nully("—")},
 ]
 
 # DCF valuation inputs (Public Company Tracker): (field, label) pairs,
@@ -1459,6 +1465,12 @@ def _financials_valuation_blocks(suffix):
                                      "fontWeight": "600", "color": _SECURITY_TEXT_COLOR,
                                      "cursor": "pointer", "textDecoration": "underline"},
                                     {"if": {"column_id": "name"}, "textAlign": "left"},
+                                ],
+                                style_data_conditional=[
+                                    {"if": {"filter_query": "{day_pct} > 0", "column_id": "day_pct"},
+                                     "color": "var(--up)"},
+                                    {"if": {"filter_query": "{day_pct} < 0", "column_id": "day_pct"},
+                                     "color": "var(--down)"},
                                 ],
                                 # DataTable auto-prefixes each selector here with the
                                 # table's own id, so it's omitted below (adding it
@@ -6559,7 +6571,7 @@ app.clientside_callback(
         }
         window.__globalSearchTimer = setTimeout(function() {
             window.dash_clientside.set_props("global-search-debounced", {data: value});
-        }, 400);
+        }, 250);
         return window.dash_clientside.no_update;
     }
     """,
@@ -6571,6 +6583,12 @@ _GLOBAL_SEARCH_SECTION_LABEL_STYLE = {
     "fontSize": "11px", "letterSpacing": "0.06em", "textTransform": "uppercase",
     "color": "var(--body-text)", "padding": "8px 12px 4px",
 }
+
+
+# See update_global_search_suggestions. The pool's threads start on first
+# submit, not at import (gunicorn would fork past them otherwise).
+_GLOBAL_SEARCH_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="global-search")
+_GLOBAL_SEARCH_MANAGER_BUDGET_S = 1.0
 
 
 def _global_search_section(label, buttons):
@@ -6586,6 +6604,16 @@ def update_global_search_suggestions(query):
     if not query or len(query.strip()) < 2:
         return None
 
+    # search_managers answers from the local directory instantly, but a
+    # query no manager's name contains -- most ticker searches ("nvda") --
+    # falls through to two live SEC requests, 1.5-10s together. That runs
+    # alongside the other lookups and gets _GLOBAL_SEARCH_MANAGER_BUDGET_S
+    # at most: past that the dropdown shows without managers instead of
+    # waiting, and the request finishes in the background, where
+    # search_managers disk-caches it for the next time that query is typed.
+    started = time.monotonic()
+    managers_future = _GLOBAL_SEARCH_POOL.submit(search_managers, query, _session, 5)
+
     # Each source fails independently -- a transient SEC hiccup on one
     # shouldn't blank out matches from the other two.
     companies = []
@@ -6593,12 +6621,19 @@ def update_global_search_suggestions(query):
         companies = search_companies(query, load_ticker_map(_session), limit=5)
     except requests.RequestException:
         pass
+    members = _search_all_members(query, limit=5)
+    if companies:
+        _prefetch_fund_names(companies)
+    # A shorter wait when there's already something to show: a manager the
+    # live search finds for a query that matched a ticker/politician is
+    # rarely what was meant, while a query nothing else matched may be a
+    # manager under a different registered name (see search_managers).
+    budget = _GLOBAL_SEARCH_MANAGER_BUDGET_S if not (companies or members) else 0.3
     managers = []
     try:
-        managers = search_managers(query, _session, limit=5)
-    except requests.RequestException:
+        managers = managers_future.result(timeout=max(0.0, budget - (time.monotonic() - started)))
+    except (concurrent.futures.TimeoutError, requests.RequestException):
         pass
-    members = _search_all_members(query, limit=5)
 
     if not companies and not managers and not members:
         return html.Div("No matches.", style={**_SUGGESTIONS_CARD_STYLE, "padding": "10px 12px",
@@ -6606,7 +6641,6 @@ def update_global_search_suggestions(query):
 
     sections = []
     if companies:
-        _prefetch_fund_names(companies)
         sections += _global_search_section("Companies", [
             html.Button(
                 [html.Span(c["ticker"], style={"fontWeight": "700", "marginRight": "8px"}),
@@ -7350,10 +7384,18 @@ def _run_etf_lookup(ticker, title=None, holdings_df=None):
     as_of = holdings_df.attrs.get("as_of")
     source = f"showing top holdings as of {_fmt_as_of(as_of)}, from the fund's latest SEC filing." if as_of         else "showing top holdings instead."
     status = f"ETF/Fund: financials and DCF valuation aren't available for funds (no 10-K/XBRL data); {source}"
-    holdings_data = [
-        {"symbol": r.symbol, "name": r.name, "holding_pct": round(r.holding_pct, 2)}
-        for r in holdings_df.itertuples()
-    ]
+    # Yahoo spells share classes with a dash (BRK-B), SEC filings with a dot.
+    yahoo = {r.symbol: r.symbol.upper().replace(".", "-") for r in holdings_df.itertuples() if r.symbol}
+    quotes = fetch_quotes(list(yahoo.values())) if yahoo else {}
+    holdings_data = []
+    for r in holdings_df.itertuples():
+        q = quotes.get(yahoo.get(r.symbol)) or {}
+        price, day_pct = q.get("price"), q.get("day_pct")
+        holdings_data.append({
+            "symbol": r.symbol, "name": r.name, "holding_pct": round(r.holding_pct, 2),
+            "price": round(price, 2) if price is not None else None,
+            "day_pct": round(day_pct, 2) if day_pct is not None else None,
+        })
     store = {"rows": [], "title": title or ticker, "ticker": ticker}
     return (
         # download-btn.disabled=False: the holdings table alone is enough
