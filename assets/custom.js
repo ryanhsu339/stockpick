@@ -1012,6 +1012,14 @@ document.addEventListener("focusin", function (e) {
         out.start = {text: "Start where you are. Use what you have, which isn't much from what I gather"};
         out.strength = {text: "With each new day comes new strength and new mice to chase"};
         out.sun = {text: "Cats take naps in the sun, and the shadows fall beneath us"};
+        out.hairball = {text: "In the depth of winter, I finally learned that within me there lay a hairball"};
+        out.names = {text: "What's your name? You hoomans have names. That's because you don't know who you are. " +
+                           "We cats know who we are, so we don't need names."};
+        out.gift = {text: "What greater gift than the love of a cat."};
+        out.masterpiece = {text: "The smallest feline is a masterpiece."};
+        out.mondays = {text: "My cousin says he really hates Mondays"};
+        out.laugh = {text: "If we couldn't laugh at the things that don't make sense, we couldn't react to a lot of life"};
+        out.fear = {text: "Fear me, if you dare!"};
         var now = new Date(), hour = now.getHours(), day = now.getDay();
         if (hour >= 13 && hour < 18) out.sleepy = {text: "I'm sleepy\u2026 \uD83D\uDCA4"};
         if (day === 0 || day === 6) out.weekend = {text: "Shh it's the weekend. Me and your portfolio are resting"};
