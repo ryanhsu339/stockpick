@@ -956,3 +956,133 @@ document.addEventListener("focusin", function (e) {
     }
     watch();
 })();
+
+// The mascot cat in the bottom-right corner (see _mascot in dash_app.py).
+// renderMascot gets {logged_in, spy_pct} on load and every market refresh;
+// the bubble pops up a line every so often, and clicking the cat shows the
+// next one. A new line comes every EVERY_MS; each of those windows shows at
+// most MAX_PER_WINDOW lines (the timed one included), after which clicks just
+// get TIRED (and the cat naps) until the next one. Its x button tucks the
+// cat away (remembered in localStorage) behind a paw button that brings it back. The bubble's x just closes the one showing.
+(function () {
+    var TUCK_KEY = "mascot-tucked";
+    var SHOW_MS = 9000, EVERY_MS = 45000, FIRST_MS = 4000, MAX_PER_WINDOW = 3;
+    var TIRED = {text: "I'm tired now... let me nap hooman \uD83D\uDCA4"};
+    var data = {}, queue = [], hideTimer = null, nextTimer = null, started = false, shownThisWindow = 0;
+
+    function lines() {
+        var out = [];
+        if (!data.logged_in) {
+            out.push({html: '<a href="/signup">Sign up for an account</a> to get access to advanced features!',
+                      first: true});
+        }
+        var p = data.spy_pct;
+        if (typeof p === "number" && Math.abs(p) >= 0.05) {
+            var pct = " (SPY " + (p > 0 ? "+" : "") + p.toFixed(2) + "%)";
+            out.push(p > 0
+                ? {text: "The market is up today" + pct + ", treat yourself to a matcha 🍵", first: !!data.logged_in}
+                : {text: "The market is down today" + pct + ", but it's okay 🐾", first: !!data.logged_in});
+        }
+        out.push({text: "Feed me hooman"});
+        out.push({text: "If you don't manage your portfolio, who will buy me tuna? 🐟"});
+        out.push({text: "I have 3 mice saved for retirement, is that more than you?"});
+        out.push({text: "I bet there's someone using this website way better than you. " +
+                        "They're probably richer and better pet owners too."});
+        out.push({text: "Hallo it's been a while. Do you neglect your pets like you do your finances?"});
+        out.push({text: "Well look at what the cat dragged in"});
+        out.push({text: "Another day another salmon collar"});
+        out.push({text: "I saw a new bird today. Did you find any new stocks?"});
+        out.push({text: "Check in on me and your portfolio once or twice a day. Not more and not less!"});
+        out.push({text: "My cousin Maneki has seen way better portfolios than yours"});
+        var now = new Date(), hour = now.getHours(), day = now.getDay();
+        if (hour >= 13 && hour < 18) out.push({text: "I'm sleepy… 💤"});
+        if (day === 0 || day === 6) out.push({text: "Shh it's the weekend. Me and your portfolio are resting"});
+        return out;
+    }
+
+    function refill() {
+        var all = lines(), first = all.filter(function (l) { return l.first; });
+        var rest = all.filter(function (l) { return !l.first; });
+        for (var i = rest.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)), t = rest[i];
+            rest[i] = rest[j]; rest[j] = t;
+        }
+        queue = first.concat(rest);
+    }
+
+    function hide() {
+        var b = document.getElementById("mascot-bubble");
+        if (b) b.classList.remove("show");
+    }
+
+    function tucked() {
+        try { return localStorage.getItem(TUCK_KEY) === "1"; } catch (e) { return false; }
+    }
+
+    function setTucked(on) {
+        try { localStorage.setItem(TUCK_KEY, on ? "1" : "0"); } catch (e) {}
+        var m = document.getElementById("mascot");
+        if (m) m.classList.toggle("tucked", on);
+        if (on) hide();
+    }
+
+    function show(tired) {
+        if (tucked()) return;
+        var b = document.getElementById("mascot-bubble");
+        if (!b) return;
+        if (!queue.length) refill();
+        var line = tired ? TIRED : queue.shift();
+        b.innerHTML = "";
+        var msg = document.createElement("span");
+        if (line.html) msg.innerHTML = line.html; else msg.textContent = line.text;
+        var close = document.createElement("button");
+        close.className = "mascot-close";
+        close.setAttribute("aria-label", "Close");
+        close.textContent = "×";
+        close.onclick = function (e) {
+            e.stopPropagation();
+            hide();
+        };
+        b.appendChild(msg);
+        b.appendChild(close);
+        b.classList.add("show");
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(hide, SHOW_MS);
+    }
+
+    // Swaps in the sleeping cat (see .mascot-cat.asleep in custom.css).
+    function nap(on) {
+        var cat = document.getElementById("mascot-cat");
+        if (cat) cat.classList.toggle("asleep", on);
+    }
+
+    function schedule(ms) {
+        clearTimeout(nextTimer);
+        nextTimer = setTimeout(function () {
+            shownThisWindow = 1;
+            nap(false);
+            show();
+            schedule(EVERY_MS);
+        }, ms);
+    }
+
+    window.renderMascot = function (d) {
+        data = d || {};
+        refill();
+        if (started) return;
+        started = true;
+        var root = document.getElementById("mascot");
+        if (root) { root.classList.toggle("tucked", tucked()); root.classList.add("ready"); }
+        var hideBtn = document.getElementById("mascot-hide"), showBtn = document.getElementById("mascot-show");
+        if (hideBtn) hideBtn.addEventListener("click", function () { setTucked(true); });
+        if (showBtn) showBtn.addEventListener("click", function () { setTucked(false); });
+        var cat = document.getElementById("mascot-cat");
+        if (cat) cat.addEventListener("click", function () {
+            // Clicks don't move the timer, so the cap lifts on schedule.
+            if (shownThisWindow >= MAX_PER_WINDOW) { nap(true); show(true); return; }
+            shownThisWindow++;
+            show();
+        });
+        schedule(FIRST_MS);
+    };
+})();

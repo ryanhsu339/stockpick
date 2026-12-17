@@ -6157,6 +6157,55 @@ def _tracker_panel_style(view):
     return {"display": "block" if view == _DEFAULT_VIEW else "none"}
 
 
+# --- Mascot -------------------------------------------------------------------
+# The cat in the bottom-right corner. update_mascot_data hands the browser what
+# its lines depend on (logged in? SPY's move today?); custom.js's renderMascot
+# picks and rotates the speech-bubble lines, and handles dismissing it.
+def _mascot():
+    return html.Div(id="mascot", className="mascot", children=[
+        dcc.Store(id="mascot-data"),
+        dcc.Interval(id="mascot-refresh", interval=_MARKET_REFRESH_MS, n_intervals=0),
+        html.Div(id="mascot-bubble", className="mascot-bubble"),
+        # Both drawings share one canvas, so the happy one (shown on hover,
+        # see custom.css) swaps in exactly over the other.
+        html.Div(className="mascot-body", children=[
+            html.Div(id="mascot-cat", className="mascot-cat", children=[
+                html.Img(src="/assets/mascot.png", alt="", className="mascot-img mascot-img-plain"),
+                html.Img(src="/assets/mascot-happy.png", alt="", className="mascot-img mascot-img-happy"),
+                # Shown instead while it's napping (custom.js's "asleep" class).
+                html.Img(src="/assets/mascot-sleep.png", alt="", className="mascot-img mascot-img-sleep"),
+            ]),
+            # Tucks the cat away (remembered in this browser); #mascot-show
+            # brings it back.
+            html.Button("\u00d7", id="mascot-hide", className="mascot-hide", title="Hide the cat",
+                        **{"aria-label": "Hide the cat"}),
+        ]),
+        html.Button(html.Img(src="/assets/mascot-happy.png", alt=""), id="mascot-show", className="mascot-show", title="Bring back the cat",
+                    **{"aria-label": "Bring back the cat"}),
+    ])
+
+
+@app.callback(
+    Output("mascot-data", "data"),
+    Input("page-load-trigger", "data"),
+    Input("mascot-refresh", "n_intervals"),
+)
+def update_mascot_data(_trigger, _ticks):
+    spy = fetch_day_change_pcts(["SPY"]).get("SPY")
+    return {"logged_in": bool(accounts.current_user.is_authenticated),
+            "spy_pct": round(spy, 2) if spy is not None else None}
+
+
+app.clientside_callback(
+    """function (data) {
+        if (window.renderMascot) window.renderMascot(data);
+        return window.dash_clientside.no_update;
+    }""",
+    Output("mascot-bubble", "title"),
+    Input("mascot-data", "data"),
+)
+
+
 app.layout = html.Div(
     id="app-shell",
     children=[
@@ -6217,6 +6266,7 @@ app.layout = html.Div(
         # navigation.
         dcc.Store(id="scroll-to-lookup-trigger", data=None),
         html.Div(id="scroll-to-lookup-sink", style={"display": "none"}),
+        _mascot(),
         _build_sidebar(),
         html.Div(
             id="main-content",
