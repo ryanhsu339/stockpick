@@ -962,52 +962,92 @@ document.addEventListener("focusin", function (e) {
 // the bubble pops up a line every so often, and clicking the cat shows the
 // next one. A new line comes every EVERY_MS; each of those windows shows at
 // most MAX_PER_WINDOW lines (the timed one included), after which clicks just
-// get TIRED (and the cat naps) until the next one. Its x button tucks the
-// cat away (remembered in localStorage) behind a paw button that brings it back. The bubble's x just closes the one showing.
+// get TIRED (and the cat naps) until the next one. Lines come in a random
+// order, reshuffled each time they've all been shown, except that a logged-out
+// visitor gets the sign-up line at least every SIGNUP_EVERY lines. Its x
+// button tucks the cat away (remembered in localStorage) behind a small cat
+// button that brings it back. The bubble's x just closes the one showing.
 (function () {
     var TUCK_KEY = "mascot-tucked";
     var SHOW_MS = 9000, EVERY_MS = 45000, FIRST_MS = 4000, MAX_PER_WINDOW = 3;
     var TIRED = {text: "I'm tired now... let me nap hooman \uD83D\uDCA4"};
+    var SIGNUP_EVERY = 5;
     var data = {}, queue = [], hideTimer = null, nextTimer = null, started = false, shownThisWindow = 0;
+    // Starts at 1 so the very first line can be the sign-up one.
+    var lastId = null, sinceSignup = 1;
 
+    // {id: line} of what can be said right now. Ids let the queue survive a
+    // data refresh: the market line's text is rebuilt with the latest SPY move.
     function lines() {
-        var out = [];
+        var out = {};
         if (!data.logged_in) {
-            out.push({html: '<a href="/signup">Sign up for an account</a> to get access to advanced features!',
-                      first: true});
+            out.signup = {html: '<a href="/signup">Sign up for an account</a> to get access to advanced features!'};
         }
         var p = data.spy_pct;
         if (typeof p === "number" && Math.abs(p) >= 0.05) {
             var pct = " (SPY " + (p > 0 ? "+" : "") + p.toFixed(2) + "%)";
-            out.push(p > 0
-                ? {text: "The market is up today" + pct + ", treat yourself to a matcha 🍵", first: !!data.logged_in}
-                : {text: "The market is down today" + pct + ", but it's okay 🐾", first: !!data.logged_in});
+            out.market = {text: p > 0 ? "The market is up today" + pct + ", treat yourself to a matcha \uD83C\uDF75"
+                                      : "The market is down today" + pct + ", but it's okay \uD83D\uDC3E"};
         }
-        out.push({text: "Feed me hooman"});
-        out.push({text: "If you don't manage your portfolio, who will buy me tuna? 🐟"});
-        out.push({text: "I have 3 mice saved for retirement, is that more than you?"});
-        out.push({text: "I bet there's someone using this website way better than you. " +
-                        "They're probably richer and better pet owners too."});
-        out.push({text: "Hallo it's been a while. Do you neglect your pets like you do your finances?"});
-        out.push({text: "Well look at what the cat dragged in"});
-        out.push({text: "Another day another salmon collar"});
-        out.push({text: "I saw a new bird today. Did you find any new stocks?"});
-        out.push({text: "Check in on me and your portfolio once or twice a day. Not more and not less!"});
-        out.push({text: "My cousin Maneki has seen way better portfolios than yours"});
+        out.feed = {text: "Feed me hooman"};
+        out.tuna = {text: "If you don't manage your portfolio, who will buy me tuna? \uD83D\uDC1F"};
+        out.mice = {text: "I have 3 mice saved for retirement, is that more than you?"};
+        out.better = {text: "I bet there's someone using this website way better than you. " +
+                            "They're probably richer and better pet owners too."};
+        out.hallo = {text: "Hallo it's been a while. Do you neglect your pets like you do your finances?"};
+        out.dragged = {text: "Well look at what the cat dragged in"};
+        out.salmon = {text: "Another day another salmon collar"};
+        out.bird = {text: "I saw a new bird today. Did you find any new stocks?"};
+        out.checkin = {text: "Check in on me and your portfolio once or twice a day. Not more and not less!"};
+        out.maneki = {text: "My cousin Maneki has seen way better portfolios than yours"};
+        out.joneses = {text: "The Jones's cat down the street said they got a new SUV. He says it's huge."};
+        out.nine = {text: "You only live nine times, but if you do it right, nine is enough."};
+        out.treats = {text: "If you want to know what a man's like, take a good look at how he treats his cats"};
+        out.friendship = {text: "Friendship... is born at the moment when one cat says to another \"Meow\""};
+        out.clever = {text: "You are so clever that sometimes I don't understand a single word of what you are saying"};
+        out.twenty = {text: "Twenty years from now you will be more disappointed by the stocks that you didn't buy " +
+                            "than the ones you did"};
+        out.threewords = {text: "In three words I can sum up everything I've learned about life: meow meow meow"};
+        out.darkness = {text: "Darkness cannot drive out darkness: only money can"};
+        out.start = {text: "Start where you are. Use what you have, which isn't much from what I gather"};
+        out.strength = {text: "With each new day comes new strength and new mice to chase"};
+        out.sun = {text: "Cats take naps in the sun, and the shadows fall beneath us"};
         var now = new Date(), hour = now.getHours(), day = now.getDay();
-        if (hour >= 13 && hour < 18) out.push({text: "I'm sleepy… 💤"});
-        if (day === 0 || day === 6) out.push({text: "Shh it's the weekend. Me and your portfolio are resting"});
+        if (hour >= 13 && hour < 18) out.sleepy = {text: "I'm sleepy\u2026 \uD83D\uDCA4"};
+        if (day === 0 || day === 6) out.weekend = {text: "Shh it's the weekend. Me and your portfolio are resting"};
         return out;
     }
 
     function refill() {
-        var all = lines(), first = all.filter(function (l) { return l.first; });
-        var rest = all.filter(function (l) { return !l.first; });
-        for (var i = rest.length - 1; i > 0; i--) {
-            var j = Math.floor(Math.random() * (i + 1)), t = rest[i];
-            rest[i] = rest[j]; rest[j] = t;
+        // The sign-up line isn't in the deck: nextLine works it in by itself.
+        queue = Object.keys(lines()).filter(function (id) { return id !== "signup"; });
+        for (var i = queue.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1)), t = queue[i];
+            queue[i] = queue[j]; queue[j] = t;
         }
-        queue = first.concat(rest);
+        // Don't open a new round with the line that just showed.
+        if (queue.length > 1 && queue[0] === lastId) queue.push(queue.shift());
+    }
+
+    // The next line to say. A logged-out visitor's sign-up line comes up by
+    // chance (about 1 in SIGNUP_EVERY, never twice running) and for sure once
+    // SIGNUP_EVERY - 1 others have gone by; the rest come off the shuffled
+    // queue, skipping any that no longer apply (e.g. the market line once
+    // SPY is flat).
+    function nextLine() {
+        var now = lines(), id = null;
+        if (now.signup && sinceSignup > 0 &&
+                (sinceSignup >= SIGNUP_EVERY - 1 || Math.random() < 1 / SIGNUP_EVERY)) {
+            id = "signup";
+        }
+        while (!id) {
+            if (!queue.length) refill();
+            var q = queue.shift();
+            if (now[q]) id = q;
+        }
+        sinceSignup = id === "signup" ? 0 : sinceSignup + 1;
+        lastId = id;
+        return now[id];
     }
 
     function hide() {
@@ -1030,8 +1070,7 @@ document.addEventListener("focusin", function (e) {
         if (tucked()) return;
         var b = document.getElementById("mascot-bubble");
         if (!b) return;
-        if (!queue.length) refill();
-        var line = tired ? TIRED : queue.shift();
+        var line = tired ? TIRED : nextLine();
         b.innerHTML = "";
         var msg = document.createElement("span");
         if (line.html) msg.innerHTML = line.html; else msg.textContent = line.text;
@@ -1068,7 +1107,6 @@ document.addEventListener("focusin", function (e) {
 
     window.renderMascot = function (d) {
         data = d || {};
-        refill();
         if (started) return;
         started = true;
         var root = document.getElementById("mascot");
