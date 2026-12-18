@@ -348,6 +348,80 @@ _OVERVIEW_CACHE_TTL = 120
 _overview_cache = {}
 
 
+# Written by build_overview_snapshot.py (a GitHub Action, weekdays): each
+# S&P 500 stock's _fetch_ticker_overview_uncached dict plus "fetched" (its
+# date), as {"as_of", "overviews": {SYMBOL: overview}}. Yahoo stopped handing
+# the production server the crumb its quoteSummary and options endpoints need
+# (see fetch_sp500_quotes), while GitHub's runners still get one -- so in
+# production the KPI tiles' numbers come from here; a live fetch wins field by
+# field wherever it works.
+OVERVIEW_SNAPSHOT_PATH = Path(__file__).parent / "data" / "overview_snapshot.json"
+# An entry older than this is left out rather than shown as current.
+_SNAPSHOT_MAX_AGE_DAYS = 14
+_overview_snapshot_cache = None  # (mtime, parsed file)
+# After this many live overview fetches in a row fail (any tickers), stop
+# asking Yahoo for _OVERVIEW_BACKOFF seconds: each failed call is slow, and on
+# the production server it fails every time.
+_OVERVIEW_FAILS_BEFORE_BACKOFF = 3
+_OVERVIEW_BACKOFF = 15 * 60
+_overview_fail_streak = 0
+_overview_retry_at = 0.0
+
+
+def _load_json_snapshot(path, cache):
+    """(mtime, parsed JSON) for `path`, reusing `cache` while the file is
+    unchanged; (None, None) if it's missing or unreadable."""
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return None, None
+    if cache and cache[0] == mtime:
+        return cache
+    try:
+        return mtime, json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return mtime, None
+
+
+def _recent(iso_date, max_age_days=_SNAPSHOT_MAX_AGE_DAYS):
+    try:
+        return (date.today() - date.fromisoformat(iso_date[:10])).days <= max_age_days
+    except (TypeError, ValueError):
+        return False
+
+
+def _snapshot_overview(key):
+    """`key`'s overview from OVERVIEW_SNAPSHOT_PATH, with its market cap and
+    P/Es scaled from the snapshot's share price to today's (from the
+    token-free chart endpoint, fetch_quotes) and current_price set to it.
+    None if the snapshot has no recent entry for `key`."""
+    global _overview_snapshot_cache
+    _overview_snapshot_cache = _load_json_snapshot(OVERVIEW_SNAPSHOT_PATH, _overview_snapshot_cache)
+    entry = ((_overview_snapshot_cache[1] or {}).get("overviews") or {}).get(key)
+    if not entry or not _recent(entry.get("fetched")):
+        return None
+    overview = dict(entry)
+    then = overview.get("current_price")
+    now = (fetch_quotes([key]).get(key) or {}).get("price")
+    if then and now:
+        for field in ("market_cap", "trailing_pe", "forward_pe"):
+            if overview.get(field) is not None:
+                overview[field] *= now / then
+        overview["current_price"] = now
+    return overview
+
+
+def _note_overview_failure(ticker, error):
+    global _overview_fail_streak, _overview_retry_at
+    _overview_fail_streak += 1
+    backoff = _overview_fail_streak >= _OVERVIEW_FAILS_BEFORE_BACKOFF
+    if backoff:
+        _overview_retry_at = time.time() + _OVERVIEW_BACKOFF
+        _overview_fail_streak = 0
+    _log.warning("Yahoo overview for %s failed: %s%s", ticker, str(error)[:300],
+                 f" -- skipping Yahoo overviews for {_OVERVIEW_BACKOFF // 60} min" if backoff else "")
+
+
 def fetch_ticker_overview(ticker):
     """Return a dict of yfinance's own overview stats for `ticker` (market
     cap, trailing P/E, trailing-twelve-month revenue, net margin, exchange,
@@ -355,13 +429,28 @@ def fetch_ticker_overview(ticker):
     last fiscal year-end as an ISO date) for the Company Tracker's KPI tiles
     and description. Individual
     fields come back None when yfinance doesn't have them for this ticker
-    (e.g. ETFs have no P/E or analyst coverage) -- only raises if the ticker
-    itself can't be resolved at all."""
+    (e.g. ETFs have no P/E or analyst coverage). Any field the live fetch
+    leaves empty (or all of them, when it fails) comes from the overview
+    snapshot if the ticker is in it. Only raises if neither has the ticker."""
+    global _overview_fail_streak
     key = ticker.upper()
     cached = _overview_cache.get(key)
     if cached and time.time() - cached[0] < _OVERVIEW_CACHE_TTL:
         return cached[1]
-    overview = _fetch_ticker_overview_uncached(ticker)
+    live = error = None
+    if time.time() >= _overview_retry_at:
+        try:
+            live = _fetch_ticker_overview_uncached(ticker)
+            _overview_fail_streak = 0
+        except PriceDataError as e:
+            error = e
+            _note_overview_failure(ticker, e)
+    else:
+        error = PriceDataError(f"Skipping Yahoo's overview for {ticker} after repeated failures.")
+    snapshot = None if live and all(v is not None for v in live.values()) else _snapshot_overview(key)
+    if live is None and snapshot is None:
+        raise error
+    overview = {**(snapshot or {}), **{k: v for k, v in (live or {}).items() if v is not None or not snapshot}}
     _overview_cache[key] = (time.time(), overview)
     if len(_overview_cache) > 200:
         for stale in [k for k, (at, _) in _overview_cache.items() if time.time() - at >= _OVERVIEW_CACHE_TTL]:
@@ -575,12 +664,17 @@ def fetch_put_call_ratio(ticker):
     """{"ratio", "call_oi", "put_oi"}: put/call open interest summed over
     every option expiration in the next 30 days -- one Yahoo request for
     the expiration list plus one per expiration (typically 4-8). All None
-    when the ticker has no listed options or Yahoo fails; never raises."""
+    when the ticker has no listed options or Yahoo fails; never raises.
+    When Yahoo has nothing, an S&P 500 stock's figures come from the latest
+    options snapshot (OPTIONS_HISTORY_PATH, the same 30-day sum taken that
+    morning), with its date as "as_of"."""
     key = ticker.upper()
     cached = _put_call_cache.get(key)
     if cached and time.time() - cached[0] < _PUT_CALL_CACHE_TTL:
         return cached[1]
     result = _fetch_put_call_ratio_uncached(ticker)
+    if result["ratio"] is None:
+        result = _snapshot_put_call(key) or result
     _put_call_cache[key] = (time.time(), result)
     if len(_put_call_cache) > 200:
         for stale in [k for k, (at, _) in _put_call_cache.items() if time.time() - at >= _PUT_CALL_CACHE_TTL]:
@@ -607,11 +701,30 @@ def fetch_open_interest(ticker, pause=0.0):
     return call_oi, put_oi
 
 
+_options_history_cache = None  # (mtime, parsed OPTIONS_HISTORY_PATH)
+
+
+def _snapshot_put_call(key):
+    """fetch_put_call_ratio's dict for `key` from the latest recent day of
+    the options snapshot, or None if it isn't there."""
+    global _options_history_cache
+    _options_history_cache = _load_json_snapshot(OPTIONS_HISTORY_PATH, _options_history_cache)
+    days = (_options_history_cache[1] or {}).get("days") or []
+    if not days or not _recent(days[-1].get("date"), max_age_days=7):
+        return None
+    oi = days[-1]["oi"].get(key)
+    if not oi or not oi[0]:
+        return None
+    call_oi, put_oi = oi
+    return {"ratio": put_oi / call_oi, "call_oi": call_oi, "put_oi": put_oi, "as_of": days[-1]["date"]}
+
+
 def _fetch_put_call_ratio_uncached(ticker):
     empty = {"ratio": None, "call_oi": None, "put_oi": None}
     try:
         call_oi, put_oi = fetch_open_interest(ticker)
-    except Exception:
+    except Exception as e:
+        _log.warning("Yahoo options for %s failed: %s", ticker, str(e)[:300])
         return empty
     if not call_oi:
         return empty

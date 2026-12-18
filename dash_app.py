@@ -7402,7 +7402,8 @@ def _run_company_lookup(query, years):
     dcf_defaults = _dcf_defaults(ticker, title, rows, is_periods, is_line_items,
                                   bs_periods, bs_line_items, cf_periods, cf_line_items)
 
-    store = {"rows": rows, "title": title, "ticker": ticker}
+    # "kpi" fills the KPI tiles Yahoo can't (see _kpi_values).
+    store = {"rows": rows, "title": title, "ticker": ticker, "kpi": financials.get("kpi")}
     outputs = (rows_to_display_records(rows), status, store, False,
                is_data, is_columns, bs_data, bs_columns, cf_data, cf_columns,
                [], HOLDINGS_COLUMNS, "growth", *_tab_visibility_styles("operating"), dcf_defaults)
@@ -8893,8 +8894,10 @@ def _put_call_tile(ticker):
     if pcr["ratio"] is not None:
         value = f"{pcr['ratio']:.2f}"
         sub = f"{_fmt_count(pcr['call_oi'])} Calls vs {_fmt_count(pcr['put_oi'])} Puts"
-    return _kpi_tile("Put/Call Ratio", value, sub,
-                     title="Put vs. call open interest, options expiring in the next 30 days")
+    title = "Put vs. call open interest, options expiring in the next 30 days"
+    if pcr.get("as_of"):
+        title += f" (as of {_fmt_as_of(pcr['as_of'])})"
+    return _kpi_tile("Put/Call Ratio", value, sub, title=title)
 
 
 def _ownership_tile(overview):
@@ -8980,6 +8983,57 @@ def _roic_text(store, rows_store):
     return f"{roic * 100:.1f}%" if roic is not None else None
 
 
+# Two ways to a P/E from SEC data -- price over EPS, and market cap (shares x
+# price) over net income -- that disagree by more than this factor mean the
+# share count and the price aren't for the same class (BRK-B's price against
+# a count that includes BRK-A's), so neither that P/E nor the cap is shown.
+_SEC_PE_MAX_DISAGREEMENT = 1.5
+
+
+def _sec_kpi_values(ticker, rows_store, price):
+    """{"market_cap", "pe", "revenue_ttm", "net_margin"} worked out from the
+    SEC lookup's figures in rows-store (company_growth_calc.build_kpi_facts)
+    and `price`; each None when SEC can't say. All None until that lookup has
+    finished for `ticker`."""
+    out = dict.fromkeys(("market_cap", "pe", "revenue_ttm", "net_margin"))
+    if not rows_store or rows_store.get("ticker") != ticker or not rows_store.get("kpi"):
+        return out
+    kpi = rows_store["kpi"]
+    shares, revenue = kpi.get("shares_outstanding"), kpi.get("revenue_ttm")
+    net_income, eps = kpi.get("net_income_ttm"), kpi.get("eps_diluted_ttm")
+    market_cap = shares * price if shares and price else None
+    pe_from_eps = price / eps if price and eps and eps > 0 else None
+    pe_from_income = market_cap / net_income if market_cap and net_income and net_income > 0 else None
+    if pe_from_eps and pe_from_income and \
+            max(pe_from_eps, pe_from_income) / min(pe_from_eps, pe_from_income) > _SEC_PE_MAX_DISAGREEMENT:
+        market_cap = pe_from_eps = pe_from_income = None
+    out["market_cap"] = market_cap
+    out["pe"] = pe_from_eps or pe_from_income
+    out["revenue_ttm"] = revenue if revenue and revenue > 0 else None
+    out["net_margin"] = net_income / revenue if out["revenue_ttm"] and net_income is not None else None
+    return out
+
+
+def _kpi_values(ticker, overview, rows_store):
+    """The Market Cap, P/E, Revenue and Net Margin tiles' text: Yahoo's
+    overview (live or its snapshot, see stock_price.fetch_ticker_overview)
+    where it has a figure, else what the SEC lookup gives (_sec_kpi_values),
+    else None."""
+    figures = {k: overview.get(k) for k in ("market_cap", "revenue_ttm", "net_margin")}
+    figures["pe"] = overview.get("trailing_pe")
+    if any(v is None for v in figures.values()) and rows_store:
+        price = overview.get("current_price") or (fetch_quotes([ticker]).get(ticker.upper()) or {}).get("price")
+        for k, v in _sec_kpi_values(ticker, rows_store, price).items():
+            if figures[k] is None:
+                figures[k] = v
+    return {
+        "market_cap": _fmt_big_dollars(figures["market_cap"]),
+        "pe": f"{figures['pe']:.1f}×" if figures["pe"] is not None else None,
+        "revenue": _fmt_big_dollars(figures["revenue_ttm"]),
+        "margin": f"{figures['net_margin'] * 100:.1f}%" if figures["net_margin"] is not None else None,
+    }
+
+
 def _company_overview_data(store, rows_store=None, suffix=""):
     """(meta_text, kpi_label, tiles) for a ticker's header meta line, KPI
     section label, and KPI tiles -- shared between update_company_overview
@@ -9003,16 +9057,15 @@ def _company_overview_data(store, rows_store=None, suffix=""):
         overview = {}
 
     meta_text = " · ".join(p for p in (overview.get("exchange"), ticker, overview.get("sector")) if p)
-    trailing_pe = overview.get("trailing_pe")
     forward_pe = overview.get("forward_pe")
-    net_margin = overview.get("net_margin")
+    values = _kpi_values(ticker, overview, rows_store)
 
     tiles = [
-        _kpi_tile("Market Cap", _fmt_big_dollars(overview.get("market_cap"))),
-        _kpi_tile("P/E (TTM)", f"{trailing_pe:.1f}×" if trailing_pe is not None else None,
-                  f"Forward {forward_pe:.1f}×" if forward_pe is not None else None),
-        _kpi_tile("Revenue TTM", _fmt_big_dollars(overview.get("revenue_ttm"))),
-        _kpi_tile("Net Margin", f"{net_margin * 100:.1f}%" if net_margin is not None else None),
+        _kpi_tile("Market Cap", values["market_cap"], value_id=f"kpi-mcap{suffix}"),
+        _kpi_tile("P/E (TTM)", values["pe"],
+                  f"Forward {forward_pe:.1f}×" if forward_pe is not None else None, value_id=f"kpi-pe{suffix}"),
+        _kpi_tile("Revenue TTM", values["revenue"], value_id=f"kpi-revenue{suffix}"),
+        _kpi_tile("Net Margin", values["margin"], value_id=f"kpi-margin{suffix}"),
         _kpi_tile("ROIC", _roic_text(store, rows_store), value_id=f"kpi-roic{suffix}"),
         _put_call_tile(ticker),
         *_analyst_tiles(overview),
@@ -9461,26 +9514,41 @@ def update_company_overview_2(store, rows_store):
 
 # Fills in the ROIC tile once the SEC lookup (rows-store) lands -- the rest
 # of the KPI tiles render as soon as the ticker is known (see
-# update_company_overview), without waiting for it. Also re-runs whenever
-# the tile grid itself is (re)drawn: the grid's own request can be sent
-# before the SEC lookup finishes but answered after it, so neither
-# arrival order on its own reliably leaves ROIC filled in.
-@app.callback(Output("kpi-roic", "children"), Input("rows-store", "data"), Input("stock-kpi-grid", "children"),
+# update_company_overview), without waiting for it -- along with Market Cap,
+# P/E, Revenue and Net Margin wherever Yahoo had nothing and SEC does (see
+# _kpi_values). Also re-runs whenever the tile grid itself is (re)drawn:
+# the grid's own request can be sent before the SEC lookup finishes but
+# answered after it, so neither arrival order on its own reliably leaves
+# them filled in.
+_KPI_SEC_TILES = ("kpi-roic", "kpi-mcap", "kpi-pe", "kpi-revenue", "kpi-margin")
+
+
+def _kpi_sec_fill(rows_store, store):
+    if not store or not rows_store or rows_store.get("ticker") != store.get("ticker"):
+        raise PreventUpdate
+    try:
+        overview = fetch_ticker_overview(store["ticker"])  # cached since the grid was drawn
+    except PriceDataError:
+        overview = {}
+    values = _kpi_values(store["ticker"], overview, rows_store)
+    texts = [_roic_text(store, rows_store), values["market_cap"], values["pe"], values["revenue"], values["margin"]]
+    if all(t is None for t in texts):
+        raise PreventUpdate
+    return [t if t is not None else no_update for t in texts]
+
+
+@app.callback([Output(i, "children") for i in _KPI_SEC_TILES],
+              Input("rows-store", "data"), Input("stock-kpi-grid", "children"),
               State("ticker-store", "data"), prevent_initial_call=True)
 def update_kpi_roic(rows_store, _tiles, store):
-    text = _roic_text(store, rows_store)
-    if text is None:
-        raise PreventUpdate
-    return text
+    return _kpi_sec_fill(rows_store, store)
 
 
-@app.callback(Output("kpi-roic-2", "children"), Input("rows-store-2", "data"), Input("stock-kpi-grid-2", "children"),
+@app.callback([Output(f"{i}-2", "children") for i in _KPI_SEC_TILES],
+              Input("rows-store-2", "data"), Input("stock-kpi-grid-2", "children"),
               State("ticker-store-2", "data"), prevent_initial_call=True)
 def update_kpi_roic_2(rows_store, _tiles, store):
-    text = _roic_text(store, rows_store)
-    if text is None:
-        raise PreventUpdate
-    return text
+    return _kpi_sec_fill(rows_store, store)
 
 
 # Its own callback (not another Output of update_company_overview_2):

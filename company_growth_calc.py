@@ -783,6 +783,102 @@ def build_rows(facts, years):
     return rows, debt_warning  # rows[0] is the base year with blank growth columns
 
 
+# A figure whose period ended longer ago than this is from a company that
+# stopped filing (or a broken series), not "the latest" -- left out.
+_KPI_STALE_DAYS = 460
+SHARES_OUTSTANDING_TAGS = ["CommonStockSharesOutstanding"]
+DILUTED_SHARES_TAGS = ["WeightedAverageNumberOfDilutedSharesOutstanding"]
+
+
+def _fresh(end):
+    try:
+        return (date.today() - date.fromisoformat(end)).days <= _KPI_STALE_DAYS
+    except (TypeError, ValueError):
+        return False
+
+
+# Banks and brokers report total revenue as revenue net of interest expense.
+KPI_REVENUE_TAGS = REVENUE_TAGS + ["RevenuesNetOfInterestExpense"]
+
+
+def _ttm_by_tag(facts, tags):
+    """[(fiscal year-end, value)] per tag in `tags` order: compute_ttm's
+    trailing twelve months from that one tag, or its latest fiscal year when
+    no 10-Q has been filed since (then the two are the same period). One tag
+    at a time, since compute_ttm reads quarters from a single tag: with
+    get_series' merged years, a company that switched tags (GOOGL moved
+    revenue to "Revenues" in 2025) got last year's 10-K from one tag and
+    stale quarters from another. Tags with nothing recent are left out, and
+    so are tags behind the latest year-end any of them reaches."""
+    found = []
+    for tag in tags:
+        series, _ = get_series(facts, [tag], instant=False)
+        if not series or not _fresh(max(series)):
+            continue
+        end = max(series)
+        ttm = compute_ttm(facts, [tag], series, end)
+        found.append((end, ttm if ttm is not None else series[end]))
+    latest = max((end for end, _ in found), default=None)
+    return [(end, v) for end, v in found if end == latest]
+
+
+def _share_entries(node):
+    return [e for e in (node or {}).get("units", {}).get("shares", [])
+            if e.get("val") is not None and e.get("end")]
+
+
+def latest_shares_outstanding(facts, dei):
+    """The latest share count SEC has for the filer: the cover page's
+    EntityCommonStockSharesOutstanding (summed over share classes, from the
+    latest filing that reports it), else the balance sheet's
+    CommonStockSharesOutstanding, else the latest diluted weighted-average
+    count. None if none is recent. Summing classes assumes they trade at
+    about the same price (GOOGL/GOOG do; BRK-A/BRK-B don't, which
+    dash_app's P/E cross-check catches)."""
+    cover = _share_entries(dei.get("EntityCommonStockSharesOutstanding"))
+    if cover:
+        end = max(e["end"] for e in cover)
+        at_end = [e for e in cover if e["end"] == end]
+        filed = max(e.get("filed", "") for e in at_end)
+        if _fresh(end):
+            return sum(e["val"] for e in at_end if e.get("filed", "") == filed)
+    for tags in (SHARES_OUTSTANDING_TAGS, DILUTED_SHARES_TAGS):
+        entries = [e for tag in tags for e in _share_entries(facts.get(tag))
+                   if e.get("form", "").startswith("10-")]
+        if not entries:
+            continue
+        end = max(e["end"] for e in entries)
+        if not _fresh(end):
+            continue
+
+        # The shortest period ending then (a quarter's average rather than
+        # the year-to-date one), latest filed.
+        def key(e):
+            days = (date.fromisoformat(e["end"]) - date.fromisoformat(e["start"])).days if e.get("start") else 0
+            return (-days, e.get("filed", ""))
+        return max((e for e in entries if e["end"] == end), key=key)["val"]
+    return None
+
+
+def build_kpi_facts(facts, dei):
+    """The KPI tiles' SEC-based figures, for when Yahoo's overview isn't
+    available (see dash_app._sec_kpi_values): {"shares_outstanding",
+    "revenue_ttm", "net_income_ttm", "eps_diluted_ttm"}, each None when SEC
+    has nothing recent for it. Revenue is the largest of the current revenue
+    tags, since a company can tag only part of it under one (SOFI's
+    contract revenue is an eighth of its total); net income and EPS take
+    the first current tag."""
+    revenue = _ttm_by_tag(facts, KPI_REVENUE_TAGS)
+    net_income = _ttm_by_tag(facts, NETINCOME_TAGS)
+    eps = _ttm_by_tag(facts, EPS_DILUTED_TAGS)
+    return {
+        "shares_outstanding": latest_shares_outstanding(facts, dei),
+        "revenue_ttm": max(v for _, v in revenue) if revenue else None,
+        "net_income_ttm": net_income[0][1] if net_income else None,
+        "eps_diluted_ttm": eps[0][1] if eps else None,
+    }
+
+
 def build_income_statement(facts, years=4):
     """Build an income-statement breakdown: `years` annual columns (from
     10-K filings) plus a trailing-twelve-months column when a 10-Q filed
@@ -1092,6 +1188,14 @@ def write_csv(rows, path, company_title, ticker):
 def _resolve_and_fetch_facts(query, session, user_agent):
     """Shared by fetch_growth_data and fetch_income_statement_data: resolve
     `query` to an SEC filer and return (facts, title, ticker)."""
+    facts, _dei, title, ticker = _resolve_and_fetch_all_facts(query, session, user_agent)
+    return facts, title, ticker
+
+
+def _resolve_and_fetch_all_facts(query, session, user_agent):
+    """_resolve_and_fetch_facts, plus the filer's "dei" facts (cover-page
+    data such as shares outstanding) as a second item: (facts, dei, title,
+    ticker)."""
     global USER_AGENT
     if user_agent:
         USER_AGENT = user_agent
@@ -1117,7 +1221,7 @@ def _resolve_and_fetch_facts(query, session, user_agent):
     facts = facts_data.get("facts", {}).get("us-gaap", {})
     if not facts:
         raise NoXbrlFactsError("No us-gaap XBRL facts found for this company.")
-    return facts, title, ticker
+    return facts, facts_data.get("facts", {}).get("dei", {}), title, ticker
 
 
 def fetch_growth_data(query, years=6, session=None, user_agent=None):
@@ -1156,7 +1260,7 @@ def _cached_financials(key):
 def fetch_financials(query, years=4, session=None, user_agent=None):
     """Everything the company page shows from SEC XBRL, from one download of
     the company's facts: a dict with "rows", "title", "ticker",
-    "debt_warning", and "income"/"balance"/"cash_flow". Each statement is
+    "debt_warning", "kpi" (build_kpi_facts) and "income"/"balance"/"cash_flow". Each statement is
     what its build_* function returns, or the CompanyDataError it raised.
     Raises the same exceptions as fetch_growth_data. Cached for
     _FINANCIALS_TTL."""
@@ -1170,9 +1274,10 @@ def fetch_financials(query, years=4, session=None, user_agent=None):
         cached = _cached_financials(key)  # filled while waiting for a slot
         if cached is not None:
             return cached
-        facts, title, ticker = _resolve_and_fetch_facts(ticker, session, user_agent)
+        facts, dei, title, ticker = _resolve_and_fetch_all_facts(ticker, session, user_agent)
         rows, debt_warning = build_rows(facts, years)
-        result = {"rows": rows, "title": title, "ticker": ticker, "debt_warning": debt_warning}
+        result = {"rows": rows, "title": title, "ticker": ticker, "debt_warning": debt_warning,
+                  "kpi": build_kpi_facts(facts, dei)}
         for name, build in (("income", build_income_statement), ("balance", build_balance_sheet),
                             ("cash_flow", build_cash_flow_statement)):
             try:

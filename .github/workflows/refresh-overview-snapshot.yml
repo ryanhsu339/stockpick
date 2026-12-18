@@ -1,0 +1,46 @@
+name: Refresh overview snapshot
+
+# The Companies tab's KPI tiles (market cap, P/E, revenue, margins, analyst
+# ratings, ownership, short interest) for every S&P 500 stock -- see
+# build_overview_snapshot.py for why the production server can't fetch these
+# from Yahoo itself. Weekdays after the close (21:30 UTC is 4:30 pm ET in
+# winter); GitHub often starts scheduled runs hours late, which is fine here:
+# the app scales market cap and P/E to the live price, and the rest moves
+# slowly.
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"
+  workflow_dispatch: {}
+
+concurrency:
+  group: refresh-overview-snapshot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - run: python build_overview_snapshot.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/overview_snapshot.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh overview snapshot"
+          # Another snapshot job may have pushed to main during the run;
+          # rebase this one data commit on top.
+          git pull --rebase origin main
+          git push
