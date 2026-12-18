@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 from curl_cffi import requests as curl_requests
-from yfinance.data import YfData
+from yfinance.data import YfData, new_session as yf_new_session
 
 _log = logging.getLogger(__name__)
 
@@ -340,12 +340,17 @@ def _extended_mask(index, metadata):
     return mask.values
 
 
-# fetch_ticker_overview results, briefly: the KPI tiles render once as soon
-# as a ticker is picked and again when its SEC data (ROIC) arrives a moment
-# later, and the earnings chart reads the fiscal year-end from the same
-# overview -- without this, each of those would be its own Yahoo round trip.
-_OVERVIEW_CACHE_TTL = 120
-_overview_cache = {}
+# fetch_ticker_overview results: the KPI tiles render once as soon as a
+# ticker is picked and again when its SEC data (ROIC) arrives a moment later,
+# and the earnings chart reads the fiscal year-end from the same overview --
+# without this, each of those would be its own Yahoo round trip. A live fetch
+# is kept half an hour (nothing in it moves minute to minute, and every one
+# is a crumb-token request -- the kind Yahoo cuts the production server off
+# from); one built from the snapshot only a couple of minutes, so its market
+# cap and P/Es keep following the price.
+_OVERVIEW_CACHE_TTL = 30 * 60
+_OVERVIEW_SNAPSHOT_CACHE_TTL = 120
+_overview_cache = {}  # TICKER -> (expires_at, overview)
 
 
 # Written by build_overview_snapshot.py (a GitHub Action, weekdays): each
@@ -358,6 +363,10 @@ _overview_cache = {}
 OVERVIEW_SNAPSHOT_PATH = Path(__file__).parent / "data" / "overview_snapshot.json"
 # An entry older than this is left out rather than shown as current.
 _SNAPSHOT_MAX_AGE_DAYS = 14
+# An entry at most this old is used on its own, with no live Yahoo request:
+# it's from the latest weekday run (allowing for a weekend and GitHub's late
+# starts). An older one -- the snapshot job has stopped -- is only a fallback.
+_SNAPSHOT_FIRST_MAX_AGE_DAYS = 4
 _overview_snapshot_cache = None  # (mtime, parsed file)
 # After this many live overview fetches in a row fail (any tickers), stop
 # asking Yahoo for _OVERVIEW_BACKOFF seconds: each failed call is slow, and on
@@ -390,15 +399,15 @@ def _recent(iso_date, max_age_days=_SNAPSHOT_MAX_AGE_DAYS):
         return False
 
 
-def _snapshot_overview(key):
+def _snapshot_overview(key, max_age_days=_SNAPSHOT_MAX_AGE_DAYS):
     """`key`'s overview from OVERVIEW_SNAPSHOT_PATH, with its market cap and
     P/Es scaled from the snapshot's share price to today's (from the
     token-free chart endpoint, fetch_quotes) and current_price set to it.
-    None if the snapshot has no recent entry for `key`."""
+    None if the snapshot has no entry for `key` within `max_age_days`."""
     global _overview_snapshot_cache
     _overview_snapshot_cache = _load_json_snapshot(OVERVIEW_SNAPSHOT_PATH, _overview_snapshot_cache)
     entry = ((_overview_snapshot_cache[1] or {}).get("overviews") or {}).get(key)
-    if not entry or not _recent(entry.get("fetched")):
+    if not entry or not _recent(entry.get("fetched"), max_age_days):
         return None
     overview = dict(entry)
     then = overview.get("current_price")
@@ -409,6 +418,70 @@ def _snapshot_overview(key):
                 overview[field] *= now / then
         overview["current_price"] = now
     return overview
+
+
+# yfinance fetches Yahoo's cookie and crumb token once per process and keeps
+# reusing them (the cookie also on disk). Once Yahoo stops honoring them it can
+# stay stuck: its one retry switches to a "csrf" cookie flow that fails from
+# cloud servers too, and a 429 on the crumb request is itself saved as the
+# crumb. Only a restart used to clear that. _reset_yahoo_session does what a
+# restart does, after a failure -- at most every _YAHOO_RESET_INTERVAL, since
+# the crumb request is itself the rate-limited one.
+_YAHOO_RESET_INTERVAL = 15 * 60
+_yahoo_reset_at = 0.0
+_yahoo_reset_guard = threading.Lock()
+
+
+def _reset_yahoo_session(reason):
+    """Swap yfinance's session for a new one and forget its cookie (also the
+    one saved on disk), crumb and cached responses, so the next request
+    starts over the way a fresh process does. Returns False (doing nothing)
+    if a reset happened within _YAHOO_RESET_INTERVAL. Relies on YfData's
+    private attributes (yfinance 1.7); a version without them just skips it."""
+    global _yahoo_reset_at
+    if not _yahoo_reset_guard.acquire(blocking=False):
+        return False  # another thread is resetting right now
+    try:
+        if time.time() - _yahoo_reset_at < _YAHOO_RESET_INTERVAL:
+            return False
+        _yahoo_reset_at = time.time()
+        data = YfData()
+        with data._cookie_lock:
+            old = data._session
+            data._session = yf_new_session()
+            data._cookie = None
+            data._crumb = None
+            data._cookie_strategy = "basic"
+        yf.cache.get_cookie_cache().store("curlCffi", None)
+        _drop_yfinance_response_cache()
+        try:
+            old.close()
+        except Exception:
+            pass
+        _log.warning("Reset the Yahoo session after: %s", str(reason)[:200])
+        return True
+    except Exception as e:
+        _log.warning("Couldn't reset the Yahoo session: %s", e)
+        return False
+    finally:
+        _yahoo_reset_guard.release()
+
+
+def _fetch_with_reset(fetch, ticker, what):
+    """fetch(ticker); if that raises, reset the Yahoo session (when allowed)
+    and try once more, logging how the retry went. Raises the last error."""
+    try:
+        return fetch(ticker)
+    except Exception as e:
+        if not _reset_yahoo_session(f"{what} for {ticker} failed: {e}"):
+            raise
+    try:
+        result = fetch(ticker)
+    except Exception as e:
+        _log.warning("Yahoo %s for %s still failing after the reset: %s", what, ticker, str(e)[:300])
+        raise
+    _log.warning("Yahoo %s for %s works again after the reset", what, ticker)
+    return result
 
 
 def _note_overview_failure(ticker, error):
@@ -429,31 +502,38 @@ def fetch_ticker_overview(ticker):
     last fiscal year-end as an ISO date) for the Company Tracker's KPI tiles
     and description. Individual
     fields come back None when yfinance doesn't have them for this ticker
-    (e.g. ETFs have no P/E or analyst coverage). Any field the live fetch
-    leaves empty (or all of them, when it fails) comes from the overview
-    snapshot if the ticker is in it. Only raises if neither has the ticker."""
+    (e.g. ETFs have no P/E or analyst coverage). A stock in the overview
+    snapshot with a current entry is served from it without asking Yahoo
+    at all. Otherwise it's a live fetch (resetting the Yahoo session and
+    retrying once if that fails), with any field it leaves empty -- or all
+    of them, when it fails -- from an older snapshot entry if there is one.
+    Only raises if neither has the ticker."""
     global _overview_fail_streak
     key = ticker.upper()
     cached = _overview_cache.get(key)
-    if cached and time.time() - cached[0] < _OVERVIEW_CACHE_TTL:
+    if cached and time.time() < cached[0]:
         return cached[1]
-    live = error = None
-    if time.time() >= _overview_retry_at:
-        try:
-            live = _fetch_ticker_overview_uncached(ticker)
-            _overview_fail_streak = 0
-        except PriceDataError as e:
-            error = e
-            _note_overview_failure(ticker, e)
-    else:
-        error = PriceDataError(f"Skipping Yahoo's overview for {ticker} after repeated failures.")
-    snapshot = None if live and all(v is not None for v in live.values()) else _snapshot_overview(key)
-    if live is None and snapshot is None:
-        raise error
-    overview = {**(snapshot or {}), **{k: v for k, v in (live or {}).items() if v is not None or not snapshot}}
-    _overview_cache[key] = (time.time(), overview)
+    overview = _snapshot_overview(key, _SNAPSHOT_FIRST_MAX_AGE_DAYS)
+    ttl = _OVERVIEW_SNAPSHOT_CACHE_TTL
+    if overview is None:
+        live = error = None
+        if time.time() >= _overview_retry_at:
+            try:
+                live = _fetch_with_reset(_fetch_ticker_overview_uncached, ticker, "overview")
+                _overview_fail_streak = 0
+            except PriceDataError as e:
+                error = e
+                _note_overview_failure(ticker, e)
+        else:
+            error = PriceDataError(f"Skipping Yahoo's overview for {ticker} after repeated failures.")
+        snapshot = None if live and all(v is not None for v in live.values()) else _snapshot_overview(key)
+        if live is None and snapshot is None:
+            raise error
+        overview = {**(snapshot or {}), **{k: v for k, v in (live or {}).items() if v is not None or not snapshot}}
+        ttl = _OVERVIEW_CACHE_TTL if live is not None else _OVERVIEW_SNAPSHOT_CACHE_TTL
+    _overview_cache[key] = (time.time() + ttl, overview)
     if len(_overview_cache) > 200:
-        for stale in [k for k, (at, _) in _overview_cache.items() if time.time() - at >= _OVERVIEW_CACHE_TTL]:
+        for stale in [k for k, (expires, _) in _overview_cache.items() if time.time() >= expires]:
             del _overview_cache[stale]
     return overview
 
@@ -665,14 +745,19 @@ def fetch_put_call_ratio(ticker):
     every option expiration in the next 30 days -- one Yahoo request for
     the expiration list plus one per expiration (typically 4-8). All None
     when the ticker has no listed options or Yahoo fails; never raises.
-    When Yahoo has nothing, an S&P 500 stock's figures come from the latest
-    options snapshot (OPTIONS_HISTORY_PATH, the same 30-day sum taken that
-    morning), with its date as "as_of"."""
+    An S&P 500 stock's figures come from the latest options snapshot
+    (OPTIONS_HISTORY_PATH, the same 30-day sum taken that morning) with its
+    date as "as_of" -- without a Yahoo request while it's current, and as the
+    fallback when Yahoo has nothing."""
     key = ticker.upper()
     cached = _put_call_cache.get(key)
     if cached and time.time() - cached[0] < _PUT_CALL_CACHE_TTL:
         return cached[1]
-    result = _fetch_put_call_ratio_uncached(ticker)
+    # Open interest only changes overnight, so this morning's snapshot is as
+    # good as a live read for an S&P 500 stock -- and needs no crumb.
+    result = _snapshot_put_call(key, max_age_days=_SNAPSHOT_FIRST_MAX_AGE_DAYS)
+    if result is None:
+        result = _fetch_put_call_ratio_uncached(ticker)
     if result["ratio"] is None:
         result = _snapshot_put_call(key) or result
     _put_call_cache[key] = (time.time(), result)
@@ -704,13 +789,13 @@ def fetch_open_interest(ticker, pause=0.0):
 _options_history_cache = None  # (mtime, parsed OPTIONS_HISTORY_PATH)
 
 
-def _snapshot_put_call(key):
-    """fetch_put_call_ratio's dict for `key` from the latest recent day of
-    the options snapshot, or None if it isn't there."""
+def _snapshot_put_call(key, max_age_days=7):
+    """fetch_put_call_ratio's dict for `key` from the options snapshot's
+    latest day, or None if that's older than `max_age_days` or lacks `key`."""
     global _options_history_cache
     _options_history_cache = _load_json_snapshot(OPTIONS_HISTORY_PATH, _options_history_cache)
     days = (_options_history_cache[1] or {}).get("days") or []
-    if not days or not _recent(days[-1].get("date"), max_age_days=7):
+    if not days or not _recent(days[-1].get("date"), max_age_days):
         return None
     oi = days[-1]["oi"].get(key)
     if not oi or not oi[0]:
@@ -722,7 +807,7 @@ def _snapshot_put_call(key):
 def _fetch_put_call_ratio_uncached(ticker):
     empty = {"ratio": None, "call_oi": None, "put_oi": None}
     try:
-        call_oi, put_oi = fetch_open_interest(ticker)
+        call_oi, put_oi = _fetch_with_reset(fetch_open_interest, ticker, "options")
     except Exception as e:
         _log.warning("Yahoo options for %s failed: %s", ticker, str(e)[:300])
         return empty
