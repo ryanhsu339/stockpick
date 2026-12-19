@@ -1341,6 +1341,11 @@ def _financials_valuation_blocks(suffix):
             children=[
                 html.H3("Options", style={**_HEADER_STYLE, "marginBottom": "4px"}),
                 html.Div(id=f"options-note{suffix}", style={**_PARA_STYLE, "fontSize": "12px", "marginBottom": "18px"}),
+                # The charts in plain words (see _options_takeaways).
+                html.Div(id=f"options-takeaways{suffix}",
+                         style={"fontSize": "14px", "lineHeight": "1.5", "color": "var(--text)",
+                                "borderLeft": f"3px solid {_DCF_FCF_BAR_COLOR}", "paddingLeft": "12px",
+                                "marginBottom": "16px"}),
                 # {"ticker", "theme", "mobile"} -- written by update_options
                 # whenever any of them changes, so update_options_oi
                 # redraws from this alone (plus the expiration picked).
@@ -9354,7 +9359,7 @@ def _earnings_outputs(store, theme, mobile, suffix=""):
         fy_end = 12
     graph = dcc.Graph(id=f"earnings-chart{suffix}", config={"displayModeBar": False},
                       figure=build_earnings_figure(events, fy_end, theme=theme, mobile=mobile))
-    return graph, _earnings_summary(events, fy_end), {"marginBottom": "24px"}
+    return graph, _earnings_summary(events, fy_end), {"marginBottom": "44px"}
 
 
 @app.callback(
@@ -9609,6 +9614,71 @@ def _next_earnings_date(ticker):
     return next((e["date"] for e in events if e["actual"] is None), None)
 
 
+# Put/call open-interest ratios read as a lean either way past these; in
+# between, the two sides are "roughly balanced".
+_PC_BULLISH_BELOW = 0.7
+_PC_BEARISH_ABOVE = 1.3
+# At-the-money IV -> the plain word for it (annualized; the S&P 500 itself
+# usually sits around 15-20%).
+_IV_WORDS = ((0.2, "low"), (0.35, "moderate"), (0.6, "high"), (float("inf"), "very high"))
+# IV this much higher in the first expiration after earnings than the last
+# one before it counts as the market bracing for the report.
+_EARNINGS_IV_BUMP = 0.02
+
+
+def _pct_from(k, spot):
+    pct = (k / spot - 1) * 100
+    return f"{abs(pct):.0f}% {'above' if pct >= 0 else 'below'} today's price"
+
+
+def _options_takeaways(ticker, chain, e, earnings_date):
+    """Two plain-English lines above the charts: what the open interest for
+    the picked expiration leans toward, and the price range its implied
+    volatility points to (with a word on earnings when IV bumps for it)."""
+    spot = chain["spot"]
+    d = date.fromisoformat(e["date"])
+    when = f"{d:%b} {d.day}"
+    lines = []
+
+    call_total, put_total = sum(e["call_oi"]), sum(e["put_oi"])
+    if call_total and put_total:
+        ratio = put_total / call_total
+        if ratio < _PC_BULLISH_BELOW:
+            lean = [html.B("Leaning bullish: "),
+                    f"for {when}, traders hold {1 / ratio:.1f} calls (bets the price rises) for every put "
+                    "(bets it falls)."]
+        elif ratio > _PC_BEARISH_ABOVE:
+            lean = [html.B("Leaning cautious: "),
+                    f"for {when}, traders hold {ratio:.1f} puts (bets the price falls, or insurance "
+                    "against it) for every call (bets it rises)."]
+        else:
+            lean = [html.B("Balanced: "),
+                    f"for {when}, bets the price rises (calls) and bets it falls (puts) are roughly even."]
+        top_call = e["strikes"][max(range(len(e["call_oi"])), key=e["call_oi"].__getitem__)]
+        top_put = e["strikes"][max(range(len(e["put_oi"])), key=e["put_oi"].__getitem__)]
+        lean.append(f" The most popular call is at {_fmt_strike(top_call)} ({_pct_from(top_call, spot)}), "
+                    f"the most popular put at {_fmt_strike(top_put)} ({_pct_from(top_put, spot)}).")
+        lines.append(lean)
+
+    if e["expected_move"] is not None:
+        move, iv = e["expected_move"], e["atm_iv"]
+        word = next(w for limit, w in _IV_WORDS if iv < limit)
+        vol = [html.B("Expected range: "),
+               f"option prices imply about a 2-in-3 chance {ticker} ends between ",
+               html.B(f"${spot - move:,.2f} and ${spot + move:,.2f}"),
+               f" on {when} (±{move / spot * 100:.1f}%), a {word} level of expected volatility."]
+        if earnings_date:
+            pts = [x for x in chain["expirations"] if x["atm_iv"] is not None and x["days"] > 0]
+            before = [x for x in pts if date.fromisoformat(x["date"]) < earnings_date]
+            after = [x for x in pts if date.fromisoformat(x["date"]) >= earnings_date]
+            if before and after and after[0]["atm_iv"] - before[-1]["atm_iv"] >= _EARNINGS_IV_BUMP:
+                vol.append(f" Volatility steps up after the {earnings_date:%b} {earnings_date.day} earnings "
+                           "report, so traders expect a bigger move around it.")
+        lines.append(vol)
+
+    return [html.Div(line, style={"marginBottom": "4px"}) for line in lines]
+
+
 def _options_note(chain):
     as_of = ""
     if chain.get("as_of"):
@@ -9641,19 +9711,25 @@ def _options_outputs(store, theme, mobile, current_expiry):
 
 
 def _options_oi_outputs(options_store, expiry):
+    """update_options_oi's outputs: the open-interest chart, the summaries
+    above each chart, and the plain-English takeaways above both -- all
+    for the picked expiration."""
+    empty = (None, "", "", "")
     if not options_store or not expiry:
-        return None, "", ""
+        return empty
+    ticker = options_store["ticker"]
     try:
-        chain = fetch_option_chain(options_store["ticker"])
+        chain = fetch_option_chain(ticker)
     except PriceDataError:
-        return None, "", ""
+        return empty
     e = next((e for e in chain["expirations"] if e["date"] == expiry), None)
     if not e:
-        return None, "", ""
+        return empty
     graph = dcc.Graph(config={"displayModeBar": False},
                       figure=build_oi_by_strike_figure(e, chain["spot"], theme=options_store["theme"],
                                                        mobile=options_store["mobile"]))
-    return graph, _oi_summary(e), _iv_summary(chain, expiry)
+    return (graph, _oi_summary(e), _iv_summary(chain, expiry),
+            _options_takeaways(ticker, chain, e, _next_earnings_date(ticker)))
 
 
 @app.callback(
@@ -9694,6 +9770,7 @@ def update_options_2(store, theme, mobile, current_expiry):
     Output("options-oi-holder", "children"),
     Output("options-oi-summary", "children"),
     Output("options-iv-summary", "children"),
+    Output("options-takeaways", "children"),
     Input("options-store", "data"),
     Input("options-expiry", "value"),
 )
@@ -9705,6 +9782,7 @@ def update_options_oi(options_store, expiry):
     Output("options-oi-holder-2", "children"),
     Output("options-oi-summary-2", "children"),
     Output("options-iv-summary-2", "children"),
+    Output("options-takeaways-2", "children"),
     Input("options-store-2", "data"),
     Input("options-expiry-2", "value"),
 )
