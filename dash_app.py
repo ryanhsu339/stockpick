@@ -34,7 +34,7 @@ import re
 import secrets
 import threading
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from xml.etree.ElementTree import ParseError as ET_ParseError
 
@@ -69,7 +69,8 @@ from company_growth_calc import (
 )
 from stock_price import (HoldingsDataError, LIVE_RANGE_KEYS, PriceDataError, RANGE_KEYS, fetch_day_change_pcts,
                           fetch_quotes,
-                          fetch_day_movers, fetch_fund_name, fetch_earnings_history, fetch_previous_close,
+                          fetch_day_movers, fetch_fund_name, fetch_earnings_history, fetch_option_chain,
+                          fetch_previous_close,
                           fetch_price_as_of, fetch_price_history, fetch_put_call_ratio, fetch_sp500_industry_returns, fetch_sp500_quotes,
                           fetch_sp500_stocks,
                           fetch_analyst_split, fetch_profile,
@@ -1329,6 +1330,58 @@ def _financials_valuation_blocks(suffix):
                 # costs a full Plotly render, which adds up on a phone,
                 # and Compare mode's copy is usually never shown at all.
                 html.Div(id=f"earnings-chart-holder{suffix}"),
+            ],
+        ),
+        # Hidden until update_options finds listed options for the loaded
+        # ticker. Like Earnings, the graphs are only created once there's
+        # data to put in them.
+        html.Div(
+            id=f"options-wrap{suffix}",
+            style={"display": "none"},
+            children=[
+                html.H3("Options", style={**_HEADER_STYLE, "marginBottom": "4px"}),
+                html.Div(id=f"options-note{suffix}", style={**_PARA_STYLE, "fontSize": "12px", "marginBottom": "18px"}),
+                # {"ticker", "theme", "mobile"} -- written by update_options
+                # whenever any of them changes, so update_options_oi
+                # redraws from this alone (plus the expiration picked).
+                dcc.Store(id=f"options-store{suffix}"),
+                html.Div(
+                    style={"display": "flex", "flexWrap": "wrap", "gap": "24px", "marginTop": "8px"},
+                    children=[
+                        html.Div(
+                            style={"flex": "1 1 380px", "minWidth": "280px"},
+                            children=[
+                                html.Div(
+                                    style={"display": "flex", "flexWrap": "wrap", "alignItems": "center",
+                                           "justifyContent": "space-between", "gap": "8px"},
+                                    children=[
+                                        html.Div("Open Interest by Strike",
+                                                 style={"color": _HEADER_TEXT_COLOR, "fontWeight": "600",
+                                                        "fontSize": "14px"}),
+                                        dcc.Dropdown(id=f"options-expiry{suffix}", options=[], value=None,
+                                                     clearable=False, searchable=False, placeholder="Expiration",
+                                                     style={"width": "210px", "color": "var(--text)",
+                                                            "fontSize": "13px"}),
+                                    ],
+                                ),
+                                html.Div(id=f"options-oi-summary{suffix}",
+                                         style={**_PARA_STYLE, "fontSize": "13px", "margin": "6px 0"}),
+                                html.Div(id=f"options-oi-holder{suffix}"),
+                            ],
+                        ),
+                        html.Div(
+                            style={"flex": "1 1 380px", "minWidth": "280px"},
+                            children=[
+                                html.Div("Implied Volatility & Expected Move",
+                                         style={"color": _HEADER_TEXT_COLOR, "fontWeight": "600",
+                                                "fontSize": "14px", "lineHeight": "36px"}),
+                                html.Div(id=f"options-iv-summary{suffix}",
+                                         style={**_PARA_STYLE, "fontSize": "13px", "margin": "6px 0"}),
+                                html.Div(id=f"options-iv-holder{suffix}"),
+                            ],
+                        ),
+                    ],
+                ),
             ],
         ),
         html.Div(
@@ -5319,7 +5372,7 @@ def _pf_insight(t, prof, price, split, earnings, funds, fund_total, trades, titl
             earn.append(html.Div(style={"display": "flex", "gap": "6px", "alignItems": "center"}, children=[
                 html.Span(f"Next {d:%a} {d:%b} {d.day}" + (f", {timing}" if timing else ""),
                           style={"fontSize": "13px", "color": "var(--text)"}),
-            ] + ([html.Span("est.", className="pf-est", title="Yahoo's estimate from the usual schedule")]
+            ] + ([html.Span("est.", className="pf-est", title="Estimated from the company's usual schedule")]
                  if prof.get("earnings_estimated") else [])))
         reported = [e for e in (earnings or []) if e["actual"] is not None][-4:]
         for e in reversed(reported):
@@ -9329,6 +9382,334 @@ def update_earnings_chart_2(store, theme, mobile):
     if not store and ctx.triggered_id != "ticker-store-2":
         raise PreventUpdate
     return _earnings_outputs(store, theme, mobile, suffix="-2")
+
+
+# --- Options section (below Earnings) ----------------------------------------
+# Two charts from stock_price.fetch_option_chain: open interest by strike for
+# one expiration (picked in options-expiry), and at-the-money implied
+# volatility across expirations, labeled with the move it prices in.
+
+_OPTIONS_CHART_HEIGHT = 400
+_OPTIONS_CALL_COLOR = _PRICE_UP_COLOR
+_OPTIONS_PUT_COLOR = _PRICE_DOWN_COLOR
+_OPTIONS_IV_COLOR = _DCF_FCF_BAR_COLOR
+# Strikes shown in the open-interest chart: those within this share of the
+# price, then at most this many nearest it, so a $5-increment chain on an
+# $800 stock doesn't become 60 hairline bars.
+_OPTIONS_STRIKE_RANGE = 0.2
+_OPTIONS_MAX_STRIKES = 40
+_OPTIONS_MAX_STRIKES_MOBILE = 24
+
+
+def _fmt_strike(k):
+    return f"${k:,.0f}" if k == int(k) else f"${k:,.2f}".rstrip("0")
+
+
+def _expiry_label(e):
+    """"Jan 15, 2027 · 27 days"."""
+    d = date.fromisoformat(e["date"])
+    days = "today" if e["days"] <= 0 else f"{e['days']} day{'s' if e['days'] != 1 else ''}"
+    return f"{d:%b} {d.day}, {d.year} · {days}"
+
+
+def _expiry_option_label(e):
+    """The dropdown's shorter "Jan 15 '27 · 27d · Monthly"."""
+    d = date.fromisoformat(e["date"])
+    days = "today" if e["days"] <= 0 else f"{e['days']}d"
+    return f"{d:%b} {d.day} '{d:%y} · {days}" + (" · Monthly" if e["monthly"] else "")
+
+
+def _default_expiry(chain):
+    """The nearest monthly expiration at least a week out -- where most
+    open interest sits -- else the nearest one of any kind."""
+    exps = chain["expirations"]
+    return next((e["date"] for e in exps if e["monthly"] and e["days"] >= 7), exps[0]["date"])
+
+
+def _strike_window(e, spot, mobile):
+    """Indexes into e["strikes"] to chart: within _OPTIONS_STRIKE_RANGE of
+    `spot`, cut to the _OPTIONS_MAX_STRIKES(_MOBILE) nearest it."""
+    strikes = e["strikes"]
+    limit = _OPTIONS_MAX_STRIKES_MOBILE if mobile else _OPTIONS_MAX_STRIKES
+    near = [i for i, k in enumerate(strikes) if abs(k / spot - 1) <= _OPTIONS_STRIKE_RANGE]
+    if len(near) < 5:  # a thin chain with wide strikes: just take the nearest
+        near = range(len(strikes))
+    return sorted(sorted(near, key=lambda i: abs(strikes[i] - spot))[:limit])
+
+
+def _nice_step(m):
+    """A round tick step (1/2/2.5/5 x 10^n) splitting 0..m in about two."""
+    if m <= 0:
+        return 1
+    raw = m / 2
+    mag = 10 ** math.floor(math.log10(raw))
+    return next(s * mag for s in (1, 2, 2.5, 5, 10) if s * mag >= raw)
+
+
+def build_oi_by_strike_figure(e, spot, theme="dark", mobile=False):
+    """Mirrored horizontal bars for one expiration: put open interest to the
+    left, call open interest to the right, strikes up the side, with the
+    current price and max-pain strike drawn across."""
+    colors = _chart_colors(theme)
+    idx = _strike_window(e, spot, mobile)
+    strikes = [e["strikes"][i] for i in idx]
+    calls = [e["call_oi"][i] for i in idx]
+    puts = [e["put_oi"][i] for i in idx]
+    call_vol = [e["call_volume"][i] for i in idx]
+    put_vol = [e["put_volume"][i] for i in idx]
+    hover = [f"Strike {_fmt_strike(k)}" for k in strikes]
+
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        y=strikes, x=[-p for p in puts], orientation="h", name="Puts", marker_color=_OPTIONS_PUT_COLOR,
+        customdata=list(zip(puts, put_vol)), hovertext=hover,
+        hovertemplate="%{hovertext}<br>Puts: %{customdata[0]:,} open · %{customdata[1]:,} traded<extra></extra>",
+    ))
+    fig.add_trace(go.Bar(
+        y=strikes, x=calls, orientation="h", name="Calls", marker_color=_OPTIONS_CALL_COLOR,
+        customdata=list(zip(calls, call_vol)), hovertext=hover,
+        hovertemplate="%{hovertext}<br>Calls: %{customdata[0]:,} open · %{customdata[1]:,} traded<extra></extra>",
+    ))
+
+    # Symmetric x axis, labeled with plain (unsigned) contract counts.
+    peak = max(calls + puts + [1])
+    step = _nice_step(peak)
+    ticks = [i * step for i in range(-math.ceil(peak / step), math.ceil(peak / step) + 1)]
+    span = max(abs(t) for t in ticks)
+
+    gap = min((b - a for a, b in zip(strikes, strikes[1:])), default=1)
+    lines = [(spot, f"Price {_fmt_strike(round(spot, 2))}", "dash", colors["primary_text"])]
+    if e["max_pain"] is not None and strikes[0] <= e["max_pain"] <= strikes[-1]:
+        lines.append((e["max_pain"], f"Max pain {_fmt_strike(e['max_pain'])}", "dot", colors["muted_text"]))
+    shapes, annotations = [], []
+    for y, text, dash, color in lines:
+        shapes.append(dict(type="line", xref="paper", x0=0, x1=1, y0=y, y1=y,
+                           line=dict(color=color, width=1, dash=dash)))
+        # Price label on the right, max pain on the left, so they don't
+        # collide when the two strikes are close.
+        right = text.startswith("Price")
+        annotations.append(dict(xref="paper", x=1 if right else 0, xanchor="right" if right else "left",
+                                y=y, yanchor="bottom", text=text, showarrow=False,
+                                font=dict(color=color, size=11), bgcolor=colors["surface"]))
+    for x, text, anchor in ((0, "◀ Puts", "left"), (1, "Calls ▶", "right")):
+        annotations.append(dict(xref="paper", yref="paper", x=x, y=1.0, xanchor=anchor, yanchor="bottom",
+                                text=text, showarrow=False,
+                                font=dict(color=_OPTIONS_PUT_COLOR if x == 0 else _OPTIONS_CALL_COLOR, size=12)))
+
+    fig.update_layout(
+        height=_OPTIONS_CHART_HEIGHT + (40 if mobile else 0),
+        barmode="relative", bargap=0.15,
+        paper_bgcolor=colors["surface"], plot_bgcolor=colors["surface"],
+        margin=dict(l=10, r=10, t=24, b=10),
+        showlegend=False, shapes=shapes, annotations=annotations,
+        hoverlabel=dict(bgcolor=colors["hover_bg"], bordercolor=colors["axis_line"],
+                        font=dict(color=colors["primary_text"], size=12)),
+        hovermode="y unified" if not mobile else "closest",
+        dragmode=False,
+        xaxis=dict(range=[-span * 1.05, span * 1.05], tickvals=ticks, ticktext=[_fmt_count(abs(t)) for t in ticks],
+                   showgrid=True, gridcolor=colors["gridline"], griddash="dash",
+                   zeroline=True, zerolinecolor=colors["axis_line"],
+                   tickfont=dict(color=colors["muted_text"], size=11), fixedrange=True),
+        yaxis=dict(range=[strikes[0] - gap * 0.6, strikes[-1] + gap * 0.6], showgrid=False,
+                   tickprefix="$", tickformat=",~f", tickfont=dict(color=colors["muted_text"], size=11),
+                   fixedrange=True),
+    )
+    return fig
+
+
+def _oi_summary(e):
+    """Max pain, put/call ratio and the biggest call and put strikes of the
+    expiration, above its chart."""
+    parts = []
+    if e["max_pain"] is not None:
+        parts.append(["Max pain ", html.B(_fmt_strike(e["max_pain"]))])
+    call_total, put_total = sum(e["call_oi"]), sum(e["put_oi"])
+    if call_total:
+        parts.append(["Put/Call ", html.B(f"{put_total / call_total:.2f}")])
+    for label, oi, color in (("Top call", e["call_oi"], "var(--up)"), ("Top put", e["put_oi"], "var(--down)")):
+        if any(oi):
+            i = max(range(len(oi)), key=oi.__getitem__)
+            parts.append([f"{label} ", html.B(_fmt_strike(e["strikes"][i]), style={"color": color}),
+                          f" ({_fmt_count(oi[i])})"])
+    out = []
+    for p in parts:
+        if out:
+            out.append("  ·  ")
+        out.extend(p)
+    return out
+
+
+def build_iv_term_figure(chain, earnings_date=None, theme="dark", mobile=False):
+    """At-the-money implied volatility per expiration, each point labeled
+    with the ±% move it prices in by then, and the next earnings report
+    marked when it falls in range -- the usual reason for a bump."""
+    colors = _chart_colors(theme)
+    spot = chain["spot"]
+    points = [e for e in chain["expirations"] if e["atm_iv"] is not None and e["expected_move"] is not None]
+    x = [e["date"] for e in points]
+    y = [e["atm_iv"] * 100 for e in points]
+    move_pct = [e["expected_move"] / spot * 100 for e in points]
+    # Only the monthlies get a ±% label: the near weeklies sit days apart
+    # at the left edge, where their labels would pile up. Hover has them all.
+    text = [f"±{m:.1f}%" if e["monthly"] else "" for e, m in zip(points, move_pct)]
+    hover = [f"{_expiry_label(e)}<br>IV {e['atm_iv'] * 100:.1f}%<br>"
+             f"Expected move ±${e['expected_move']:,.2f} (±{m:.1f}%)<br>"
+             f"Range ${spot - e['expected_move']:,.2f} – ${spot + e['expected_move']:,.2f}"
+             for e, m in zip(points, move_pct)]
+
+    fig = go.Figure(go.Scatter(
+        x=x, y=y, mode="lines+markers+text", text=text, textposition="top center",
+        textfont=dict(color=colors["primary_text"], size=10),
+        line=dict(color=_OPTIONS_IV_COLOR, width=2),
+        marker=dict(size=[9 if e["monthly"] else 6 for e in points], color=_OPTIONS_IV_COLOR),
+        hovertext=hover, hovertemplate="%{hovertext}<extra></extra>",
+    ))
+    shapes, annotations = [], []
+    if earnings_date and x and x[0] <= earnings_date.isoformat() <= x[-1]:
+        shapes.append(dict(type="line", yref="paper", y0=0, y1=1, x0=earnings_date.isoformat(),
+                           x1=earnings_date.isoformat(), line=dict(color=colors["muted_text"], width=1, dash="dot")))
+        annotations.append(dict(yref="paper", y=1, yanchor="bottom", x=earnings_date.isoformat(),
+                                text=f"Earnings {earnings_date:%b} {earnings_date.day}", showarrow=False,
+                                font=dict(color=colors["muted_text"], size=11)))
+    lo, hi = (min(y), max(y)) if y else (0, 1)
+    pad = max((hi - lo) * 0.25, 2)
+    fig.update_layout(
+        height=_OPTIONS_CHART_HEIGHT,
+        paper_bgcolor=colors["surface"], plot_bgcolor=colors["surface"],
+        margin=dict(l=10, r=10, t=24, b=10),
+        showlegend=False, shapes=shapes, annotations=annotations,
+        hoverlabel=dict(bgcolor=colors["hover_bg"], bordercolor=colors["axis_line"],
+                        font=dict(color=colors["primary_text"], size=12)),
+        dragmode=False,
+        xaxis=dict(type="date", showgrid=False, showline=True, linecolor=colors["axis_line"],
+                   tickformat="%b '%y", tickfont=dict(color=colors["muted_text"], size=11), fixedrange=True),
+        yaxis=dict(range=[max(lo - pad, 0), hi + pad], showgrid=True, gridcolor=colors["gridline"],
+                   griddash="dash", zeroline=False, ticksuffix="%",
+                   tickfont=dict(color=colors["muted_text"], size=11), fixedrange=True),
+    )
+    return fig
+
+
+def _iv_summary(chain, expiry):
+    """The move priced in by the picked expiration, above the IV chart."""
+    e = next((e for e in chain["expirations"] if e["date"] == expiry), None)
+    if not e or e["expected_move"] is None:
+        return ""
+    spot, move = chain["spot"], e["expected_move"]
+    d = date.fromisoformat(e["date"])
+    return [f"By {d:%b} {d.day}: ±", html.B(f"${move:,.2f}"), f" (±{move / spot * 100:.1f}%), ",
+            f"${spot - move:,.2f} – ${spot + move:,.2f}", "  ·  IV ", html.B(f"{e['atm_iv'] * 100:.1f}%")]
+
+
+def _next_earnings_date(ticker):
+    try:
+        events = fetch_earnings_history(ticker)
+    except PriceDataError:
+        return None
+    return next((e["date"] for e in events if e["actual"] is None), None)
+
+
+def _options_note(chain):
+    as_of = ""
+    if chain.get("as_of"):
+        t = datetime.fromisoformat(chain["as_of"])
+        as_of = f" Price as of {t:%b} {t.day}, {t.hour % 12 or 12}:{t:%M %p} ET."
+    return ("Quotes are 15-minute delayed. Open interest is from the last session's settlement; "
+            "expected move is one standard deviation, price × IV × √(days/365)." + as_of)
+
+
+def _options_outputs(store, theme, mobile, current_expiry):
+    """update_options' outputs: wrap style, note, IV chart holder, expiration
+    options and value, and options-store."""
+    hidden = {"display": "none"}
+    empty = (hidden, "", None, [], None, None)
+    if not store:
+        return empty
+    ticker = store["ticker"]
+    try:
+        chain = fetch_option_chain(ticker)
+    except PriceDataError:
+        return empty
+    options = [{"label": _expiry_option_label(e), "value": e["date"]} for e in chain["expirations"]]
+    # A theme or layout change re-runs this too; keep the picked expiration.
+    expiry = current_expiry if current_expiry in {o["value"] for o in options} \
+        and ctx.triggered_id in ("theme-store", "viewport-is-mobile") else _default_expiry(chain)
+    iv_graph = dcc.Graph(config={"displayModeBar": False},
+                         figure=build_iv_term_figure(chain, _next_earnings_date(ticker), theme=theme, mobile=mobile))
+    return ({"marginBottom": "24px"}, _options_note(chain), iv_graph, options, expiry,
+            {"ticker": ticker, "theme": theme, "mobile": mobile})
+
+
+def _options_oi_outputs(options_store, expiry):
+    if not options_store or not expiry:
+        return None, "", ""
+    try:
+        chain = fetch_option_chain(options_store["ticker"])
+    except PriceDataError:
+        return None, "", ""
+    e = next((e for e in chain["expirations"] if e["date"] == expiry), None)
+    if not e:
+        return None, "", ""
+    graph = dcc.Graph(config={"displayModeBar": False},
+                      figure=build_oi_by_strike_figure(e, chain["spot"], theme=options_store["theme"],
+                                                       mobile=options_store["mobile"]))
+    return graph, _oi_summary(e), _iv_summary(chain, expiry)
+
+
+@app.callback(
+    Output("options-wrap", "style"),
+    Output("options-note", "children"),
+    Output("options-iv-holder", "children"),
+    Output("options-expiry", "options"),
+    Output("options-expiry", "value"),
+    Output("options-store", "data"),
+    Input("ticker-store", "data"),
+    Input("theme-store", "data"),
+    Input("viewport-is-mobile", "data"),
+    State("options-expiry", "value"),
+)
+def update_options(store, theme, mobile, current_expiry):
+    return _options_outputs(store, theme, mobile, current_expiry)
+
+
+@app.callback(
+    Output("options-wrap-2", "style"),
+    Output("options-note-2", "children"),
+    Output("options-iv-holder-2", "children"),
+    Output("options-expiry-2", "options"),
+    Output("options-expiry-2", "value"),
+    Output("options-store-2", "data"),
+    Input("ticker-store-2", "data"),
+    Input("theme-store", "data"),
+    Input("viewport-is-mobile", "data"),
+    State("options-expiry-2", "value"),
+)
+def update_options_2(store, theme, mobile, current_expiry):
+    if not store and ctx.triggered_id != "ticker-store-2":
+        raise PreventUpdate
+    return _options_outputs(store, theme, mobile, current_expiry)
+
+
+@app.callback(
+    Output("options-oi-holder", "children"),
+    Output("options-oi-summary", "children"),
+    Output("options-iv-summary", "children"),
+    Input("options-store", "data"),
+    Input("options-expiry", "value"),
+)
+def update_options_oi(options_store, expiry):
+    return _options_oi_outputs(options_store, expiry)
+
+
+@app.callback(
+    Output("options-oi-holder-2", "children"),
+    Output("options-oi-summary-2", "children"),
+    Output("options-iv-summary-2", "children"),
+    Input("options-store-2", "data"),
+    Input("options-expiry-2", "value"),
+)
+def update_options_oi_2(options_store, expiry):
+    return _options_oi_outputs(options_store, expiry)
 
 
 # --- News card (above Earnings) ---------------------------------------------

@@ -816,6 +816,171 @@ def _fetch_put_call_ratio_uncached(ticker):
     return {"ratio": put_oi / call_oi, "call_oi": call_oi, "put_oi": put_oi}
 
 
+# fetch_option_chain results per ticker, for the company page's Options
+# section. Open interest only changes overnight, but implied volatility moves
+# with the market, so half an hour.
+_OPTION_CHAIN_CACHE_TTL = 1800
+_OPTION_CHAIN_CACHE_MAX = 200
+_option_chain_cache = {}
+_option_chain_cache_lock = threading.Lock()
+# Which expirations to fetch: the next few (whatever their kind) plus the
+# monthly ones out to about nine months -- enough for a term structure
+# without a request for each of a mega-cap's 25+ daily and weekly dates.
+_OPTION_CHAIN_NEAR = 3
+_OPTION_CHAIN_HORIZON_DAYS = 270
+_OPTION_CHAIN_MAX_EXPIRATIONS = 10
+_NO_OPTIONS = "No listed options"
+
+
+def _is_monthly_expiration(iso, listed):
+    """True for the standard monthly expiration: the third Friday, or the
+    Thursday before it when that Friday is a market holiday."""
+    d = date.fromisoformat(iso)
+    if d.weekday() == 4:
+        return 15 <= d.day <= 21
+    return (d.weekday() == 3 and 14 <= d.day <= 20
+            and (d + timedelta(days=1)).isoformat() not in listed)
+
+
+def _atm_iv(calls, puts, spot):
+    """The mean implied volatility of the call and the put nearest `spot`
+    that have a real two-sided quote -- Yahoo's IV for a contract with no
+    bid reads as ~0 (or a wild number), mostly at far-out strikes. None if
+    neither side has one."""
+    ivs = []
+    for side in (calls, puts):
+        quoted = side[(side["bid"] > 0) & (side["ask"] > 0)
+                      & (side["impliedVolatility"] > 0.01) & (side["impliedVolatility"] < 5)]
+        if not quoted.empty:
+            ivs.append(float(quoted.loc[(quoted["strike"] - spot).abs().idxmin(), "impliedVolatility"]))
+    return sum(ivs) / len(ivs) if ivs else None
+
+
+def _max_pain(strikes, call_oi, put_oi):
+    """The strike where, if the stock settled there at expiration, the
+    options' holders would collect the least in all -- each candidate's
+    payout summed over every call below it and every put above it."""
+    best, best_pain = None, None
+    for s in strikes:
+        pain = sum(oi * (s - k) for k, oi in zip(strikes, call_oi) if k < s)
+        pain += sum(oi * (k - s) for k, oi in zip(strikes, put_oi) if k > s)
+        if best_pain is None or pain < best_pain:
+            best, best_pain = s, pain
+    return best
+
+
+def _chain_expiration(chain, iso, spot, today):
+    calls, puts = chain.calls, chain.puts
+    strikes = sorted(set(calls["strike"]) | set(puts["strike"]))
+
+    def by_strike(side, column):
+        values = side.set_index("strike")[column].fillna(0)
+        values = values[~values.index.duplicated()]
+        return [int(values.get(k, 0)) for k in strikes]
+
+    call_oi, put_oi = by_strike(calls, "openInterest"), by_strike(puts, "openInterest")
+    days = (date.fromisoformat(iso) - today).days
+    iv = _atm_iv(calls, puts, spot)
+    return {
+        "date": iso,
+        "days": days,
+        "strikes": [float(k) for k in strikes],
+        "call_oi": call_oi,
+        "put_oi": put_oi,
+        "call_volume": by_strike(calls, "volume"),
+        "put_volume": by_strike(puts, "volume"),
+        "atm_iv": iv,
+        # One standard deviation of the price at expiration, as the
+        # options price it: spot x IV x sqrt(years). Nothing for a
+        # same-day expiration, whose IV is mostly noise.
+        "expected_move": spot * iv * (days / 365) ** 0.5 if iv and days > 0 else None,
+        "max_pain": _max_pain(strikes, call_oi, put_oi) if any(call_oi) or any(put_oi) else None,
+    }
+
+
+def _fetch_option_chain_uncached(ticker):
+    """fetch_option_chain's dict, or None when the ticker has no listed
+    options (or none with open interest). Raises whatever yfinance raises --
+    a ticker with no options isn't an error, so it doesn't make
+    _fetch_with_reset reset the Yahoo session."""
+    ticker_obj = yf.Ticker(ticker)
+    listed = list(ticker_obj.options)
+    if not listed:
+        return None
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+    horizon = today + timedelta(days=_OPTION_CHAIN_HORIZON_DAYS)
+    listed_set = set(listed)
+    upcoming = [e for e in listed if date.fromisoformat(e) >= today]
+    wanted = upcoming[:_OPTION_CHAIN_NEAR] + [
+        e for e in upcoming[_OPTION_CHAIN_NEAR:]
+        if date.fromisoformat(e) <= horizon and _is_monthly_expiration(e, listed_set)]
+    wanted = wanted[:_OPTION_CHAIN_MAX_EXPIRATIONS]
+    if not wanted:
+        return None
+
+    spot = as_of = None
+    expirations = []
+    for iso in wanted:
+        chain = ticker_obj.option_chain(iso)
+        if spot is None:
+            underlying = chain.underlying or {}
+            spot = underlying.get("regularMarketPrice")
+            as_of = underlying.get("regularMarketTime")
+            if not spot:
+                raise ValueError(f"no underlying price in {ticker}'s option chain")
+        expiration = _chain_expiration(chain, iso, spot, today)
+        expiration["monthly"] = _is_monthly_expiration(iso, listed_set)
+        expirations.append(expiration)
+    if not any(any(e["call_oi"]) or any(e["put_oi"]) for e in expirations):
+        return None
+    return {
+        "spot": float(spot),
+        "as_of": (datetime.fromtimestamp(as_of, ZoneInfo("America/New_York")).isoformat()
+                  if as_of else None),
+        "expirations": expirations,
+    }
+
+
+def fetch_option_chain(ticker):
+    """{"spot", "as_of", "expirations"} for the company page's Options
+    section, from Yahoo's option chains (the data behind its Options page).
+    "expirations" lists the next few expirations plus the monthly ones out
+    to about nine months, oldest first, each as {"date", "days", "monthly",
+    "strikes", "call_oi", "put_oi", "call_volume", "put_volume" (lists
+    aligned with "strikes"), "atm_iv", "expected_move", "max_pain"}.
+    "as_of" is the underlying's last regular-session trade (ISO, ET).
+
+    That's one Yahoo request for the expiration list plus one per
+    expiration (up to _OPTION_CHAIN_MAX_EXPIRATIONS), cached per ticker for
+    _OPTION_CHAIN_CACHE_TTL. Raises PriceDataError when the ticker has no
+    listed options (remembered, like the earnings history's "none") or
+    Yahoo fails (not remembered)."""
+    key = ticker.upper()
+    cached = _option_chain_cache.get(key)
+    if cached and time.time() - cached[0] < _OPTION_CHAIN_CACHE_TTL:
+        if isinstance(cached[1], str):
+            raise PriceDataError(cached[1])
+        return cached[1]
+    try:
+        result = _fetch_with_reset(_fetch_option_chain_uncached, key, "option chain")
+    except Exception as e:
+        _log.warning("Yahoo option chain for %s failed: %s", key, str(e)[:300])
+        raise PriceDataError(f"Couldn't load {key}'s option chain") from e
+    if result is None:
+        _store_option_chain(key, _NO_OPTIONS)
+        raise PriceDataError(_NO_OPTIONS)
+    _store_option_chain(key, result)
+    return result
+
+
+def _store_option_chain(key, value):
+    with _option_chain_cache_lock:
+        _option_chain_cache[key] = (time.time(), value)
+        if len(_option_chain_cache) > _OPTION_CHAIN_CACHE_MAX:
+            oldest = min(_option_chain_cache, key=lambda k: _option_chain_cache[k][0])
+            del _option_chain_cache[oldest]
+
+
 # Written by build_options_snapshot.py before each US session: the last few
 # trading days' call/put open interest for every S&P 500 stock, as
 # {"days": [{"date": "YYYY-MM-DD", "oi": {symbol: [call_oi, put_oi]}}, ...]},
