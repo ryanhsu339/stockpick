@@ -62,6 +62,8 @@ Rules:
   filing"). Don't say a tool gave no date when it did.
 - Write only your final answer, as if you had it ready. Never correct yourself mid-answer ("... no, let me
   be precise") and don't mention the tools ("the tool says"); say "the site's data" if you need a source.
+- Your earlier replies in this chat were based on tool lookups that aren't shown to you again. Trust them: don't
+  apologize for them, correct them or look them up again unless the visitor asks or needs a fresh number.
 - Give information, not advice: don't tell anyone to buy or sell anything.
 - If a question has nothing to do with stocks or this site, say briefly that you only know about Stockpick
   and stocks.
@@ -440,6 +442,10 @@ def answer(question, history=(), log=None):
 # ---------------------------------------------------------------------------
 
 DAILY_LIMIT = int(os.environ.get("CAT_CHAT_DAILY_LIMIT", "25"))
+# Free questions a day for visitors who aren't logged in, counted per IP address.
+GUEST_DAILY_LIMIT = int(os.environ.get("CAT_CHAT_GUEST_DAILY_LIMIT", "3"))
+GUEST_LIMIT_TEXT = ("That's all my free questions for today! Sign up for a free account (or log in) and I'll "
+                    f"answer up to {DAILY_LIMIT} a day.")
 _MAX_HISTORY = 6           # earlier messages the browser may send back
 _MAX_HISTORY_CHARS = 1200  # per earlier message
 BUSY_TEXT = "Zzz... I'm napping right now. Try me again in a minute! \U0001F4A4"
@@ -447,28 +453,36 @@ BUSY_TEXT = "Zzz... I'm napping right now. Try me again in a minute! \U0001F4A4"
 
 def init_routes(server, limiter):
     """POST /api/cat-chat {"question", "history": [{"role", "text"}]} ->
-    {"text"}. Logged-in users only, DAILY_LIMIT answers a day each, with the
-    CSRF token from the mascot's data store in an X-CSRFToken header."""
+    {"text"}. DAILY_LIMIT answers a day per account, GUEST_DAILY_LIMIT per IP
+    address for visitors who aren't logged in (then {"need_login": true},
+    via accounts._too_many_attempts), with the CSRF token from the mascot's
+    data store in an X-CSRFToken header."""
     import flask
     from flask_login import current_user
+
+    import accounts
     from flask_wtf.csrf import validate_csrf
     from wtforms import ValidationError
 
     def user_key():
         return f"cat-chat-user:{current_user.id}"
 
+    def guest_key():
+        return f"cat-chat-guest:{accounts._client_ip()}"
+
     def reply(text, status=200, **extra):
         return flask.jsonify({"text": text, **extra}), status
 
     @server.route("/api/cat-chat", methods=["POST"])
     @limiter.limit("8 per minute")  # per IP address, against scripted floods
-    # Per account; only answers that worked count against it.
+    # Per account, and per IP address for guests; only answers that worked count.
     @limiter.limit(f"{DAILY_LIMIT} per day", key_func=user_key,
                    exempt_when=lambda: not current_user.is_authenticated,
                    deduct_when=lambda response: response.status_code == 200)
+    @limiter.limit(f"{GUEST_DAILY_LIMIT} per day", key_func=guest_key,
+                   exempt_when=lambda: current_user.is_authenticated,
+                   deduct_when=lambda response: response.status_code == 200)
     def cat_chat_api():
-        if not current_user.is_authenticated:
-            return reply("Log in or sign up to chat with me!", 401, need_login=True)
         try:
             validate_csrf(flask.request.headers.get("X-CSRFToken"))
         except ValidationError:
@@ -504,7 +518,8 @@ def init_routes(server, limiter):
             print(f"cat-chat error: {type(e).__name__}: {str(e)[:300]}", flush=True)
             return reply("Meow? Something went wrong on my end. Try again in a bit.", 500)
         u = r["usage"]
-        print(f"cat-chat user={current_user.id} {time.time() - t0:.1f}s "
+        who = current_user.id if current_user.is_authenticated else "guest"
+        print(f"cat-chat user={who} {time.time() - t0:.1f}s "
               f"tokens={u['input']}+{u['cache_read']}c/{u['output']} cost=${u['cost_usd']:.5f} "
               f"tools={r['tools']}", flush=True)
         return reply(r["text"])

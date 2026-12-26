@@ -1151,14 +1151,9 @@ document.addEventListener("focusin", function (e) {
         log.id = "mascot-chat-log";
         log.setAttribute("aria-live", "polite");
         box.appendChild(log);
-        if (!data.logged_in) {
-            var m = addMsg("cat", "");
-            m.innerHTML = 'Meow! I can answer questions about any stock, politician or fund manager on the site. ' +
-                '<a href="/signup">Sign up</a> or <a href="/login">log in</a> (it\'s free) to chat with me.';
-            return box;
-        }
         addMsg("cat", "Meow! Ask me about a stock (\"What's AAPL's P/E?\"), a politician's trades, a fund " +
-            "manager's holdings, or how to use the site.");
+            "manager's holdings, or how to use the site." + (data.logged_in ? "" :
+            " You get " + (data.guest_limit || 3) + " free questions a day."));
         var form = el("form", "mascot-chat-form");
         var input = el("input", "mascot-chat-input");
         input.id = "mascot-chat-input";
@@ -1175,8 +1170,21 @@ document.addEventListener("focusin", function (e) {
         box.appendChild(form);
         box.appendChild(el("div", "mascot-chat-foot",
             "Answers use Stockpick's data and can be wrong. Not financial advice. " +
-            (data.chat_limit || 25) + " questions a day."));
+            (data.logged_in ? (data.chat_limit || 25) + " questions a day."
+                            : (data.guest_limit || 3) + " free questions a day, " + (data.chat_limit || 25) +
+                              " with a free account.")));
         return box;
+    }
+
+    // A guest who has used up the free questions: sign-up and log-in buttons
+    // take the question box's place.
+    function askToSignUp() {
+        var form = document.querySelector("#mascot-chat .mascot-chat-form");
+        if (!form || form.classList.contains("mascot-chat-signup")) return;
+        form.classList.add("mascot-chat-signup");
+        form.onsubmit = null;
+        form.innerHTML = '<a class="mascot-chat-btn mascot-chat-btn-main" href="/signup">Sign up free</a>' +
+                         '<a class="mascot-chat-btn" href="/login">Log in</a>';
     }
 
     function ask(q) {
@@ -1202,6 +1210,7 @@ document.addEventListener("focusin", function (e) {
             typing.classList.remove("mascot-typing");
             typing.textContent = text;
             if (res.ok) history.push({role: "user", text: q}, {role: "assistant", text: text});
+            if (res.j.need_login) askToSignUp();
         }).catch(function () {
             typing.classList.remove("mascot-typing");
             typing.textContent = "Mrrp, I couldn't reach the server. Check your connection and try again.";

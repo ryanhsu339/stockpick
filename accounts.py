@@ -783,9 +783,14 @@ def _too_many_attempts(_limit):
     path = flask.request.path
     if path.startswith("/api/cat-chat"):
         # The mascot's chat (cat_chat.init_routes) wants JSON, not a page.
-        text = ("I've answered all my questions for today. Come back tomorrow! \U0001F63A"
-                if "day" in str(_limit.limit) else "Whoa, slow down hooman! Give me a minute.")
-        return flask.make_response(flask.jsonify({"text": text, "limited": True}), 429)
+        import cat_chat
+        daily = "day" in str(_limit.limit)
+        if daily and not current_user.is_authenticated:
+            body = {"text": cat_chat.GUEST_LIMIT_TEXT, "limited": True, "need_login": True}
+        else:
+            body = {"text": "I've answered all my questions for today. Come back tomorrow! \U0001F63A" if daily
+                    else "Whoa, slow down hooman! Give me a minute.", "limited": True}
+        return flask.make_response(flask.jsonify(body), 429)
     if path.startswith("/signup"):
         return _signup_page(_TOO_MANY, email=_form_email(), name=_form_name(), status=429)
     if path.startswith("/forgot-password"):

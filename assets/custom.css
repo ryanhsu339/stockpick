@@ -2968,3 +2968,25 @@ details summary { cursor: pointer; color: var(--body-text); font-size: 13px; }
         font-size: 12px;
     }
 }
+/* The sign-up and log-in buttons a guest gets after the free questions. */
+.mascot-chat-form.mascot-chat-signup {
+    justify-content: center;
+    padding: 10px;
+}
+.mascot-chat-btn {
+    flex: 1 1 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 2px solid #c2571a;
+    color: #c2571a;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+}
+.mascot-chat-btn-main {
+    background: #c2571a;
+    color: #fff;
+}
+.mascot-chat-btn:hover {
+    filter: brightness(0.92);
+}

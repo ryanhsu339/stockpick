@@ -6262,8 +6262,9 @@ def update_mascot_data(_trigger, _ticks):
     return {"logged_in": logged_in,
             "spy_pct": round(spy, 2) if spy is not None else None,
             # For the chat box's POST to /api/cat-chat (cat_chat.init_routes).
-            "csrf": accounts.generate_csrf() if logged_in else None,
-            "chat_limit": cat_chat.DAILY_LIMIT}
+            "csrf": accounts.generate_csrf(),
+            "chat_limit": cat_chat.DAILY_LIMIT,
+            "guest_limit": cat_chat.GUEST_DAILY_LIMIT}
 
 
 app.clientside_callback(
