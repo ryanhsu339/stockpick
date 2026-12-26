@@ -14,7 +14,9 @@ services:
     # caches), and preloading in the gunicorn master means master + forked
     # worker can approach 2x that on a 512MB starter instance as the worker's
     # copy-on-write pages get touched.
-    startCommand: gunicorn dash_app:server --bind 0.0.0.0:$PORT --worker-class gthread --workers 1 --threads 4
+    # 6 threads: a cat chat answer (cat_chat.py) holds one for 3-8 seconds
+    # while it waits on the Claude API.
+    startCommand: gunicorn dash_app:server --bind 0.0.0.0:$PORT --worker-class gthread --workers 1 --threads 6
     # User accounts and watchlists (accounts.py) live in a SQLite file on
     # this disk -- everything else on the instance's filesystem is wiped on
     # each deploy. Note a service with a disk can't do zero-downtime
@@ -37,6 +39,11 @@ services:
       # Sends "Forgot password?" emails (accounts.py). sync: false -- the
       # value is entered in Render's dashboard, never committed here.
       - key: RESEND_API_KEY
+        sync: false
+      # The mascot cat's chat (cat_chat.py, Claude Haiku 5.5). sync: false --
+      # the key is entered in Render's dashboard, never committed. Without it
+      # the chat box just says the cat is napping.
+      - key: ANTHROPIC_API_KEY
         sync: false
       # Gets an email for every new sign-up (accounts._notify_signup_async).
       # sync: false -- the address is entered in Render's dashboard, not

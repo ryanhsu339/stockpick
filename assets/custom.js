@@ -990,6 +990,7 @@ document.addEventListener("focusin", function (e) {
                                       : "The market is down today" + pct + ", but it's okay \uD83D\uDC3E"};
         }
         out.feed = {text: "Feed me hooman"};
+        out.ask = {text: "Psst... click the \uD83D\uDCAC next to me to ask me about any stock, politician or fund manager!"};
         out.tuna = {text: "If you don't manage your portfolio, who will buy me tuna? \uD83D\uDC1F"};
         out.mice = {text: "I have 3 mice saved for retirement, is that more than you?"};
         out.better = {text: "I bet there's someone using this website way better than you. " +
@@ -1071,11 +1072,11 @@ document.addEventListener("focusin", function (e) {
         try { localStorage.setItem(TUCK_KEY, on ? "1" : "0"); } catch (e) {}
         var m = document.getElementById("mascot");
         if (m) m.classList.toggle("tucked", on);
-        if (on) hide();
+        if (on) { hide(); openChat(false); }
     }
 
     function show(tired) {
-        if (tucked()) return;
+        if (tucked() || chatOpen) return;
         var b = document.getElementById("mascot-bubble");
         if (!b) return;
         var line = tired ? TIRED : nextLine();
@@ -1113,6 +1114,118 @@ document.addEventListener("focusin", function (e) {
         }, ms);
     }
 
+    // --- The chat box (#mascot-chat), opened by the 💬 button. Logged-in
+    // users ask questions, answered by POST /api/cat-chat (cat_chat.py);
+    // logged-out visitors get a sign-up prompt. The bubbles pause while
+    // it's open. history is the conversation so far, sent back with each
+    // question so follow-ups ("and MSFT?") make sense.
+    var chatOpen = false, chatBusy = false, history = [];
+
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text != null) e.textContent = text;
+        return e;
+    }
+
+    function addMsg(role, text) {
+        var log = document.getElementById("mascot-chat-log");
+        if (!log) return null;
+        var m = el("div", "mascot-msg mascot-msg-" + role, text);
+        log.appendChild(m);
+        log.scrollTop = log.scrollHeight;
+        return m;
+    }
+
+    function buildChat() {
+        var box = document.getElementById("mascot-chat");
+        if (!box || box.firstChild) return box;
+        var head = el("div", "mascot-chat-head");
+        head.appendChild(el("span", "mascot-chat-title", "Ask the cat"));
+        var x = el("button", "mascot-chat-close", "×");
+        x.setAttribute("aria-label", "Close the chat");
+        x.onclick = function () { openChat(false); };
+        head.appendChild(x);
+        box.appendChild(head);
+        var log = el("div", "mascot-chat-log");
+        log.id = "mascot-chat-log";
+        log.setAttribute("aria-live", "polite");
+        box.appendChild(log);
+        if (!data.logged_in) {
+            var m = addMsg("cat", "");
+            m.innerHTML = 'Meow! I can answer questions about any stock, politician or fund manager on the site. ' +
+                '<a href="/signup">Sign up</a> or <a href="/login">log in</a> (it\'s free) to chat with me.';
+            return box;
+        }
+        addMsg("cat", "Meow! Ask me about a stock (\"What's AAPL's P/E?\"), a politician's trades, a fund " +
+            "manager's holdings, or how to use the site.");
+        var form = el("form", "mascot-chat-form");
+        var input = el("input", "mascot-chat-input");
+        input.id = "mascot-chat-input";
+        input.type = "text";
+        input.maxLength = 500;
+        input.placeholder = "Ask a question...";
+        input.setAttribute("aria-label", "Your question");
+        input.autocomplete = "off";
+        var send = el("button", "mascot-chat-send", "Send");
+        send.type = "submit";
+        form.appendChild(input);
+        form.appendChild(send);
+        form.onsubmit = function (e) { e.preventDefault(); ask(input.value); };
+        box.appendChild(form);
+        box.appendChild(el("div", "mascot-chat-foot",
+            "Answers use Stockpick's data and can be wrong. Not financial advice. " +
+            (data.chat_limit || 25) + " questions a day."));
+        return box;
+    }
+
+    function ask(q) {
+        q = (q || "").trim();
+        var input = document.getElementById("mascot-chat-input");
+        if (!q || chatBusy) return;
+        chatBusy = true;
+        if (input) { input.value = ""; input.disabled = true; }
+        addMsg("user", q);
+        var typing = addMsg("cat", "");
+        typing.classList.add("mascot-typing");
+        typing.innerHTML = "<span></span><span></span><span></span>";
+        var sent = history.slice(-6);
+        fetch("/api/cat-chat", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {"Content-Type": "application/json", "X-CSRFToken": data.csrf || ""},
+            body: JSON.stringify({question: q, history: sent})
+        }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, j: j}; });
+        }).then(function (res) {
+            var text = res.j.text || "Meow? Something went wrong. Try again in a bit.";
+            typing.classList.remove("mascot-typing");
+            typing.textContent = text;
+            if (res.ok) history.push({role: "user", text: q}, {role: "assistant", text: text});
+        }).catch(function () {
+            typing.classList.remove("mascot-typing");
+            typing.textContent = "Mrrp, I couldn't reach the server. Check your connection and try again.";
+        }).then(function () {
+            chatBusy = false;
+            if (input) { input.disabled = false; input.focus(); }
+            var log = document.getElementById("mascot-chat-log");
+            if (log) log.scrollTop = log.scrollHeight;
+        });
+    }
+
+    function openChat(on) {
+        chatOpen = on;
+        var box = buildChat();
+        if (!box) return;
+        box.classList.toggle("open", on);
+        if (on) {
+            hide();
+            nap(false);
+            var input = document.getElementById("mascot-chat-input");
+            if (input) setTimeout(function () { input.focus(); }, 50);
+        }
+    }
+
     window.renderMascot = function (d) {
         data = d || {};
         if (started) return;
@@ -1122,8 +1235,11 @@ document.addEventListener("focusin", function (e) {
         var hideBtn = document.getElementById("mascot-hide"), showBtn = document.getElementById("mascot-show");
         if (hideBtn) hideBtn.addEventListener("click", function () { setTucked(true); });
         if (showBtn) showBtn.addEventListener("click", function () { setTucked(false); });
+        var askBtn = document.getElementById("mascot-ask");
+        if (askBtn) askBtn.addEventListener("click", function (e) { e.stopPropagation(); openChat(!chatOpen); });
         var cat = document.getElementById("mascot-cat");
         if (cat) cat.addEventListener("click", function () {
+            if (chatOpen) return;
             // Clicks don't move the timer, so the cap lifts on schedule.
             if (shownThisWindow >= MAX_PER_WINDOW) { nap(true); show(true); return; }
             shownThisWindow++;

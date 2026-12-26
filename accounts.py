@@ -781,6 +781,11 @@ _TOO_MANY = "Too many attempts. Please wait a few minutes and try again."
 
 def _too_many_attempts(_limit):
     path = flask.request.path
+    if path.startswith("/api/cat-chat"):
+        # The mascot's chat (cat_chat.init_routes) wants JSON, not a page.
+        text = ("I've answered all my questions for today. Come back tomorrow! \U0001F63A"
+                if "day" in str(_limit.limit) else "Whoa, slow down hooman! Give me a minute.")
+        return flask.make_response(flask.jsonify({"text": text, "limited": True}), 429)
     if path.startswith("/signup"):
         return _signup_page(_TOO_MANY, email=_form_email(), name=_form_name(), status=429)
     if path.startswith("/forgot-password"):
@@ -827,7 +832,7 @@ def _check_production_config():
 
 def init_accounts(server):
     """Wires sessions, login, rate limiting and the account routes into the
-    Flask server behind Dash."""
+    Flask server behind Dash. Returns the rate limiter, for other routes."""
     production = bool(os.environ.get("RENDER"))  # Render sets RENDER=true on every service
     if production:
         _check_production_config()
@@ -1013,3 +1018,5 @@ def init_accounts(server):
             location.replace("/");
             </script></head><body></body></html>""",
             mimetype="text/html")
+
+    return limiter

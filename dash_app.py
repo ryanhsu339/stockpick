@@ -51,6 +51,7 @@ from dash.dash_table.Format import Format, Scheme, Sign
 from dash.exceptions import PreventUpdate
 
 import accounts
+import cat_chat
 import portfolio as portfolio_data
 from fund_holdings import fetch_top_holdings
 import seo_pages
@@ -3861,7 +3862,8 @@ app.interpolate_index = _interpolate_index
 # for local `python dash_app.py` runs, not the hosted deployment.
 server = app.server
 # Sessions, /login, /signup, /logout and the users database -- see accounts.py.
-accounts.init_accounts(server)
+_limiter = accounts.init_accounts(server)
+cat_chat.init_routes(server, _limiter)
 # Crawlable /manager/<slug> and /politician/<slug> pages, their index pages,
 # robots.txt and sitemap.xml -- see seo_pages.py.
 seo_pages.init_seo_pages(server, _SITE_URL)
@@ -6223,6 +6225,8 @@ def _mascot():
     return html.Div(id="mascot", className="mascot", children=[
         dcc.Store(id="mascot-data"),
         dcc.Interval(id="mascot-refresh", interval=_MARKET_REFRESH_MS, n_intervals=0),
+        html.Div(id="mascot-chat", className="mascot-chat", role="dialog",
+                 **{"aria-label": "Chat with the Stockpick cat"}),
         html.Div(id="mascot-bubble", className="mascot-bubble"),
         # Both drawings share one canvas, so the happy one (shown on hover,
         # see custom.css) swaps in exactly over the other.
@@ -6237,6 +6241,10 @@ def _mascot():
             # brings it back.
             html.Button("\u00d7", id="mascot-hide", className="mascot-hide", title="Hide the cat",
                         **{"aria-label": "Hide the cat"}),
+            # Opens the chat box (custom.js's renderMascot builds it in
+            # #mascot-chat; answers come from cat_chat's /api/cat-chat).
+            html.Button("\U0001F4AC", id="mascot-ask", className="mascot-ask", title="Ask me a question",
+                        **{"aria-label": "Ask the cat a question"}),
         ]),
         html.Button(html.Img(src="/assets/mascot-happy.png", alt=""), id="mascot-show", className="mascot-show", title="Bring back the cat",
                     **{"aria-label": "Bring back the cat"}),
@@ -6250,8 +6258,12 @@ def _mascot():
 )
 def update_mascot_data(_trigger, _ticks):
     spy = fetch_day_change_pcts(["SPY"]).get("SPY")
-    return {"logged_in": bool(accounts.current_user.is_authenticated),
-            "spy_pct": round(spy, 2) if spy is not None else None}
+    logged_in = bool(accounts.current_user.is_authenticated)
+    return {"logged_in": logged_in,
+            "spy_pct": round(spy, 2) if spy is not None else None,
+            # For the chat box's POST to /api/cat-chat (cat_chat.init_routes).
+            "csrf": accounts.generate_csrf() if logged_in else None,
+            "chat_limit": cat_chat.DAILY_LIMIT}
 
 
 app.clientside_callback(
