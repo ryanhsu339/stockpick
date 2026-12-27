@@ -23,6 +23,7 @@ applied on read, so a 10-for-1 split turns a recorded 5 shares at $900 into
 """
 
 import os
+import sys
 import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -48,6 +49,8 @@ _MOVE_MIN_CHANGE_PCT = 20
 # move an overlap score enough to matter and would bloat memory.
 _OVERLAP_MIN_WEIGHT_PCT = 0.1
 CONGRESS_WINDOW_DAYS = 90
+# Holders kept per ticker, by value.
+_LARGEST_HOLDERS_N = 5
 # Share counts below this are rounding dust: a position sold down to it is
 # closed.
 _DUST = 1e-6
@@ -663,7 +666,7 @@ def performance(portfolio, range_key, hists, bench_hist=None, intraday_prices=No
 
 class HoldersIndex:
     """What the top-managers 13F snapshot says about each ticker, resolved
-    from 13F issuer names (see resolve_ticker_for_security)."""
+    from 13F issuer names (see _tickers_by_cusip)."""
 
     def __init__(self):
         self.manager_count = 0
@@ -671,6 +674,9 @@ class HoldersIndex:
         self.holder_counts = Counter()  # ticker -> how many tracked funds hold it
         self.weights = {}               # cik -> {ticker: % of fund}
         self.moves = defaultdict(list)  # ticker -> [notable move dicts]
+        self.exits = defaultdict(list)  # ticker -> [funds that sold all of a meaningful position]
+        self.largest = {}               # ticker -> [(value $M, cik, % of fund)], largest first
+        self.period = None              # the latest quarter end in the snapshot
 
 
 _holders_index = None
@@ -706,34 +712,74 @@ def holders_index(companies):
     return _holders_index
 
 
+# Securities whose filed names never match a ticker (see
+# resolve_ticker_for_security), by CUSIP: the biggest ones people look up.
+_CUSIP_TICKERS = {"084670702": "BRK-B", "92532F100": "VRTX", "902973304": "USB", "031100100": "AME",
+                  "78462F103": "SPY", "464287200": "IVV", "922908363": "VOO", "46090E103": "QQQ",
+                  # Both classes' names match GOOG.
+                  "02079K305": "GOOGL", "02079K107": "GOOG"}
+
+
+def _tickers_by_cusip(spellings, companies):
+    """{cusip: ticker} from {cusip: Counter of the names filers use}. Filers
+    spell a security many ways and most spellings match no ticker, so each
+    one that does votes for its ticker; a stray wrong match is outvoted."""
+    resolved, tickers = {}, {}
+    for cusip, names in spellings.items():
+        votes = Counter()
+        for name, n in names.items():
+            if name not in resolved:
+                resolved[name] = resolve_ticker_for_security(name, companies)
+            if resolved[name]:
+                votes[resolved[name]] += n
+        ticker = _CUSIP_TICKERS.get(cusip) or (votes.most_common(1)[0][0] if votes else None)
+        if ticker:
+            tickers[cusip] = ticker
+    return tickers
+
+
 def _build_holders_index(companies):
     index = HoldersIndex()
-    resolved = {}
+    spellings = defaultdict(Counter)
+    funds = []
     for cik, comparison in iter_top_managers_snapshot():
         index.manager_count += 1
-        index.names[cik] = comparison.get("manager_name") or cik
-        filed = comparison.get("latest_filing_date") or comparison.get("latest_period")
-        weights = {}
+        index.names[cik] = (comparison.get("manager_name") or "").strip() or cik
+        index.period = max(index.period or "", comparison.get("latest_period") or "") or None
+        rows = []
         for r in comparison.get("all_positions") or []:
-            issuer = r.get("issuer") or ""
-            if issuer not in resolved:
-                resolved[issuer] = resolve_ticker_for_security(issuer, companies)
-            ticker = resolved[issuer]
+            cusip = sys.intern(r.get("cusip") or "")
+            spellings[cusip][" ".join((r.get("issuer") or "").split())] += 1
+            rows.append((cusip, bool(r.get("shares_m")), r.get("portfolio_pct") or 0.0,
+                         r.get("prev_portfolio_pct") or 0.0, r.get("delta_shares_pct"), r.get("value_m") or 0.0))
+        funds.append((cik, comparison.get("latest_filing_date") or comparison.get("latest_period"), rows))
+    tickers = _tickers_by_cusip(spellings, companies)
+    largest = defaultdict(list)
+    for cik, filed, rows in funds:
+        weights, values = {}, defaultdict(float)
+        for cusip, held, weight, prev_weight, change, value in rows:
+            ticker = tickers.get(cusip)
             if not ticker:
                 continue
-            weight = r.get("portfolio_pct") or 0.0
-            first_seen = ticker not in weights
-            weights[ticker] = weights.get(ticker, 0.0) + weight
-            if first_seen:
+            if not held:
+                if prev_weight >= _MOVE_MIN_WEIGHT_PCT:
+                    index.exits[ticker].append({"cik": cik, "manager": index.names[cik],
+                                                "prev_weight": prev_weight, "date": filed})
+                continue
+            if ticker not in weights:
                 index.holder_counts[ticker] += 1
-            change = r.get("delta_shares_pct")
+            weights[ticker] = weights.get(ticker, 0.0) + weight
+            values[ticker] += value
             if weight >= _MOVE_MIN_WEIGHT_PCT and (change is None or abs(change) >= _MOVE_MIN_CHANGE_PCT):
                 index.moves[ticker].append({
                     "cik": cik, "manager": index.names[cik],
                     "kind": "new" if change is None else "added" if change > 0 else "trimmed",
                     "change_pct": change, "weight": weight, "date": filed,
                 })
+        for ticker, value in values.items():
+            largest[ticker].append((value, cik, weights[ticker]))
         index.weights[cik] = {t: w for t, w in weights.items() if w >= _OVERLAP_MIN_WEIGHT_PCT}
+    index.largest = {t: sorted(holders, reverse=True)[:_LARGEST_HOLDERS_N] for t, holders in largest.items()}
     return index
 
 
