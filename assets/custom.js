@@ -1152,8 +1152,7 @@ document.addEventListener("focusin", function (e) {
         log.setAttribute("aria-live", "polite");
         box.appendChild(log);
         addMsg("cat", "Meow! Ask me about a stock (\"What's AAPL's P/E?\"), a politician's trades, a fund " +
-            "manager's holdings, or how to use the site." + (data.logged_in ? "" :
-            " You get " + (data.guest_limit || 3) + " free questions a day."));
+            "manager's holdings, or how to use the site.");
         var form = el("form", "mascot-chat-form");
         var input = el("input", "mascot-chat-input");
         input.id = "mascot-chat-input";
@@ -1169,10 +1168,7 @@ document.addEventListener("focusin", function (e) {
         form.onsubmit = function (e) { e.preventDefault(); ask(input.value); };
         box.appendChild(form);
         box.appendChild(el("div", "mascot-chat-foot",
-            "Answers use Stockpick's data and can be wrong. Not financial advice. " +
-            (data.logged_in ? (data.chat_limit || 25) + " questions a day."
-                            : (data.guest_limit || 3) + " free questions a day, " + (data.chat_limit || 25) +
-                              " with a free account.")));
+            "Answers use Stockpick's data and can be wrong. Not financial advice."));
         return box;
     }
 
