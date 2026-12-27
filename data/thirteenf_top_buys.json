@@ -3184,12 +3184,12 @@
   {
    "cik": "1791786",
    "manager_name": "Elliott Investment Management L.P.",
-   "est_return_pct": 15.533528670004918,
+   "est_return_pct": 15.533516766215449,
    "equity_aum_m": 14292.848704176238,
    "positions": 17,
    "coverage_pct": 100.0,
    "top_contributor": "PHILLIPS 66",
-   "top_contributor_pct": 11.617848401054816,
+   "top_contributor_pct": 11.617847204030689,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3208,12 +3208,12 @@
   {
    "cik": "1480751",
    "manager_name": "Amova Asset Management Americas, Inc.",
-   "est_return_pct": 14.295455549929326,
+   "est_return_pct": 14.295455527647594,
    "equity_aum_m": 7747.344817630642,
    "positions": 274,
-   "coverage_pct": 99.97792940444906,
+   "coverage_pct": 99.9779294239396,
    "top_contributor": "10X GENOMICS INC-CLASS A",
-   "top_contributor_pct": 2.815700093031481,
+   "top_contributor_pct": 2.815700092482564,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3304,7 +3304,7 @@
   {
    "cik": "2009275",
    "manager_name": " A16Z PERENNIAL MANAGEMENT, L.P.",
-   "est_return_pct": 8.209577670071925,
+   "est_return_pct": 8.209577670071926,
    "equity_aum_m": 1236.4735452260506,
    "positions": 59,
    "coverage_pct": 99.94266877210697,
@@ -3352,12 +3352,12 @@
   {
    "cik": "1923739",
    "manager_name": "Harvest Portfolios Group Inc.",
-   "est_return_pct": 7.311852816279818,
+   "est_return_pct": 7.311851760538719,
    "equity_aum_m": 7092.173208592483,
    "positions": 267,
    "coverage_pct": 100.0,
    "top_contributor": "STRATEGY INC (CL A NEW)",
-   "top_contributor_pct": 2.9109697524766256,
+   "top_contributor_pct": 2.9109697238383125,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3388,12 +3388,12 @@
   {
    "cik": "1649647",
    "manager_name": "EDMOND DE ROTHSCHILD HOLDING S.A.",
-   "est_return_pct": 6.775343016387279,
+   "est_return_pct": 6.7753752899579744,
    "equity_aum_m": 7584.748102139408,
    "positions": 458,
-   "coverage_pct": 99.44054221217401,
+   "coverage_pct": 99.44051215560562,
    "top_contributor": "VEEVA SYS INC (CL A COM)",
-   "top_contributor_pct": 1.6854886079165612,
+   "top_contributor_pct": 1.68548911736691,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3412,36 +3412,36 @@
   {
    "cik": "932974",
    "manager_name": "LORING WOLCOTT & COOLIDGE FIDUCIARY ADVISORS LLP/MA",
-   "est_return_pct": 6.494545819187318,
+   "est_return_pct": 6.494545816589363,
    "equity_aum_m": 10303.301375743577,
    "positions": 492,
-   "coverage_pct": 99.46248651962209,
+   "coverage_pct": 99.4624865220485,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.521763504282248,
+   "top_contributor_pct": 2.5217635042207287,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
   {
    "cik": "1535602",
    "manager_name": "BANQUE PICTET & CIE SA",
-   "est_return_pct": 6.448316021253671,
+   "est_return_pct": 6.448319696897498,
    "equity_aum_m": 9719.798882241814,
    "positions": 318,
    "coverage_pct": 100.0,
    "top_contributor": "MODERNA INC",
-   "top_contributor_pct": 3.402119623962548,
+   "top_contributor_pct": 3.402119741437211,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
   {
    "cik": "937729",
    "manager_name": "Fayez Sarofim & Co",
-   "est_return_pct": 6.40126873391665,
+   "est_return_pct": 6.401276608055877,
    "equity_aum_m": 42539.950751820616,
    "positions": 299,
-   "coverage_pct": 99.93586128579506,
+   "coverage_pct": 99.93585389012358,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.7210563723641474,
+   "top_contributor_pct": 2.7210565737337085,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3506,6 +3506,18 @@
    "latest_period": "2026-09-30"
   },
   {
+   "cik": "1615423",
+   "manager_name": "Compagnie Lombard Odier SCmA",
+   "est_return_pct": 5.943022509947054,
+   "equity_aum_m": 9247.899080341973,
+   "positions": 442,
+   "coverage_pct": 99.9688591165198,
+   "top_contributor": "MICROSOFT CORP",
+   "top_contributor_pct": 2.2762037307049274,
+   "previous_period": "2026-06-30",
+   "latest_period": "2026-09-30"
+  },
+  {
    "cik": "1600177",
    "manager_name": "Employees Provident Fund Board",
    "est_return_pct": 5.794882380225592,
@@ -3520,24 +3532,12 @@
   {
    "cik": "1575677",
    "manager_name": "FLOSSBACH VON STORCH SE",
-   "est_return_pct": 5.79309123384829,
+   "est_return_pct": 5.793107325837001,
    "equity_aum_m": 22110.434430272708,
    "positions": 97,
-   "coverage_pct": 99.98628660980285,
+   "coverage_pct": 99.98627140107861,
    "top_contributor": "MICROSOFT",
-   "top_contributor_pct": 2.148115788068273,
-   "previous_period": "2026-06-30",
-   "latest_period": "2026-09-30"
-  },
-  {
-   "cik": "1615423",
-   "manager_name": "Compagnie Lombard Odier SCmA",
-   "est_return_pct": 5.776675853658551,
-   "equity_aum_m": 9247.899080341973,
-   "positions": 435,
-   "coverage_pct": 98.69033928955358,
-   "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.3056916382435,
+   "top_contributor_pct": 2.1481161148141372,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3556,12 +3556,12 @@
   {
    "cik": "1123274",
    "manager_name": "Bank Pictet & Cie (Europe) AG",
-   "est_return_pct": 5.52712708708796,
+   "est_return_pct": 5.527128870524576,
    "equity_aum_m": 5116.88659678233,
    "positions": 204,
    "coverage_pct": 100.0,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 2.3547322544804064,
+   "top_contributor_pct": 2.3547322942760096,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3580,24 +3580,24 @@
   {
    "cik": "1789082",
    "manager_name": "Crake Asset Management LLP",
-   "est_return_pct": 5.49191302556056,
+   "est_return_pct": 5.491913025560562,
    "equity_aum_m": 4179.222359077292,
    "positions": 23,
-   "coverage_pct": 99.99994113552523,
+   "coverage_pct": 99.9999411355252,
    "top_contributor": "MICROSOFT CORP",
-   "top_contributor_pct": 3.2325674950084737,
+   "top_contributor_pct": 3.2325674950084746,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
   {
    "cik": "1908765",
    "manager_name": "Performance Wealth Partners, LLC",
-   "est_return_pct": 5.366203357455322,
+   "est_return_pct": 5.366204349572923,
    "equity_aum_m": 4026.481909977993,
    "positions": 234,
-   "coverage_pct": 99.97903243422255,
+   "coverage_pct": 99.97903149283002,
    "top_contributor": "APPLE INC",
-   "top_contributor_pct": 4.265529953944737,
+   "top_contributor_pct": 4.265529994108539,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3712,12 +3712,12 @@
   {
    "cik": "1556915",
    "manager_name": "ARGA Investment Management, LP",
-   "est_return_pct": 4.497560028631561,
+   "est_return_pct": 4.497443818572617,
    "equity_aum_m": 3919.9135215511333,
    "positions": 121,
-   "coverage_pct": 99.98812311563573,
+   "coverage_pct": 99.98823431094593,
    "top_contributor": "XP INC - CLASS A (Common Stocks)",
-   "top_contributor_pct": 2.9771156614841754,
+   "top_contributor_pct": 2.977112350681642,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   },
@@ -3748,17 +3748,36 @@
   {
    "cik": "813917",
    "manager_name": " HARRIS ASSOCIATES L P",
-   "est_return_pct": 4.357898054431481,
+   "est_return_pct": 4.357898029812446,
    "equity_aum_m": 75159.89306401307,
    "positions": 159,
-   "coverage_pct": 99.88187795630911,
+   "coverage_pct": 99.88187797987221,
    "top_contributor": "SALESFORCE INC",
-   "top_contributor_pct": 1.5686343804406304,
+   "top_contributor_pct": 1.5686343800705744,
    "previous_period": "2026-06-30",
    "latest_period": "2026-09-30"
   }
  ],
  "headlines": [
+  {
+   "cik": 1345471,
+   "manager_name": "TRIAN FUND MANAGEMENT, L.P.",
+   "aum_rank": 962,
+   "equity_aum_m": 2595.7771137630457,
+   "notable": true,
+   "latest_period": "2026-09-30",
+   "filing_date": "2026-11-16",
+   "buy": null,
+   "sell": {
+    "issuer": "Janus Henderson Group plc",
+    "cusip": "G4474Y214",
+    "value_m": 1334.0279,
+    "pct_of_aum": 31.530559969677736,
+    "change": "Exited",
+    "position_value_m": 0,
+    "position_pct": 0
+   }
+  },
   {
    "cik": 915191,
    "manager_name": "FAIRFAX FINANCIAL HOLDINGS LTD/ CAN",
@@ -5356,8 +5375,520 @@
  "smart_money": {
   "period": "2026-09-30",
   "previous_period": "2026-06-30",
-  "fund_count": 32,
+  "fund_count": 65,
   "bought": [
+   {
+    "issuer": "META PLATFORMS INC (CL A)",
+    "cusip": "30303M102",
+    "moves": [
+     {
+      "cik": 1541617,
+      "fund": "Altimeter",
+      "kind": "added",
+      "change_pct": 25.4,
+      "weight": 12.57,
+      "prev_weight": 7.76
+     },
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 10.51,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
+      "kind": "added",
+      "change_pct": 162.7,
+      "weight": 7.59,
+      "prev_weight": 2.06
+     },
+     {
+      "cik": 1602189,
+      "fund": "Dragoneer",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 7.2,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "added",
+      "change_pct": 38.8,
+      "weight": 6.38,
+      "prev_weight": 4.02
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "added",
+      "change_pct": 36.4,
+      "weight": 6.04,
+      "prev_weight": 3.88
+     },
+     {
+      "cik": 1135730,
+      "fund": "Coatue",
+      "kind": "added",
+      "change_pct": 78.7,
+      "weight": 6.01,
+      "prev_weight": 2.93
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 5.93,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1466153,
+      "fund": "Artisan Partners",
+      "kind": "added",
+      "change_pct": 12.2,
+      "weight": 3.54,
+      "prev_weight": 2.17
+     },
+     {
+      "cik": 1061186,
+      "fund": "WCM",
+      "kind": "added",
+      "change_pct": 20.5,
+      "weight": 2.74,
+      "prev_weight": 1.86
+     },
+     {
+      "cik": 813917,
+      "fund": "Harris Associates (Oakmark)",
+      "kind": "added",
+      "change_pct": 51612.8,
+      "weight": 2.3,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1029160,
+      "fund": "Soros Fund Management",
+      "kind": "added",
+      "change_pct": 595.0,
+      "weight": 2.07,
+      "prev_weight": 0.2
+     },
+     {
+      "cik": 1697748,
+      "fund": "ARK Investment Management",
+      "kind": "added",
+      "change_pct": 105.0,
+      "weight": 2.04,
+      "prev_weight": 0.87
+     },
+     {
+      "cik": 948669,
+      "fund": "Parnassus",
+      "kind": "added",
+      "change_pct": 9551.5,
+      "weight": 2.01,
+      "prev_weight": 0.01
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.87,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "added",
+      "change_pct": 122.3,
+      "weight": 1.79,
+      "prev_weight": 0.62
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.42,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 2026053,
+      "fund": "Pershing Square",
+      "kind": "trimmed",
+      "change_pct": -11.4,
+      "weight": 6.67,
+      "prev_weight": 9.25
+     },
+     {
+      "cik": 1167483,
+      "fund": "Tiger Global",
+      "kind": "trimmed",
+      "change_pct": -20.4,
+      "weight": 8.08,
+      "prev_weight": 6.63
+     },
+     {
+      "cik": 1656456,
+      "fund": "Appaloosa",
+      "kind": "trimmed",
+      "change_pct": -22.2,
+      "weight": 5.04,
+      "prev_weight": 5.09
+     },
+     {
+      "cik": 1569205,
+      "fund": "Fundsmith",
+      "kind": "trimmed",
+      "change_pct": -42.5,
+      "weight": 3.39,
+      "prev_weight": 4.34
+     },
+     {
+      "cik": 1509842,
+      "fund": "PointState Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.79
+     },
+     {
+      "cik": 1103804,
+      "fund": "Viking Global",
+      "kind": "trimmed",
+      "change_pct": -50.6,
+      "weight": 2.05,
+      "prev_weight": 3.0
+     },
+     {
+      "cik": 1088875,
+      "fund": "Baillie Gifford",
+      "kind": "trimmed",
+      "change_pct": -24.4,
+      "weight": 1.66,
+      "prev_weight": 1.64
+     }
+    ],
+    "names": [
+     "META PLATFORMS INC (CL A)",
+     "META PLATFORMS INC",
+     "Meta Platforms Inc",
+     "META PLATFORMS INC CL A",
+     "META PLATFORMS INC CL A (Stock)",
+     "META PLATFORMS INC-CLASS A",
+     "Meta Platforms Inc (CL A)",
+     "META PLATFORMS INC-CLASS A (CL A)",
+     "Meta Platforms Inc Class A",
+     "Meta Platforms Inc Cl A",
+     "Meta Platforms Inc.",
+     "META PLATFORMS INC-CLASS A (EQUITY)"
+    ]
+   },
+   {
+    "issuer": "INTEL CORP",
+    "cusip": "458140100",
+    "moves": [
+     {
+      "cik": 1602189,
+      "fund": "Dragoneer",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 19.93,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1029160,
+      "fund": "Soros Fund Management",
+      "kind": "added",
+      "change_pct": 2730.0,
+      "weight": 6.4,
+      "prev_weight": 0.23
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "added",
+      "change_pct": 41.0,
+      "weight": 4.97,
+      "prev_weight": 4.62
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 4.7,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1135730,
+      "fund": "Coatue",
+      "kind": "added",
+      "change_pct": 29.5,
+      "weight": 3.45,
+      "prev_weight": 3.47
+     },
+     {
+      "cik": 1167483,
+      "fund": "Tiger Global",
+      "kind": "added",
+      "change_pct": 30.4,
+      "weight": 3.3,
+      "prev_weight": 2.48
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "added",
+      "change_pct": 110.4,
+      "weight": 2.66,
+      "prev_weight": 1.96
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.17,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1963565,
+      "fund": "Value Aligned Research",
+      "kind": "trimmed",
+      "change_pct": -55.9,
+      "weight": 3.29,
+      "prev_weight": 5.3
+     },
+     {
+      "cik": 1113000,
+      "fund": "Kensico Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.35
+     }
+    ],
+    "names": [
+     "INTEL CORP",
+     "Intel Corp",
+     "INTEL CORP COM (Stock)",
+     "INTEL CORP COM",
+     "Intel Corporation",
+     "INTEL CORPORATION CORP",
+     "INTEL CORPORATION",
+     "INTEL CORP (Common / Ordinary Stock)",
+     "Intel Corp.",
+     "INTEL CORP (EQUITY)",
+     "Intel",
+     "INTEL CORP (CMN)"
+    ]
+   },
+   {
+    "issuer": "NVIDIA CORPORATION",
+    "cusip": "67066G104",
+    "moves": [
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 7.58,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "added",
+      "change_pct": 20.9,
+      "weight": 6.75,
+      "prev_weight": 5.52
+     },
+     {
+      "cik": 1508097,
+      "fund": "Sanders Capital",
+      "kind": "added",
+      "change_pct": 32.7,
+      "weight": 6.63,
+      "prev_weight": 4.52
+     },
+     {
+      "cik": 1656456,
+      "fund": "Appaloosa",
+      "kind": "added",
+      "change_pct": 31.1,
+      "weight": 6.04,
+      "prev_weight": 4.08
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "added",
+      "change_pct": 375.8,
+      "weight": 6.0,
+      "prev_weight": 1.1
+     },
+     {
+      "cik": 1697748,
+      "fund": "ARK Investment Management",
+      "kind": "added",
+      "change_pct": 85.4,
+      "weight": 3.37,
+      "prev_weight": 1.79
+     },
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
+      "kind": "added",
+      "change_pct": 311.1,
+      "weight": 3.09,
+      "prev_weight": 0.61
+     },
+     {
+      "cik": 1663865,
+      "fund": "Orbis Allan Gray",
+      "kind": "added",
+      "change_pct": 26.9,
+      "weight": 2.36,
+      "prev_weight": 1.69
+     },
+     {
+      "cik": 1020066,
+      "fund": "Sands Capital",
+      "kind": "trimmed",
+      "change_pct": -10.8,
+      "weight": 11.55,
+      "prev_weight": 10.45
+     },
+     {
+      "cik": 1029160,
+      "fund": "Soros Fund Management",
+      "kind": "trimmed",
+      "change_pct": -19.3,
+      "weight": 3.69,
+      "prev_weight": 3.52
+     }
+    ],
+    "names": [
+     "NVIDIA CORPORATION",
+     "NVIDIA CORP",
+     "NVIDIA Corp",
+     "NVIDIA CORPORATION COM (Stock)",
+     "Nvidia Corp",
+     "NVIDIA CORP COM",
+     "NVIDIA",
+     "NVIDIA Corporation",
+     "NVIDIA Corp.",
+     "NVIDIA CORPORATION COM",
+     "NVIDIA CORP (EQUITY)",
+     "NVIDIA CORP (Common / Ordinary Stock)"
+    ]
+   },
+   {
+    "issuer": "Danaher Corp.",
+    "cusip": "235851102",
+    "moves": [
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 7.14,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "added",
+      "change_pct": 58.8,
+      "weight": 6.01,
+      "prev_weight": 4.34
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.92,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1747057,
+      "fund": "D1 Capital",
+      "kind": "added",
+      "change_pct": 32.1,
+      "weight": 2.1,
+      "prev_weight": 1.25
+     },
+     {
+      "cik": 1167483,
+      "fund": "Tiger Global",
+      "kind": "added",
+      "change_pct": 178.2,
+      "weight": 1.39,
+      "prev_weight": 0.36
+     },
+     {
+      "cik": 900973,
+      "fund": "Winslow Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.28,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 200217,
+      "fund": "Dodge & Cox",
+      "kind": "added",
+      "change_pct": 3821.6,
+      "weight": 1.2,
+      "prev_weight": 0.03
+     },
+     {
+      "cik": 945631,
+      "fund": "Eagle Capital",
+      "kind": "trimmed",
+      "change_pct": -14.3,
+      "weight": 5.39,
+      "prev_weight": 5.45
+     },
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 2.22
+     },
+     {
+      "cik": 1700574,
+      "fund": "Holocene Advisors",
+      "kind": "trimmed",
+      "change_pct": -21.3,
+      "weight": 1.5,
+      "prev_weight": 1.57
+     }
+    ],
+    "names": [
+     "DANAHER CORP DEL",
+     "DANAHER CORP",
+     "Danaher Corp",
+     "DANAHER CORPORATION",
+     "DANAHER CORP DEL COM",
+     "DANAHER CORP DEL COM (Stock)",
+     "Danaher Corporation",
+     "Danaher",
+     "DANAHER",
+     "Danaher Corp.",
+     "DANAHER CORP COM",
+     "DANAHER CORP (Common / Ordinary Stock)"
+    ]
+   },
    {
     "issuer": "PALANTIR TECHNOLOGIES INC (CL A)",
     "cusip": "69608A108",
@@ -5401,991 +5932,417 @@
       "change_pct": null,
       "weight": 1.21,
       "prev_weight": 0.0
+     },
+     {
+      "cik": 1697748,
+      "fund": "ARK Investment Management",
+      "kind": "trimmed",
+      "change_pct": -18.8,
+      "weight": 2.81,
+      "prev_weight": 2.43
      }
     ],
     "names": [
      "PALANTIR TECHNOLOGIES INC (CL A)",
      "PALANTIR TECHNOLOGIES INC",
-     "PALANTIR TECHNOLOGIES INC-A",
      "Palantir Technologies Inc",
-     "PALANTIR TECHNOLOGIES INC-A (CL A)",
+     "PALANTIR TECHNOLOGIES INC CL A (Stock)",
+     "PALANTIR TECHNOLOGIES INC-A",
+     "PALANTIR TECHNOLOGIES INC CL A",
      "Palantir Technologies Inc (CL A)",
-     "PALANTIR TECHNOLOGIES INC (CMN)",
-     "Palantir Technologies Inc (Equity)",
-     "PALANTIR TECHNOLOGIES INC CLASS A A",
-     "PALANTIR TECHN-A",
-     "Palantir Technologies",
-     "Palantir Technologies Inc Cl A"
+     "PALANTIR TECHNOLOGIES INC-A (CL A)",
+     "Palantir Technologies Inc Cl A",
+     "Palantir Technologies Inc.",
+     "PALANTIR TECHNOLOGIES CL A ORD (CL A)",
+     "PALANTIR TECHNOLOGIES INC (CMN)"
     ]
    },
    {
-    "issuer": "META PLATFORMS INC (CL A)",
-    "cusip": "30303M102",
+    "issuer": "ORACLE CORP",
+    "cusip": "68389X105",
+    "moves": [
+     {
+      "cik": 1656456,
+      "fund": "Appaloosa",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.28,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1509842,
+      "fund": "PointState Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.27,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1325447,
+      "fund": "First Eagle",
+      "kind": "added",
+      "change_pct": 17.8,
+      "weight": 2.16,
+      "prev_weight": 2.08
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.31,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "ORACLE CORP",
+     "Oracle Corp",
+     "ORACLE CORP COM",
+     "ORACLE CORP COM (Stock)",
+     "Oracle Corp.",
+     "ORACLE CORPORATION",
+     "Oracle Corporation",
+     "Oracle",
+     "ORACLE CORP (Common / Ordinary Stock)",
+     "ORACLE",
+     "ORACLE CORPORATION (Stock)",
+     "ORACLE CORP (CMN)"
+    ]
+   },
+   {
+    "issuer": "BROADCOM INC",
+    "cusip": "11135F101",
     "moves": [
      {
       "cik": 1135730,
       "fund": "Coatue",
       "kind": "added",
-      "change_pct": 78.7,
-      "weight": 6.01,
-      "prev_weight": 2.93
+      "change_pct": 14.0,
+      "weight": 4.3,
+      "prev_weight": 4.54
      },
      {
-      "cik": 1466153,
-      "fund": "Artisan Partners",
+      "cik": 909661,
+      "fund": "Farallon",
       "kind": "added",
-      "change_pct": 12.2,
-      "weight": 3.54,
-      "prev_weight": 2.17
-     },
-     {
-      "cik": 1061186,
-      "fund": "WCM",
-      "kind": "added",
-      "change_pct": 20.5,
-      "weight": 2.74,
-      "prev_weight": 1.86
-     },
-     {
-      "cik": 813917,
-      "fund": "Harris Associates (Oakmark)",
-      "kind": "added",
-      "change_pct": 51612.8,
-      "weight": 2.3,
-      "prev_weight": 0.0
+      "change_pct": 21.2,
+      "weight": 2.63,
+      "prev_weight": 2.57
      },
      {
       "cik": 948669,
       "fund": "Parnassus",
       "kind": "added",
-      "change_pct": 9551.5,
-      "weight": 2.01,
-      "prev_weight": 0.01
+      "change_pct": 14.2,
+      "weight": 2.51,
+      "prev_weight": 2.13
      },
      {
-      "cik": 1687241,
-      "fund": "Castle Hook",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.87,
-      "prev_weight": 0.0
+      "cik": 1697748,
+      "fund": "ARK Investment Management",
+      "kind": "added",
+      "change_pct": 92.1,
+      "weight": 1.58,
+      "prev_weight": 1.0
      },
      {
       "cik": 1697233,
       "fund": "GQG Partners",
       "kind": "added",
-      "change_pct": 122.3,
-      "weight": 1.79,
-      "prev_weight": 0.62
+      "change_pct": 459.2,
+      "weight": 1.37,
+      "prev_weight": 0.26
      },
      {
-      "cik": 2026053,
-      "fund": "Pershing Square",
+      "cik": 937729,
+      "fund": "Fayez Sarofim",
+      "kind": "added",
+      "change_pct": 14.4,
+      "weight": 1.36,
+      "prev_weight": 1.26
+     },
+     {
+      "cik": 900973,
+      "fund": "Winslow Capital",
       "kind": "trimmed",
-      "change_pct": -11.4,
-      "weight": 6.67,
-      "prev_weight": 9.25
-     },
-     {
-      "cik": 1509842,
-      "fund": "PointState Capital",
-      "kind": "exited",
-      "change_pct": -100.0,
-      "weight": 0.0,
-      "prev_weight": 3.79
-     },
-     {
-      "cik": 1103804,
-      "fund": "Viking Global",
-      "kind": "trimmed",
-      "change_pct": -50.6,
-      "weight": 2.05,
-      "prev_weight": 3.0
-     },
-     {
-      "cik": 1088875,
-      "fund": "Baillie Gifford",
-      "kind": "trimmed",
-      "change_pct": -24.4,
-      "weight": 1.66,
-      "prev_weight": 1.64
-     }
-    ],
-    "names": [
-     "META PLATFORMS INC (CL A)",
-     "META PLATFORMS INC",
-     "Meta Platforms Inc",
-     "Meta Platforms Inc (CL A)",
-     "META PLATFORMS INC-CLASS A (CL A)",
-     "META PLATFORMS INC-CLASS A",
-     "META PLATFORMS INC CL A",
-     "META PLATFORMS INC (CMN)",
-     "Meta Platforms Inc (Equity)",
-     "Meta Platforms, Inc. (CL A)",
-     "META PLATFORMS INC CLASS A A",
-     "META PLATFORMS-A"
-    ]
-   },
-   {
-    "issuer": "TAIWAN SEMICONDUCTOR MANUFAC (SPONSORED ADS)",
-    "cusip": "874039100",
-    "moves": [
-     {
-      "cik": 945631,
-      "fund": "Eagle Capital",
-      "kind": "added",
-      "change_pct": 15.4,
-      "weight": 7.07,
-      "prev_weight": 6.45
-     },
-     {
-      "cik": 1103804,
-      "fund": "Viking Global",
-      "kind": "added",
-      "change_pct": 23.2,
-      "weight": 5.45,
-      "prev_weight": 4.31
-     },
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "added",
-      "change_pct": 561.9,
-      "weight": 4.9,
-      "prev_weight": 0.77
-     },
-     {
-      "cik": 948669,
-      "fund": "Parnassus",
-      "kind": "added",
-      "change_pct": 230.0,
-      "weight": 1.6,
-      "prev_weight": 0.46
-     },
-     {
-      "cik": 1687241,
-      "fund": "Castle Hook",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.34,
-      "prev_weight": 0.0
+      "change_pct": -44.0,
+      "weight": 3.29,
+      "prev_weight": 6.02
      },
      {
       "cik": 53417,
       "fund": "Jennison",
       "kind": "trimmed",
-      "change_pct": -27.7,
-      "weight": 2.16,
-      "prev_weight": 3.06
-     },
-     {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
-      "kind": "trimmed",
-      "change_pct": -80.1,
-      "weight": 0.89,
-      "prev_weight": 2.88
-     }
-    ],
-    "names": [
-     "TAIWAN SEMICONDUCTOR MANUFAC (SPONSORED ADS)",
-     "TAIWAN SEMICONDUCTOR MANUFAC (ADR)",
-     "Taiwan Semiconductor Manufacturing Co Ltd (SPONSORED ADS)",
-     "TAIWAN SEMICONDUCTOR MANUFAC (CMN)",
-     "TAIWAN SEMICONDUCTOR-SP ADR (SPON)",
-     "TAIWAN SEMICONDUCTOR-SP ADR (ADR)",
-     "TAIWAN SEMICONDUCTOR MANUF ADR",
-     "Taiwan Semiconductor Manufacturing Co Ltd (Equity)",
-     "TAIWAN SEMICONDUCTOR (ADR (AMERICAN DEPOSITOR RECEIPTS))",
-     "Taiwan Semiconductor Manufacturing Co., Ltd. (SPONSORED ADS)",
-     "TAIWAN SEMICONDUCTOR MANUFAC",
-     "TAIWAN SEMICONDUCTOR-SP ADR"
-    ]
-   },
-   {
-    "issuer": "LAM RESEARCH CORP (COM NEW)",
-    "cusip": "512807306",
-    "moves": [
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 3.8,
-      "prev_weight": 0.0
+      "change_pct": -17.6,
+      "weight": 3.79,
+      "prev_weight": 4.85
      },
      {
       "cik": 1020066,
       "fund": "Sands Capital",
-      "kind": "added",
-      "change_pct": 14.7,
-      "weight": 1.72,
-      "prev_weight": 1.82
-     },
+      "kind": "trimmed",
+      "change_pct": -10.3,
+      "weight": 1.43,
+      "prev_weight": 1.58
+     }
+    ],
+    "names": [
+     "BROADCOM INC",
+     "Broadcom Inc",
+     "BROADCOM INC COM (Stock)",
+     "BROADCOM INC COM",
+     "Broadcom Inc.",
+     "BROADCOM INC (EQUITY)",
+     "BROADCOM",
+     "BROADCOM ORD",
+     "BROADCOM INC (Common / Ordinary Stock)",
+     "Broadcom Ltd",
+     "BROADCOM INC (CMN)",
+     "Broadcom Inc (Equity)"
+    ]
+   },
+   {
+    "issuer": "INTERCONTINENTAL EXCHANGE IN",
+    "cusip": "45866F104",
+    "moves": [
      {
-      "cik": 900973,
-      "fund": "Winslow Capital",
-      "kind": "added",
-      "change_pct": 119.0,
-      "weight": 1.15,
-      "prev_weight": 0.66
-     },
-     {
-      "cik": 1088875,
-      "fund": "Baillie Gifford",
-      "kind": "added",
-      "change_pct": 3496700.0,
-      "weight": 1.08,
+      "cik": 2026053,
+      "fund": "Pershing Square",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.28,
       "prev_weight": 0.0
      },
      {
-      "cik": 1230239,
-      "fund": "Alkeon Capital",
+      "cik": 1113000,
+      "fund": "Kensico Capital",
+      "kind": "added",
+      "change_pct": 14.3,
+      "weight": 3.0,
+      "prev_weight": 1.81
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.27,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1135730,
+      "fund": "Coatue",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.83,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 948669,
+      "fund": "Parnassus",
       "kind": "trimmed",
-      "change_pct": -16.4,
-      "weight": 3.45,
-      "prev_weight": 5.1
+      "change_pct": -10.3,
+      "weight": 1.88,
+      "prev_weight": 1.53
      }
     ],
     "names": [
-     "LAM RESEARCH CORP (COM NEW)",
-     "LAM RESEARCH CORP",
-     "Lam Research Corp",
-     "LAM RESEARCH CORP COM NEW",
-     "Lam Research Corp (COM NEW)",
-     "Lam Research Corp.",
-     "LAM RESEARCH CORP (CMN)",
-     "Lam Research Corp (Equity)",
-     "LAM RESH CORP",
-     "LAM RESH CORP COM",
-     "LAM RESEARCH",
-     "Lam Research Corp Com New"
+     "INTERCONTINENTAL EXCHANGE IN",
+     "INTERCONTINENTAL EXCHANGE INC",
+     "Intercontinental Exchange Inc",
+     "INTERCONTINENTAL EXCHANGE",
+     "INTERCONTINENTAL EXCHANGE INC COM (Stock)",
+     "INTERCONTINENTAL EXCHANGE IN COM",
+     "INTERCONTINENTAL EXCHANGE INC COM",
+     "INTERCONTINENTAL EXCHANGE IN (Common / Ordinary Stock)",
+     "INTERCONTINENTAL EXCHANGE IN (EQUITY)",
+     "Intercontinental Exchange, Inc.",
+     "IntercontinentalExchange Group",
+     "INTERCONTINENTAL EXCHANGE IN (CMN)"
     ]
    },
    {
-    "issuer": "CDW CORP",
-    "cusip": "12514G108",
+    "issuer": "AGILENT TECHNOLOGIES INC",
+    "cusip": "00846U101",
     "moves": [
      {
-      "cik": 1164833,
-      "fund": "Hotchkis & Wiley",
-      "kind": "added",
-      "change_pct": 16.1,
-      "weight": 1.59,
-      "prev_weight": 1.55
+      "cik": 1509842,
+      "fund": "PointState Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.57,
+      "prev_weight": 0.0
      },
      {
-      "cik": 1027796,
-      "fund": "Pzena",
-      "kind": "added",
-      "change_pct": 27.1,
-      "weight": 1.26,
-      "prev_weight": 1.09
+      "cik": 1418814,
+      "fund": "ValueAct",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.94,
+      "prev_weight": 0.0
      },
      {
-      "cik": 813917,
-      "fund": "Harris Associates (Oakmark)",
+      "cik": 1608485,
+      "fund": "Lansdowne Partners",
       "kind": "added",
-      "change_pct": 13.2,
-      "weight": 1.05,
-      "prev_weight": 1.04
+      "change_pct": 62.6,
+      "weight": 1.11,
+      "prev_weight": 0.48
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.03,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "trimmed",
+      "change_pct": -24.1,
+      "weight": 4.57,
+      "prev_weight": 5.23
      }
     ],
     "names": [
-     "CDW CORP",
-     "CDW CORP/DE",
-     "CDW Corp/DE",
-     "CDW CORP COM",
-     "Cdw Corp/De",
-     "CDW Corp."
+     "AGILENT TECHNOLOGIES INC",
+     "Agilent Technologies Inc",
+     "AGILENT TECHNOLOGIES INC COM",
+     "AGILENT TECHNOLOGIES",
+     "Agilent Technologies",
+     "AGILENT TECHNOLOGIES INC (Common / Ordinary Stock)",
+     "Agilent Technologies Inc.",
+     "AGILENT TECH",
+     "AGILENT TECHNOLOGIES INC (CMN)",
+     "Agilent Technologies Inc (Equity)",
+     "Agilent Technologies, Inc. (Equity)",
+     "Agilent Technologies In"
     ]
    },
    {
-    "issuer": "Danaher Corp.",
-    "cusip": "235851102",
+    "issuer": "SEA LTD (SPONSORD ADS)",
+    "cusip": "81141R100",
     "moves": [
      {
-      "cik": 1687241,
-      "fund": "Castle Hook",
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
       "kind": "added",
-      "change_pct": 58.8,
-      "weight": 6.01,
-      "prev_weight": 4.34
+      "change_pct": 44.8,
+      "weight": 3.74,
+      "prev_weight": 2.42
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "added",
+      "change_pct": 489.6,
+      "weight": 1.85,
+      "prev_weight": 0.29
+     },
+     {
+      "cik": 1113000,
+      "fund": "Kensico Capital",
+      "kind": "added",
+      "change_pct": 130.5,
+      "weight": 1.85,
+      "prev_weight": 0.67
      },
      {
       "cik": 1747057,
       "fund": "D1 Capital",
       "kind": "added",
-      "change_pct": 32.1,
-      "weight": 2.1,
-      "prev_weight": 1.25
+      "change_pct": 118.1,
+      "weight": 1.12,
+      "prev_weight": 0.46
      },
      {
-      "cik": 900973,
-      "fund": "Winslow Capital",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.28,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 200217,
-      "fund": "Dodge & Cox",
-      "kind": "added",
-      "change_pct": 3821.6,
-      "weight": 1.2,
-      "prev_weight": 0.03
-     },
-     {
-      "cik": 945631,
-      "fund": "Eagle Capital",
+      "cik": 1167483,
+      "fund": "Tiger Global",
       "kind": "trimmed",
-      "change_pct": -14.3,
-      "weight": 5.39,
-      "prev_weight": 5.45
-     },
-     {
-      "cik": 1700574,
-      "fund": "Holocene Advisors",
-      "kind": "trimmed",
-      "change_pct": -21.3,
-      "weight": 1.5,
-      "prev_weight": 1.57
+      "change_pct": -43.4,
+      "weight": 3.43,
+      "prev_weight": 5.02
      }
     ],
     "names": [
-     "DANAHER CORP DEL",
-     "DANAHER CORP",
-     "Danaher Corp",
-     "Danaher Corp.",
-     "DANAHER CORP DEL COM",
-     "DANAHER CORPORATION",
-     "DANAHER CORP DEL (CMN)",
-     "Danaher Corp (Equity)",
-     "DANAHER CORP COM",
-     "Danaher",
-     "DANAHER CORP DEL COM (Stock)",
-     "DANAHER CORP (Common / Ordinary Stock)"
-    ]
-   },
-   {
-    "issuer": "NVIDIA CORPORATION",
-    "cusip": "67066G104",
-    "moves": [
-     {
-      "cik": 1508097,
-      "fund": "Sanders Capital",
-      "kind": "added",
-      "change_pct": 32.7,
-      "weight": 6.63,
-      "prev_weight": 4.52
-     },
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "added",
-      "change_pct": 375.8,
-      "weight": 6.0,
-      "prev_weight": 1.1
-     },
-     {
-      "cik": 1663865,
-      "fund": "Orbis Allan Gray",
-      "kind": "added",
-      "change_pct": 26.9,
-      "weight": 2.36,
-      "prev_weight": 1.69
-     },
-     {
-      "cik": 1020066,
-      "fund": "Sands Capital",
-      "kind": "trimmed",
-      "change_pct": -10.8,
-      "weight": 11.55,
-      "prev_weight": 10.45
-     }
-    ],
-    "names": [
-     "NVIDIA CORPORATION",
-     "NVIDIA CORP",
-     "NVIDIA Corp",
-     "NVIDIA CORP COM",
-     "NVIDIA Corp.",
-     "Nvidia Corp",
-     "NVIDIA CORPORATION (CMN)",
-     "NVIDIA Corp (Equity)",
-     "NVIDIA",
-     "Nvidia Corporation Com",
-     "Nvidia Corp - US (Equity)",
-     "NVIDIA CORPORATION COM (Stock)"
-    ]
-   },
-   {
-    "issuer": "ADVANCED MICRO DEVICES INC",
-    "cusip": "007903107",
-    "moves": [
-     {
-      "cik": 900973,
-      "fund": "Winslow Capital",
-      "kind": "added",
-      "change_pct": 21.7,
-      "weight": 3.92,
-      "prev_weight": 2.92
-     },
-     {
-      "cik": 1700574,
-      "fund": "Holocene Advisors",
-      "kind": "added",
-      "change_pct": 61.3,
-      "weight": 2.82,
-      "prev_weight": 1.59
-     },
-     {
-      "cik": 1687241,
-      "fund": "Castle Hook",
-      "kind": "added",
-      "change_pct": 16379.4,
-      "weight": 2.75,
-      "prev_weight": 0.02
-     },
-     {
-      "cik": 948669,
-      "fund": "Parnassus",
-      "kind": "trimmed",
-      "change_pct": -37.9,
-      "weight": 2.62,
-      "prev_weight": 3.61
-     }
-    ],
-    "names": [
-     "ADVANCED MICRO DEVICES INC",
-     "Advanced Micro Devices Inc",
-     "ADVANCED MICRO DEVICES",
-     "ADVANCED MICRO",
-     "Advanced Micro Devices Inc.",
-     "ADVANCED MICRO DEVICES INC (CMN)",
-     "Advanced Micro Devices Inc (Equity)",
-     "ADV MICRO DEVICE",
-     "Advanced Micro Devices Inc Com",
-     "Advanced Micro Devices Inc - US (Equity)",
-     "ADVANCED MICRO DEVICES INC COM (Stock)",
-     "Advanced Micro Devices, Inc. (Equity)"
-    ]
-   },
-   {
-    "issuer": "INTEL CORP",
-    "cusip": "458140100",
-    "moves": [
-     {
-      "cik": 1135730,
-      "fund": "Coatue",
-      "kind": "added",
-      "change_pct": 29.5,
-      "weight": 3.45,
-      "prev_weight": 3.47
-     },
-     {
-      "cik": 1687241,
-      "fund": "Castle Hook",
-      "kind": "added",
-      "change_pct": 110.4,
-      "weight": 2.66,
-      "prev_weight": 1.96
-     },
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 2.17,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
-      "kind": "trimmed",
-      "change_pct": -55.9,
-      "weight": 3.29,
-      "prev_weight": 5.3
-     }
-    ],
-    "names": [
-     "INTEL CORP",
-     "Intel Corp",
-     "INTEL CORP COM",
-     "INTEL CORPORATION",
-     "INTEL CORP (CMN)",
-     "Intel Corp (Equity)",
-     "INTEL CORPORATION CORP",
-     "Intel Corporation",
-     "Intel Corp Com",
-     "Intel Corp - US (Equity)",
-     "INTEL CORP COM (Stock)",
-     "INTEL CORP (Common / Ordinary Stock)"
-    ]
-   },
-   {
-    "issuer": "MASTERCARD INCORPORATED (CL A)",
-    "cusip": "57636Q104",
-    "moves": [
-     {
-      "cik": 1103804,
-      "fund": "Viking Global",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 2.5,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1135730,
-      "fund": "Coatue",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.62,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1508097,
-      "fund": "Sanders Capital",
-      "kind": "added",
-      "change_pct": 26.2,
-      "weight": 1.57,
-      "prev_weight": 1.2
-     },
-     {
-      "cik": 2026053,
-      "fund": "Pershing Square",
-      "kind": "trimmed",
-      "change_pct": -11.1,
-      "weight": 3.38,
-      "prev_weight": 5.61
-     }
-    ],
-    "names": [
-     "MASTERCARD INCORPORATED (CL A)",
-     "MASTERCARD INCORPORATED",
-     "Mastercard Inc",
-     "MASTERCARD INC - A (CL A)",
-     "MASTERCARD INC - A",
-     "MASTERCARD INC CL A",
-     "MASTERCARD INC",
-     "MASTERCARD INC-A",
-     "Mastercard Inc (CL A)",
-     "MASTERCARD INCORPORATED (CMN)",
-     "Mastercard Inc (Equity)",
-     "MASTERCARD INC CLASS A A"
+     "SEA LTD (SPONSORD ADS)",
+     "Sea Ltd (SPONSORD ADS)",
+     "SEA LTD-ADR",
+     "SEA LTD",
+     "Sea Ltd (ADR)",
+     "SEA LTD (ADR)",
+     "Sea Ltd",
+     "SEA LTD (CMN)",
+     "Sea Ltd (Equity)",
+     "Sea, Ltd. (SPONSORD ADS)",
+     "SEA LIMITED",
+     "Sea Ltd ADR (ADR)"
     ]
    }
   ],
   "sold": [
    {
-    "issuer": "AMAZON COM INC",
-    "cusip": "023135106",
-    "moves": [
-     {
-      "cik": 1517857,
-      "fund": "Soroban Capital",
-      "kind": "trimmed",
-      "change_pct": -13.6,
-      "weight": 10.06,
-      "prev_weight": 11.97
-     },
-     {
-      "cik": 1509842,
-      "fund": "PointState Capital",
-      "kind": "trimmed",
-      "change_pct": -21.4,
-      "weight": 6.49,
-      "prev_weight": 6.0
-     },
-     {
-      "cik": 1088875,
-      "fund": "Baillie Gifford",
-      "kind": "trimmed",
-      "change_pct": -10.3,
-      "weight": 5.68,
-      "prev_weight": 5.82
-     },
-     {
-      "cik": 53417,
-      "fund": "Jennison",
-      "kind": "trimmed",
-      "change_pct": -17.8,
-      "weight": 4.57,
-      "prev_weight": 5.22
-     },
-     {
-      "cik": 1687241,
-      "fund": "Castle Hook",
-      "kind": "trimmed",
-      "change_pct": -26.8,
-      "weight": 1.88,
-      "prev_weight": 3.28
-     },
-     {
-      "cik": 1103804,
-      "fund": "Viking Global",
-      "kind": "trimmed",
-      "change_pct": -21.0,
-      "weight": 2.23,
-      "prev_weight": 2.51
-     },
-     {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
-      "kind": "trimmed",
-      "change_pct": -41.4,
-      "weight": 2.32,
-      "prev_weight": 2.32
-     },
-     {
-      "cik": 945631,
-      "fund": "Eagle Capital",
-      "kind": "added",
-      "change_pct": 16.4,
-      "weight": 10.01,
-      "prev_weight": 8.28
-     },
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "added",
-      "change_pct": 1417.0,
-      "weight": 4.06,
-      "prev_weight": 0.25
-     },
-     {
-      "cik": 200217,
-      "fund": "Dodge & Cox",
-      "kind": "added",
-      "change_pct": 35.9,
-      "weight": 3.03,
-      "prev_weight": 2.08
-     }
-    ],
-    "names": [
-     "AMAZON COM INC",
-     "AMAZON.COM INC",
-     "Amazon.com Inc",
-     "AMAZON COM INC COM",
-     "Amazon.com Inc.",
-     "AMAZON COM INC (CMN)",
-     "Amazon.com Inc (Equity)",
-     "Amazon.com, Inc.",
-     "AMAZON.COM INC COM",
-     "Amazon.Com",
-     "Amazon Com Inc Com",
-     "Amazon.Com Inc - US (Equity)"
-    ]
-   },
-   {
-    "issuer": "APPLIED MATLS INC",
-    "cusip": "038222105",
-    "moves": [
-     {
-      "cik": 948669,
-      "fund": "Parnassus",
-      "kind": "trimmed",
-      "change_pct": -36.1,
-      "weight": 2.45,
-      "prev_weight": 4.89
-     },
-     {
-      "cik": 1508097,
-      "fund": "Sanders Capital",
-      "kind": "trimmed",
-      "change_pct": -15.3,
-      "weight": 2.56,
-      "prev_weight": 4.41
-     },
-     {
-      "cik": 1230239,
-      "fund": "Alkeon Capital",
-      "kind": "exited",
-      "change_pct": -100.0,
-      "weight": 0.0,
-      "prev_weight": 4.2
-     },
-     {
-      "cik": 1687241,
-      "fund": "Castle Hook",
-      "kind": "exited",
-      "change_pct": -100.0,
-      "weight": 0.0,
-      "prev_weight": 3.11
-     }
-    ],
-    "names": [
-     "APPLIED MATLS INC",
-     "APPLIED MATERIALS INC",
-     "Applied Materials Inc",
-     "APPLIED MATERIALS",
-     "Applied Materials Inc.",
-     "APPLIED MATLS INC (CMN)",
-     "Applied Materials Inc (Equity)",
-     "APPLIED MATERIALS INC COM",
-     "APPLIED MATERIAL",
-     "Applied Materials",
-     "Applied Matls Inc Com",
-     "Applied Materials Inc - US (Equity)"
-    ]
-   },
-   {
-    "issuer": "SEAGATE TECHNOLOGY HLDNGS PL",
-    "cusip": "G7997R103",
-    "moves": [
-     {
-      "cik": 1687241,
-      "fund": "Castle Hook",
-      "kind": "trimmed",
-      "change_pct": -44.2,
-      "weight": 2.26,
-      "prev_weight": 5.65
-     },
-     {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
-      "kind": "trimmed",
-      "change_pct": -88.9,
-      "weight": 0.71,
-      "prev_weight": 4.09
-     },
-     {
-      "cik": 1020066,
-      "fund": "Sands Capital",
-      "kind": "trimmed",
-      "change_pct": -39.9,
-      "weight": 1.61,
-      "prev_weight": 2.58
-     },
-     {
-      "cik": 1700574,
-      "fund": "Holocene Advisors",
-      "kind": "trimmed",
-      "change_pct": -33.5,
-      "weight": 0.68,
-      "prev_weight": 1.02
-     },
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 4.42,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "SEAGATE TECHNOLOGY HLDNGS PL",
-     "SEAGATE TECHNOLOGY HOLDINGS",
-     "Seagate Technology Holdings PLC",
-     "SEAGATE TECHNOLOGY HLDNGS PLC",
-     "SEAGATE TECHNOLOGY HLDNGS PL (ORD SHS)",
-     "Seagate Technology Holdings PLC (Equity)",
-     "SEAGATE TECHNOLOGY HOLDINGS PLC",
-     "Seagate Technology Holdings PL",
-     "SEAGATE TECHNOLOGY HLDNGS PL (CMN)",
-     "SEAGATE TECHNOLOGY (FOREIGN)",
-     "SEAGATE TECHNOLOGY PLC SHS",
-     "Seagate Technology Holdings"
-    ]
-   },
-   {
-    "issuer": "AppLovin (COM CL A)",
-    "cusip": "03831W108",
-    "moves": [
-     {
-      "cik": 1061186,
-      "fund": "WCM",
-      "kind": "trimmed",
-      "change_pct": -42.1,
-      "weight": 1.11,
-      "prev_weight": 3.35
-     },
-     {
-      "cik": 1088875,
-      "fund": "Baillie Gifford",
-      "kind": "trimmed",
-      "change_pct": -21.3,
-      "weight": 1.4,
-      "prev_weight": 3.03
-     },
-     {
-      "cik": 1020066,
-      "fund": "Sands Capital",
-      "kind": "trimmed",
-      "change_pct": -33.1,
-      "weight": 0.65,
-      "prev_weight": 1.59
-     },
-     {
-      "cik": 900973,
-      "fund": "Winslow Capital",
-      "kind": "exited",
-      "change_pct": -100.0,
-      "weight": 0.0,
-      "prev_weight": 1.14
-     },
-     {
-      "cik": 1663865,
-      "fund": "Orbis Allan Gray",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.6,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "APPLOVIN CORP (COM CL A)",
-     "APPLOVIN CORP",
-     "APPLOVIN CORP-CLASS A",
-     "AppLovin Corp (COM CL A)",
-     "AppLovin Corp",
-     "APPLOVIN CORP-CLASS A (COM CL A)",
-     "APPLOVIN CORP (CMN)",
-     "AppLovin Corp (Equity)",
-     "APPLOVIN CO-CL A",
-     "AppLovin (COM CL A)",
-     "Applovin Corp Com Cl A",
-     "Applovin Corp - US (Equity)"
-    ]
-   },
-   {
-    "issuer": "The Bank of New York Mellon Corp.",
-    "cusip": "064058100",
-    "moves": [
-     {
-      "cik": 1466153,
-      "fund": "Artisan Partners",
-      "kind": "trimmed",
-      "change_pct": -14.6,
-      "weight": 3.11,
-      "prev_weight": 3.23
-     },
-     {
-      "cik": 1325447,
-      "fund": "First Eagle",
-      "kind": "trimmed",
-      "change_pct": -21.1,
-      "weight": 1.66,
-      "prev_weight": 2.24
-     },
-     {
-      "cik": 200217,
-      "fund": "Dodge & Cox",
-      "kind": "trimmed",
-      "change_pct": -18.3,
-      "weight": 1.05,
-      "prev_weight": 1.26
-     }
-    ],
-    "names": [
-     "BANK OF NY MELLON CORP",
-     "BANK OF NEW YORK MELLON CORP",
-     "The Bank of New York Mellon Corp.",
-     "Bank of New York Mellon Corp/T",
-     "BANK NEW YORK MELLON CORP",
-     "Bank of New York Mellon Corp/The",
-     "BANK OF NY MELLON CORP (CMN)",
-     "ANK OF NEW YORK MELLON CORP P",
-     "Bank of New York Mellon CorpThe (Equity)",
-     "BANK NEW YORK MELLON CORP COM STK",
-     "BANK NY MELLON",
-     "Bank Of New York Mellon Corp/The - US (Equity)"
-    ]
-   },
-   {
-    "issuer": "VERTIV HOLDINGS CO (COM CL A)",
-    "cusip": "92537N108",
-    "moves": [
-     {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
-      "kind": "trimmed",
-      "change_pct": -94.6,
-      "weight": 0.18,
-      "prev_weight": 2.88
-     },
-     {
-      "cik": 1230239,
-      "fund": "Alkeon Capital",
-      "kind": "trimmed",
-      "change_pct": -56.5,
-      "weight": 0.61,
-      "prev_weight": 1.84
-     },
-     {
-      "cik": 900973,
-      "fund": "Winslow Capital",
-      "kind": "trimmed",
-      "change_pct": -99.8,
-      "weight": 0.0,
-      "prev_weight": 1.34
-     }
-    ],
-    "names": [
-     "VERTIV HOLDINGS CO (COM CL A)",
-     "VERTIV HOLDINGS CO",
-     "VERTIV HOLDINGS CO-A",
-     "Vertiv Holdings Co (COM CL A)",
-     "Vertiv Holdings Co",
-     "VERTIV HOLDINGS CO-A (COM CL A)",
-     "VERTIV HOLDINGS CO COM CL A",
-     "VERTIV HOLDINGS CO (CMN)",
-     "Vertiv Holdings Co (Equity)",
-     "VERTIV HLDGS LLC",
-     "VERTIV HOLDING-A",
-     "Vertiv Holdings (COM CL A)"
-    ]
-   },
-   {
-    "issuer": "PROGRESSIVE CORP",
-    "cusip": "743315103",
-    "moves": [
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "trimmed",
-      "change_pct": -99.7,
-      "weight": 0.01,
-      "prev_weight": 2.86
-     },
-     {
-      "cik": 1466153,
-      "fund": "Artisan Partners",
-      "kind": "trimmed",
-      "change_pct": -15.7,
-      "weight": 1.65,
-      "prev_weight": 1.83
-     },
-     {
-      "cik": 937729,
-      "fund": "Fayez Sarofim",
-      "kind": "trimmed",
-      "change_pct": -15.1,
-      "weight": 1.01,
-      "prev_weight": 1.23
-     }
-    ],
-    "names": [
-     "PROGRESSIVE CORP",
-     "Progressive Corp/The",
-     "PROGRESSIVE CORP/THE",
-     "Progressive Corp",
-     "PROGRESSIVE CORP (CMN)",
-     "Progressive CorpThe (Equity)",
-     "PROGRESSIVE CORPORATION",
-     "PROGRESSIVE CORP OH COM",
-     "PROGRESSIVE CORP OHIO",
-     "Progressive Corp/The - US (Equity)",
-     "PROGRESSIVE CORP COM",
-     "PROGRESSIVE CORP (Common / Ordinary Stock)"
-    ]
-   },
-   {
     "issuer": "ALPHABET INC (CAP STK CL C)",
     "cusip": "02079K107",
     "moves": [
+     {
+      "cik": 1720792,
+      "fund": "Ruane, Cunniff & Goldfarb",
+      "kind": "trimmed",
+      "change_pct": -27.0,
+      "weight": 11.9,
+      "prev_weight": 16.17
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "trimmed",
+      "change_pct": -36.2,
+      "weight": 7.28,
+      "prev_weight": 11.24
+     },
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "trimmed",
+      "change_pct": -70.9,
+      "weight": 2.74,
+      "prev_weight": 9.53
+     },
+     {
+      "cik": 1061768,
+      "fund": "Baupost",
+      "kind": "trimmed",
+      "change_pct": -30.8,
+      "weight": 6.41,
+      "prev_weight": 8.95
+     },
+     {
+      "cik": 1656456,
+      "fund": "Appaloosa",
+      "kind": "trimmed",
+      "change_pct": -45.9,
+      "weight": 4.51,
+      "prev_weight": 8.75
+     },
+     {
+      "cik": 1167483,
+      "fund": "Tiger Global",
+      "kind": "trimmed",
+      "change_pct": -42.3,
+      "weight": 5.71,
+      "prev_weight": 8.65
+     },
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
+      "kind": "trimmed",
+      "change_pct": -49.3,
+      "weight": 3.65,
+      "prev_weight": 6.88
+     },
      {
       "cik": 945631,
       "fund": "Eagle Capital",
@@ -6401,6 +6358,22 @@
       "change_pct": -18.7,
       "weight": 4.54,
       "prev_weight": 5.24
+     },
+     {
+      "cik": 1569205,
+      "fund": "Fundsmith",
+      "kind": "trimmed",
+      "change_pct": -45.4,
+      "weight": 2.58,
+      "prev_weight": 4.64
+     },
+     {
+      "cik": 1029160,
+      "fund": "Soros Fund Management",
+      "kind": "trimmed",
+      "change_pct": -21.5,
+      "weight": 3.89,
+      "prev_weight": 4.51
      },
      {
       "cik": 1135730,
@@ -6427,12 +6400,44 @@
       "prev_weight": 2.87
      },
      {
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 2.76
+     },
+     {
+      "cik": 1697748,
+      "fund": "ARK Investment Management",
+      "kind": "trimmed",
+      "change_pct": -13.7,
+      "weight": 2.01,
+      "prev_weight": 2.72
+     },
+     {
       "cik": 1164833,
       "fund": "Hotchkis & Wiley",
       "kind": "trimmed",
       "change_pct": -82.3,
       "weight": 0.17,
       "prev_weight": 1.06
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "added",
+      "change_pct": 36.8,
+      "weight": 5.38,
+      "prev_weight": 4.6
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "added",
+      "change_pct": 901.2,
+      "weight": 4.85,
+      "prev_weight": 0.47
      },
      {
       "cik": 1697233,
@@ -6471,119 +6476,794 @@
      "ALPHABET INC (CAP STK CL C)",
      "ALPHABET INC",
      "ALPHABET INC-CL C",
-     "Alphabet Inc",
-     "Alphabet Inc (CAP STK CL C)",
-     "ALPHABET INC-CL C (CAP STK CL C)",
      "ALPHABET INC CAP STK CL C",
-     "ALPHABET INC (CMN)",
-     "ALPHABET INC-CL C (CAP)",
+     "Alphabet Inc",
+     "ALPHABET INC CAP STK CL C (Stock)",
+     "Alphabet Inc (CAP STK CL C)",
+     "Alphabet Inc.",
+     "ALPHABET INC CL C",
+     "ALPHABET INC-CL C (CAP STK CL C)",
      "ALPHABET INC CLASS C",
-     "Alphabet Inc (Equity)",
-     "Alphabet, Inc. (CAP STK CL C)"
+     "Alphabet Inc Class C (CAP STK CL C)"
     ]
    },
    {
-    "issuer": "MICRON TECHNOLOGY INC",
-    "cusip": "595112103",
+    "issuer": "APPLIED MATLS INC",
+    "cusip": "038222105",
     "moves": [
      {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
+      "cik": 1061165,
+      "fund": "Lone Pine",
       "kind": "trimmed",
-      "change_pct": -81.0,
-      "weight": 1.45,
-      "prev_weight": 5.06
+      "change_pct": -92.2,
+      "weight": 0.32,
+      "prev_weight": 5.34
+     },
+     {
+      "cik": 1167483,
+      "fund": "Tiger Global",
+      "kind": "trimmed",
+      "change_pct": -26.4,
+      "weight": 3.05,
+      "prev_weight": 4.92
+     },
+     {
+      "cik": 948669,
+      "fund": "Parnassus",
+      "kind": "trimmed",
+      "change_pct": -36.1,
+      "weight": 2.45,
+      "prev_weight": 4.89
+     },
+     {
+      "cik": 1508097,
+      "fund": "Sanders Capital",
+      "kind": "trimmed",
+      "change_pct": -15.3,
+      "weight": 2.56,
+      "prev_weight": 4.41
+     },
+     {
+      "cik": 1230239,
+      "fund": "Alkeon Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 4.2
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.64
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.11
+     },
+     {
+      "cik": 1541617,
+      "fund": "Altimeter",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.93
+     },
+     {
+      "cik": 1656456,
+      "fund": "Appaloosa",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.52,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "added",
+      "change_pct": 74.4,
+      "weight": 1.03,
+      "prev_weight": 0.94
+     }
+    ],
+    "names": [
+     "APPLIED MATLS INC",
+     "APPLIED MATERIALS INC",
+     "Applied Materials Inc",
+     "APPLIED MATLS INC COM (Stock)",
+     "APPLIED MATERIALS",
+     "APPLIED MATLS INC COM",
+     "Applied Materials",
+     "Applied Materials Inc.",
+     "Applied Materials, Inc.",
+     "APPLIED MATERIALS INC (EQUITY)",
+     "APPLIED MATERIALS INC (Common / Ordinary Stock)",
+     "APPLIED MATLS INC (CMN)"
+    ]
+   },
+   {
+    "issuer": "AppLovin (COM CL A)",
+    "cusip": "03831W108",
+    "moves": [
+     {
+      "cik": 1061186,
+      "fund": "WCM",
+      "kind": "trimmed",
+      "change_pct": -42.1,
+      "weight": 1.11,
+      "prev_weight": 3.35
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.28
+     },
+     {
+      "cik": 1088875,
+      "fund": "Baillie Gifford",
+      "kind": "trimmed",
+      "change_pct": -21.3,
+      "weight": 1.4,
+      "prev_weight": 3.03
+     },
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
+      "kind": "trimmed",
+      "change_pct": -21.4,
+      "weight": 0.92,
+      "prev_weight": 1.91
      },
      {
       "cik": 1020066,
       "fund": "Sands Capital",
       "kind": "trimmed",
-      "change_pct": -40.1,
-      "weight": 1.36,
-      "prev_weight": 2.26
+      "change_pct": -33.1,
+      "weight": 0.65,
+      "prev_weight": 1.59
      },
      {
       "cik": 900973,
       "fund": "Winslow Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.14
+     },
+     {
+      "cik": 1569205,
+      "fund": "Fundsmith",
+      "kind": "added",
+      "change_pct": 19.4,
+      "weight": 1.87,
+      "prev_weight": 2.63
+     },
+     {
+      "cik": 1663865,
+      "fund": "Orbis Allan Gray",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.6,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "APPLOVIN CORP (COM CL A)",
+     "APPLOVIN CORP",
+     "AppLovin Corp (COM CL A)",
+     "APPLOVIN CORP-CLASS A",
+     "AppLovin Corp",
+     "APPLOVIN CORP COM CL A (Stock)",
+     "APPLOVIN CORP COM CL A",
+     "APPLOVIN CORP-CLASS A (COM CL A)",
+     "APPLOVIN CO-CL A",
+     "APPLOVIN CORP CLASS A (EQUITY)",
+     "APPLOVIN CORP (CMN)",
+     "AppLovin Corp (Equity)"
+    ]
+   },
+   {
+    "issuer": "SANDISK CORP",
+    "cusip": "80004C200",
+    "moves": [
+     {
+      "cik": 2045724,
+      "fund": "Situational Awareness",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 28.13
+     },
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
       "kind": "trimmed",
-      "change_pct": -10.1,
-      "weight": 1.94,
-      "prev_weight": 2.22
+      "change_pct": -64.9,
+      "weight": 3.19,
+      "prev_weight": 10.89
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "trimmed",
+      "change_pct": -46.2,
+      "weight": 1.79,
+      "prev_weight": 5.79
+     },
+     {
+      "cik": 1963565,
+      "fund": "Value Aligned Research",
+      "kind": "trimmed",
+      "change_pct": -76.1,
+      "weight": 1.26,
+      "prev_weight": 4.24
+     },
+     {
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.82
+     },
+     {
+      "cik": 53417,
+      "fund": "Jennison",
+      "kind": "added",
+      "change_pct": 155.2,
+      "weight": 1.28,
+      "prev_weight": 0.64
+     }
+    ],
+    "names": [
+     "SANDISK CORP",
+     "Sandisk Corp",
+     "SANDISK CORP COM (Stock)",
+     "Sandisk Corp/DE",
+     "SANDISK CORP COM",
+     "SANDISK CORP (EQUITY)",
+     "SANDISK",
+     "SANDISK ORD",
+     "SANDISK CORP (CMN)",
+     "Sandisk Corp (Equity)",
+     "Sandisk Corp Com",
+     "Sandisk Corp/DE - US (Equity)"
+    ]
+   },
+   {
+    "issuer": "NEBIUS GROUP N.V. (SHS CLASS A)",
+    "cusip": "N97284108",
+    "moves": [
+     {
+      "cik": 1963565,
+      "fund": "Value Aligned Research",
+      "kind": "trimmed",
+      "change_pct": -31.3,
+      "weight": 9.66,
+      "prev_weight": 10.08
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "trimmed",
+      "change_pct": -64.1,
+      "weight": 2.36,
+      "prev_weight": 7.19
+     },
+     {
+      "cik": 1663865,
+      "fund": "Orbis Allan Gray",
+      "kind": "trimmed",
+      "change_pct": -11.4,
+      "weight": 4.51,
+      "prev_weight": 6.16
+     },
+     {
+      "cik": 2045724,
+      "fund": "Situational Awareness",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 6.11
+     },
+     {
+      "cik": 1029160,
+      "fund": "Soros Fund Management",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.41
      },
      {
       "cik": 1697233,
       "fund": "GQG Partners",
       "kind": "new",
       "change_pct": null,
-      "weight": 2.65,
+      "weight": 4.85,
       "prev_weight": 0.0
      }
     ],
     "names": [
-     "MICRON TECHNOLOGY INC",
-     "Micron Technology Inc",
-     "MICRON TECHNOLOGY",
-     "Micron Technology Inc.",
-     "MICRON TECHNOLOGY INC (CMN)",
-     "Micron Technology Inc (Equity)",
-     "MICRON TECH",
-     "Micron Technology",
-     "Micron Technology Inc Com",
-     "Micron Technology Inc - US (Equity)",
-     "MICRON TECHNOLOGY INC COM (Stock)",
-     "Micron Technology, Inc. (Equity)"
+     "NEBIUS GROUP N.V. (SHS CLASS A)",
+     "Nebius Group NV (SHS CLASS A)",
+     "NEBIUS GROUP N.V.",
+     "NEBIUS GROUP NV (SHS CLASS A)",
+     "Nebius Group N.V.",
+     "Nebius Group NV",
+     "NEBIUS GROUP N.V. SHS CLASS A (Stock)",
+     "NEBIUS GROUP NV",
+     "NEBIUS GROUP N.V (SHS CLASS A)",
+     "NEBIUS GROUP N.V. (CMN)",
+     "Nebius Group NV (Equity)",
+     "NEBIUS NV CLASS A"
     ]
    },
    {
-    "issuer": "THERMO FISHER SCIENTIFIC INC",
-    "cusip": "883556102",
+    "issuer": "Dicks Sporting Goods Inc",
+    "cusip": "253393102",
     "moves": [
      {
-      "cik": 948669,
-      "fund": "Parnassus",
+      "cik": 1582090,
+      "fund": "Sachem Head",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 7.01
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.21
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.02
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.82
+     }
+    ],
+    "names": [
+     "DICKS SPORTING GOODS INC",
+     "DICK'S SPORTING GOODS INC",
+     "Dicks Sporting Goods Inc",
+     "DICKS SPORTING GOODS",
+     "Dick's Sporting Goods Inc",
+     "Dick's Sporting Goods Inc - US (Equity)",
+     "Dick's Sporting Goods, Inc. (Equity)",
+     "Dick's Sporting Goods, Inc.",
+     "DICKS SPORTING GOODS INC COM",
+     "DICK'S SPORTING GOODS INC.",
+     "DICK'S SPORTING DL-,01"
+    ]
+   },
+   {
+    "issuer": "COCA COLA CO",
+    "cusip": "191216100",
+    "moves": [
+     {
+      "cik": 937729,
+      "fund": "Fayez Sarofim",
+      "kind": "trimmed",
+      "change_pct": -11.5,
+      "weight": 2.79,
+      "prev_weight": 2.92
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "trimmed",
+      "change_pct": -99.8,
+      "weight": 0.01,
+      "prev_weight": 2.78
+     },
+     {
+      "cik": 905567,
+      "fund": "Yacktman",
+      "kind": "trimmed",
+      "change_pct": -45.2,
+      "weight": 1.2,
+      "prev_weight": 2.14
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "trimmed",
+      "change_pct": -98.7,
+      "weight": 0.02,
+      "prev_weight": 1.47
+     }
+    ],
+    "names": [
+     "COCA COLA CO",
+     "COCA-COLA CO/THE",
+     "Coca-Cola Co/The",
+     "COCA COLA CO COM (Stock)",
+     "Coca-Cola Co",
+     "COCA COLA CO COM",
+     "COCA-COLA CO",
+     "COCA-COLA",
+     "The Coca-Cola Co.",
+     "Coca-Cola Company",
+     "Coca Cola",
+     "COCA-COLA COMPANY"
+    ]
+   },
+   {
+    "issuer": "AMAZON COM INC",
+    "cusip": "023135106",
+    "moves": [
+     {
+      "cik": 1656456,
+      "fund": "Appaloosa",
+      "kind": "trimmed",
+      "change_pct": -10.5,
+      "weight": 14.75,
+      "prev_weight": 15.95
+     },
+     {
+      "cik": 1517857,
+      "fund": "Soroban Capital",
+      "kind": "trimmed",
+      "change_pct": -13.6,
+      "weight": 10.06,
+      "prev_weight": 11.97
+     },
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 8.98
+     },
+     {
+      "cik": 1509842,
+      "fund": "PointState Capital",
+      "kind": "trimmed",
+      "change_pct": -21.4,
+      "weight": 6.49,
+      "prev_weight": 6.0
+     },
+     {
+      "cik": 1088875,
+      "fund": "Baillie Gifford",
+      "kind": "trimmed",
+      "change_pct": -10.3,
+      "weight": 5.68,
+      "prev_weight": 5.82
+     },
+     {
+      "cik": 53417,
+      "fund": "Jennison",
+      "kind": "trimmed",
+      "change_pct": -17.8,
+      "weight": 4.57,
+      "prev_weight": 5.22
+     },
+     {
+      "cik": 1029160,
+      "fund": "Soros Fund Management",
       "kind": "trimmed",
       "change_pct": -10.8,
-      "weight": 2.92,
-      "prev_weight": 2.2
+      "weight": 4.95,
+      "prev_weight": 4.65
+     },
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
+      "kind": "trimmed",
+      "change_pct": -15.8,
+      "weight": 4.49,
+      "prev_weight": 4.68
+     },
+     {
+      "cik": 909661,
+      "fund": "Farallon",
+      "kind": "trimmed",
+      "change_pct": -10.0,
+      "weight": 3.16,
+      "prev_weight": 3.7
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "trimmed",
+      "change_pct": -26.8,
+      "weight": 1.88,
+      "prev_weight": 3.28
      },
      {
       "cik": 1103804,
       "fund": "Viking Global",
       "kind": "trimmed",
-      "change_pct": -52.5,
-      "weight": 1.9,
-      "prev_weight": 2.77
+      "change_pct": -21.0,
+      "weight": 2.23,
+      "prev_weight": 2.51
      },
      {
-      "cik": 1747057,
-      "fund": "D1 Capital",
+      "cik": 1963565,
+      "fund": "Value Aligned Research",
       "kind": "trimmed",
-      "change_pct": -57.7,
-      "weight": 0.73,
-      "prev_weight": 1.18
+      "change_pct": -41.4,
+      "weight": 2.32,
+      "prev_weight": 2.32
+     },
+     {
+      "cik": 1608485,
+      "fund": "Lansdowne Partners",
+      "kind": "trimmed",
+      "change_pct": -18.1,
+      "weight": 1.21,
+      "prev_weight": 1.3
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "added",
+      "change_pct": 31.9,
+      "weight": 11.96,
+      "prev_weight": 8.23
+     },
+     {
+      "cik": 1602189,
+      "fund": "Dragoneer",
+      "kind": "added",
+      "change_pct": 38.8,
+      "weight": 7.29,
+      "prev_weight": 10.69
+     },
+     {
+      "cik": 945631,
+      "fund": "Eagle Capital",
+      "kind": "added",
+      "change_pct": 16.4,
+      "weight": 10.01,
+      "prev_weight": 8.28
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 9.1,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "added",
+      "change_pct": 17.6,
+      "weight": 6.62,
+      "prev_weight": 6.05
+     },
+     {
+      "cik": 1113000,
+      "fund": "Kensico Capital",
+      "kind": "added",
+      "change_pct": 21.3,
+      "weight": 5.95,
+      "prev_weight": 4.0
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "added",
+      "change_pct": 20.8,
+      "weight": 4.86,
+      "prev_weight": 4.35
+     },
+     {
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
+      "kind": "added",
+      "change_pct": 42.7,
+      "weight": 4.64,
+      "prev_weight": 2.96
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "added",
+      "change_pct": 1417.0,
+      "weight": 4.06,
+      "prev_weight": 0.25
+     },
+     {
+      "cik": 200217,
+      "fund": "Dodge & Cox",
+      "kind": "added",
+      "change_pct": 35.9,
+      "weight": 3.03,
+      "prev_weight": 2.08
+     }
+    ],
+    "names": [
+     "AMAZON COM INC",
+     "AMAZON.COM INC",
+     "Amazon.com Inc",
+     "AMAZON COM INC COM",
+     "Amazon.com, Inc.",
+     "AMAZON COM INC COM (Stock)",
+     "Amazon.Com Inc",
+     "AMAZON.COM",
+     "AMAZON.COM INC.",
+     "Amazon.com Inc.",
+     "AMAZON.COM INC (EQUITY)",
+     "Amazon.com"
+    ]
+   },
+   {
+    "issuer": "SEAGATE TECHNOLOGY HLDNGS PL",
+    "cusip": "G7997R103",
+    "moves": [
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 5.9
      },
      {
       "cik": 1687241,
       "fund": "Castle Hook",
+      "kind": "trimmed",
+      "change_pct": -44.2,
+      "weight": 2.26,
+      "prev_weight": 5.65
+     },
+     {
+      "cik": 1963565,
+      "fund": "Value Aligned Research",
+      "kind": "trimmed",
+      "change_pct": -88.9,
+      "weight": 0.71,
+      "prev_weight": 4.09
+     },
+     {
+      "cik": 1020066,
+      "fund": "Sands Capital",
+      "kind": "trimmed",
+      "change_pct": -39.9,
+      "weight": 1.61,
+      "prev_weight": 2.58
+     },
+     {
+      "cik": 1167483,
+      "fund": "Tiger Global",
+      "kind": "trimmed",
+      "change_pct": -62.1,
+      "weight": 0.49,
+      "prev_weight": 1.15
+     },
+     {
+      "cik": 1700574,
+      "fund": "Holocene Advisors",
+      "kind": "trimmed",
+      "change_pct": -33.5,
+      "weight": 0.68,
+      "prev_weight": 1.02
+     },
+     {
+      "cik": 1582090,
+      "fund": "Sachem Head",
       "kind": "added",
-      "change_pct": 408.3,
-      "weight": 4.58,
-      "prev_weight": 0.89
+      "change_pct": 17.8,
+      "weight": 12.92,
+      "prev_weight": 9.45
+     },
+     {
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
+      "kind": "added",
+      "change_pct": 180.2,
+      "weight": 7.6,
+      "prev_weight": 2.7
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 4.42,
+      "prev_weight": 0.0
      }
     ],
     "names": [
-     "THERMO FISHER SCIENTIFIC INC",
-     "Thermo Fisher Scientific Inc",
-     "THERMO FISHER SCIENTIFIC INC (CMN)",
-     "Thermo Fisher Scientific Inc (Equity)",
-     "Thermo Fisher Scientific, Inc.",
-     "THERMO FISHER CORP",
-     "THERMO FISHER SCIENTIFIC INC C",
-     "Thermo Fisher Scientific",
-     "THERMO FISHER SCIENTIFIC",
-     "THERMO FISHER SCIENTIFIC I",
-     "THERMO FISHER SCIENTIFIC INC COM (Stock)",
-     "THERMO FISHER SCIENT"
+     "SEAGATE TECHNOLOGY HLDNGS PL",
+     "Seagate Technology Holdings PL",
+     "SEAGATE TECHNOLOGY HOLDINGS",
+     "Seagate Technology Holdings PLC",
+     "SEAGATE TECHNOLOGY HOLDINGS PLC",
+     "SEAGATE TECHNOLOGY HLDNGS PLC ORD SHS (Stock)",
+     "SEAGATE TECHNOLOGY HLDNGS PLC",
+     "SEAGATE TECHNOLOGY",
+     "SEAGATE TECHNOLOGY HLDNGS PL (ORD SHS)",
+     "Seagate Technology Holdings PLC (Equity)",
+     "SEAGATE TECHNOLOGY (Stock)",
+     "SEAGATE TECHNOLOGY HLDNGS PL (CMN)"
+    ]
+   },
+   {
+    "issuer": "CVS HEALTH CORP",
+    "cusip": "126650100",
+    "moves": [
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "trimmed",
+      "change_pct": -73.5,
+      "weight": 1.95,
+      "prev_weight": 9.97
+     },
+     {
+      "cik": 1027796,
+      "fund": "Pzena",
+      "kind": "trimmed",
+      "change_pct": -12.5,
+      "weight": 2.59,
+      "prev_weight": 3.57
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "trimmed",
+      "change_pct": -64.6,
+      "weight": 0.45,
+      "prev_weight": 1.53
+     },
+     {
+      "cik": 1103804,
+      "fund": "Viking Global",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.08
+     },
+     {
+      "cik": 1061186,
+      "fund": "WCM",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.08,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "CVS HEALTH CORP",
+     "CVS Health Corp",
+     "CVS HEALTH CORP COM",
+     "CVS HEALTH CORP COM (Stock)",
+     "CVS HEALTH CORPORATION",
+     "CVS Health Corp.",
+     "CVS HEALTH",
+     "CVS HEALTH CORP (EQUITY)",
+     "CVS Health Corporation",
+     "CVS HEALTH CORP (Common / Ordinary Stock)",
+     "CVS HEALTH CORP (CMN)",
+     "CVS HEALTH CORPORATION COM"
     ]
    }
   ],
@@ -6592,6 +7272,30 @@
     "issuer": "META PLATFORMS INC (CL A)",
     "cusip": "30303M102",
     "moves": [
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 10.51,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1602189,
+      "fund": "Dragoneer",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 7.2,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 5.93,
+      "prev_weight": 0.0
+     },
      {
       "cik": 813917,
       "fund": "Harris Associates (Oakmark)",
@@ -6615,21 +7319,389 @@
       "change_pct": null,
       "weight": 1.87,
       "prev_weight": 0.0
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.42,
+      "prev_weight": 0.0
      }
     ],
     "names": [
      "META PLATFORMS INC (CL A)",
      "META PLATFORMS INC",
      "Meta Platforms Inc",
+     "META PLATFORMS INC CL A",
+     "META PLATFORMS INC CL A (Stock)",
+     "META PLATFORMS INC-CLASS A",
      "Meta Platforms Inc (CL A)",
      "META PLATFORMS INC-CLASS A (CL A)",
-     "META PLATFORMS INC-CLASS A",
-     "META PLATFORMS INC CL A",
-     "META PLATFORMS INC (CMN)",
-     "Meta Platforms Inc (Equity)",
-     "Meta Platforms, Inc. (CL A)",
-     "META PLATFORMS INC CLASS A A",
-     "META PLATFORMS-A"
+     "Meta Platforms Inc Class A",
+     "Meta Platforms Inc Cl A",
+     "Meta Platforms Inc.",
+     "META PLATFORMS INC-CLASS A (EQUITY)"
+    ]
+   },
+   {
+    "issuer": "Danaher Corp.",
+    "cusip": "235851102",
+    "moves": [
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 7.14,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.92,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 900973,
+      "fund": "Winslow Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.28,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 200217,
+      "fund": "Dodge & Cox",
+      "kind": "added",
+      "change_pct": 3821.6,
+      "weight": 1.2,
+      "prev_weight": 0.03
+     }
+    ],
+    "names": [
+     "DANAHER CORP DEL",
+     "DANAHER CORP",
+     "Danaher Corp",
+     "DANAHER CORPORATION",
+     "DANAHER CORP DEL COM",
+     "DANAHER CORP DEL COM (Stock)",
+     "Danaher Corporation",
+     "Danaher",
+     "DANAHER",
+     "Danaher Corp.",
+     "DANAHER CORP COM",
+     "DANAHER CORP (Common / Ordinary Stock)"
+    ]
+   },
+   {
+    "issuer": "INTEL CORP",
+    "cusip": "458140100",
+    "moves": [
+     {
+      "cik": 1602189,
+      "fund": "Dragoneer",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 19.93,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 4.7,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1697233,
+      "fund": "GQG Partners",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.17,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "INTEL CORP",
+     "Intel Corp",
+     "INTEL CORP COM (Stock)",
+     "INTEL CORP COM",
+     "Intel Corporation",
+     "INTEL CORPORATION CORP",
+     "INTEL CORPORATION",
+     "INTEL CORP (Common / Ordinary Stock)",
+     "Intel Corp.",
+     "INTEL CORP (EQUITY)",
+     "Intel",
+     "INTEL CORP (CMN)"
+    ]
+   },
+   {
+    "issuer": "MICROSOFT CORP",
+    "cusip": "594918104",
+    "moves": [
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 7.1,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 5.11,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.86,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "MICROSOFT CORP",
+     "Microsoft Corp",
+     "Microsoft Corp.",
+     "MICROSOFT CORP COM",
+     "Microsoft Corporation",
+     "MICROSOFT CORP COM (Stock)",
+     "MICROSOFT",
+     "Microsoft",
+     "MICROSOFT ORD",
+     "MICROSOFT CORP (EQUITY)",
+     "MICROSOFT CORP (Common / Ordinary Stock)",
+     "MICROSOFT CORP COM (CS)"
+    ]
+   },
+   {
+    "issuer": "AGILENT TECHNOLOGIES INC",
+    "cusip": "00846U101",
+    "moves": [
+     {
+      "cik": 1509842,
+      "fund": "PointState Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.57,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1418814,
+      "fund": "ValueAct",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.94,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.03,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "AGILENT TECHNOLOGIES INC",
+     "Agilent Technologies Inc",
+     "AGILENT TECHNOLOGIES INC COM",
+     "AGILENT TECHNOLOGIES",
+     "Agilent Technologies",
+     "AGILENT TECHNOLOGIES INC (Common / Ordinary Stock)",
+     "Agilent Technologies Inc.",
+     "AGILENT TECH",
+     "AGILENT TECHNOLOGIES INC (CMN)",
+     "Agilent Technologies Inc (Equity)",
+     "Agilent Technologies, Inc. (Equity)",
+     "Agilent Technologies In"
+    ]
+   },
+   {
+    "issuer": "INTERCONTINENTAL EXCHANGE IN",
+    "cusip": "45866F104",
+    "moves": [
+     {
+      "cik": 2026053,
+      "fund": "Pershing Square",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.28,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.27,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1135730,
+      "fund": "Coatue",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.83,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "INTERCONTINENTAL EXCHANGE IN",
+     "INTERCONTINENTAL EXCHANGE INC",
+     "Intercontinental Exchange Inc",
+     "INTERCONTINENTAL EXCHANGE",
+     "INTERCONTINENTAL EXCHANGE INC COM (Stock)",
+     "INTERCONTINENTAL EXCHANGE IN COM",
+     "INTERCONTINENTAL EXCHANGE INC COM",
+     "INTERCONTINENTAL EXCHANGE IN (Common / Ordinary Stock)",
+     "INTERCONTINENTAL EXCHANGE IN (EQUITY)",
+     "Intercontinental Exchange, Inc.",
+     "IntercontinentalExchange Group",
+     "INTERCONTINENTAL EXCHANGE IN (CMN)"
+    ]
+   },
+   {
+    "issuer": "THERMO FISHER SCIENTIFIC INC",
+    "cusip": "883556102",
+    "moves": [
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 4.39,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.61,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.36,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "THERMO FISHER SCIENTIFIC INC",
+     "Thermo Fisher Scientific Inc",
+     "THERMO FISHER SCIENTIFIC INC COM (Stock)",
+     "Thermo Fisher Scientific Inc.",
+     "THERMO FISHER SCIENTIFIC",
+     "THERMO FISHER SCIENTIFIC INC COM",
+     "THERMO FISHER SCIENTIFIC INC C",
+     "Thermo Fisher Scientific",
+     "THERMO FISHER SCIENTIFIC INC (EQUITY)",
+     "THERMO FISHER SCIENTIFIC ORD",
+     "Thermo Fisher Scientific, Inc.",
+     "THERMO FISHER CORP"
+    ]
+   },
+   {
+    "issuer": "HONEYWELL AEROSPACE INC",
+    "cusip": "43849R105",
+    "moves": [
+     {
+      "cik": 1061768,
+      "fund": "Baupost",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 3.48,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1103804,
+      "fund": "Viking Global",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.05,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1164833,
+      "fund": "Hotchkis & Wiley",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.07,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "HONEYWELL AEROSPACE INC",
+     "Honeywell Aerospace Inc",
+     "HONEYWELL AEROSPACE INC COM (Stock)",
+     "HONEYWELL AEROSPACE INC COM",
+     "Honeywell Aerospace Inc.",
+     "HONEYWELL AEROSPACE ORD",
+     "HONEYWELL AEROSPACE",
+     "HONEYWELL AEROSPACE INC.",
+     "HONEYWELL AEROSPACE INC (EQUITY)",
+     "Honeywell Aerospace Inc (Equity)",
+     "Honeywell Aerospace, Inc.",
+     "Honeywell Aerospace Inc Com"
+    ]
+   },
+   {
+    "issuer": "ORACLE CORP",
+    "cusip": "68389X105",
+    "moves": [
+     {
+      "cik": 1656456,
+      "fund": "Appaloosa",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.28,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1509842,
+      "fund": "PointState Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 2.27,
+      "prev_weight": 0.0
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "new",
+      "change_pct": null,
+      "weight": 1.31,
+      "prev_weight": 0.0
+     }
+    ],
+    "names": [
+     "ORACLE CORP",
+     "Oracle Corp",
+     "ORACLE CORP COM",
+     "ORACLE CORP COM (Stock)",
+     "Oracle Corp.",
+     "ORACLE CORPORATION",
+     "Oracle Corporation",
+     "Oracle",
+     "ORACLE CORP (Common / Ordinary Stock)",
+     "ORACLE",
+     "ORACLE CORPORATION (Stock)",
+     "ORACLE CORP (CMN)"
     ]
    },
    {
@@ -6664,304 +7736,16 @@
     "names": [
      "PALANTIR TECHNOLOGIES INC (CL A)",
      "PALANTIR TECHNOLOGIES INC",
-     "PALANTIR TECHNOLOGIES INC-A",
      "Palantir Technologies Inc",
-     "PALANTIR TECHNOLOGIES INC-A (CL A)",
+     "PALANTIR TECHNOLOGIES INC CL A (Stock)",
+     "PALANTIR TECHNOLOGIES INC-A",
+     "PALANTIR TECHNOLOGIES INC CL A",
      "Palantir Technologies Inc (CL A)",
-     "PALANTIR TECHNOLOGIES INC (CMN)",
-     "Palantir Technologies Inc (Equity)",
-     "PALANTIR TECHNOLOGIES INC CLASS A A",
-     "PALANTIR TECHN-A",
-     "Palantir Technologies",
-     "Palantir Technologies Inc Cl A"
-    ]
-   },
-   {
-    "issuer": "ALPHABET INC (CAP STK CL C)",
-    "cusip": "02079K107",
-    "moves": [
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "added",
-      "change_pct": 10902.8,
-      "weight": 4.49,
-      "prev_weight": 0.04
-     },
-     {
-      "cik": 1103804,
-      "fund": "Viking Global",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.82,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "ALPHABET INC (CAP STK CL C)",
-     "ALPHABET INC",
-     "ALPHABET INC-CL C",
-     "Alphabet Inc",
-     "Alphabet Inc (CAP STK CL C)",
-     "ALPHABET INC-CL C (CAP STK CL C)",
-     "ALPHABET INC CAP STK CL C",
-     "ALPHABET INC (CMN)",
-     "ALPHABET INC-CL C (CAP)",
-     "ALPHABET INC CLASS C",
-     "Alphabet Inc (Equity)",
-     "Alphabet, Inc. (CAP STK CL C)"
-    ]
-   },
-   {
-    "issuer": "INTERCONTINENTAL EXCHANGE IN",
-    "cusip": "45866F104",
-    "moves": [
-     {
-      "cik": 2026053,
-      "fund": "Pershing Square",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 3.28,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1135730,
-      "fund": "Coatue",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.83,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "INTERCONTINENTAL EXCHANGE IN",
-     "Intercontinental Exchange Inc",
-     "INTERCONTINENTAL EXCHANGE INC",
-     "INTERCONTINENTAL EXCHANGE IN (CMN)",
-     "Intercontinental Exchange Inc (Equity)",
-     "INTERCONTINENTAL EXCHANGE INC COM",
-     "Intercontinental Exchange Inc - US (Equity)",
-     "INTERCONTINENTALEXCHANGE",
-     "INTERCONTINENTAL EXCHANGE",
-     "INTERCONTINENTAL EXCHANGE INC COM (Stock)",
-     "INTERCONTINENTAL EXC",
-     "Intercontinental Exchan"
-    ]
-   },
-   {
-    "issuer": "SALESFORCE INC",
-    "cusip": "79466L302",
-    "moves": [
-     {
-      "cik": 1135730,
-      "fund": "Coatue",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 3.38,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1230239,
-      "fund": "Alkeon Capital",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.57,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "SALESFORCE INC",
-     "Salesforce Inc",
-     "SALESFORCE INC COM",
-     "SALESFORCE INC (CMN)",
-     "Salesforce Inc (Equity)",
-     "SALESFORCE.COM INC",
-     "Salesforce Inc - US (Equity)",
-     "SALESFORCE INC COM (Stock)",
-     "Salesforce, Inc. (Equity)",
-     "SALESFORCE COM INC",
-     "SALESFORCE INC (Common / Ordinary Stock)",
-     "SALESFORCE.COM INC USD0.001 Common Stock"
-    ]
-   },
-   {
-    "issuer": "LAM RESEARCH CORP (COM NEW)",
-    "cusip": "512807306",
-    "moves": [
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 3.8,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1088875,
-      "fund": "Baillie Gifford",
-      "kind": "added",
-      "change_pct": 3496700.0,
-      "weight": 1.08,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "LAM RESEARCH CORP (COM NEW)",
-     "LAM RESEARCH CORP",
-     "Lam Research Corp",
-     "LAM RESEARCH CORP COM NEW",
-     "Lam Research Corp (COM NEW)",
-     "Lam Research Corp.",
-     "LAM RESEARCH CORP (CMN)",
-     "Lam Research Corp (Equity)",
-     "LAM RESH CORP",
-     "LAM RESH CORP COM",
-     "LAM RESEARCH",
-     "Lam Research Corp Com New"
-    ]
-   },
-   {
-    "issuer": "MASTERCARD INCORPORATED (CL A)",
-    "cusip": "57636Q104",
-    "moves": [
-     {
-      "cik": 1103804,
-      "fund": "Viking Global",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 2.5,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1135730,
-      "fund": "Coatue",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.62,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "MASTERCARD INCORPORATED (CL A)",
-     "MASTERCARD INCORPORATED",
-     "Mastercard Inc",
-     "MASTERCARD INC - A (CL A)",
-     "MASTERCARD INC - A",
-     "MASTERCARD INC CL A",
-     "MASTERCARD INC",
-     "MASTERCARD INC-A",
-     "Mastercard Inc (CL A)",
-     "MASTERCARD INCORPORATED (CMN)",
-     "Mastercard Inc (Equity)",
-     "MASTERCARD INC CLASS A A"
-    ]
-   },
-   {
-    "issuer": "SHOPIFY INC (CL A SUB VTG SHS)",
-    "cusip": "82509L107",
-    "moves": [
-     {
-      "cik": 1135730,
-      "fund": "Coatue",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 2.12,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1697233,
-      "fund": "GQG Partners",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.12,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "SHOPIFY INC (CL A SUB VTG SHS)",
-     "SHOPIFY INC",
-     "SHOPIFY INC - CLASS A",
-     "Shopify Inc",
-     "SHOPIFY INC - A",
-     "SHOPIFY INC - CLASS A (CL A SUB VTG SHS)",
-     "SHOPIFY INC (CMN)",
-     "SHOPIFY INC - CLASS A (CL A)",
-     "Shopify Inc (Equity)",
-     "SHOPIFY INC (FOREIGN)",
-     "SHOPIFY INC (CL A SUB VTG S)",
-     "SHOPIFY SUBORDINATE VOTING CLASS A A"
-    ]
-   },
-   {
-    "issuer": "HONEYWELL AEROSPACE INC",
-    "cusip": "43849R105",
-    "moves": [
-     {
-      "cik": 1103804,
-      "fund": "Viking Global",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 2.05,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 1164833,
-      "fund": "Hotchkis & Wiley",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.07,
-      "prev_weight": 0.0
-     }
-    ],
-    "names": [
-     "HONEYWELL AEROSPACE INC",
-     "Honeywell Aerospace Inc",
-     "Honeywell Aerospace Inc (Equity)",
-     "HONEYWELL AEROSPACE",
-     "HONEYWELL AEROSPACE INC (CMN)",
-     "Honeywell Aerospace, Inc.",
-     "HONEYWELL AEROSP",
-     "Honeywell Aerospace Inc Com",
-     "HONEYWELL AEROSPACE INC (COM ADDED)",
-     "HONEYWELL AEROSPACE INC COM",
-     "HONEYWELL AEROSPACE INC (Common / Ordinary Stock)",
-     "HONEYWELL AEROSPACE INC USD0.01 Common Stock"
-    ]
-   },
-   {
-    "issuer": "Danaher Corp.",
-    "cusip": "235851102",
-    "moves": [
-     {
-      "cik": 900973,
-      "fund": "Winslow Capital",
-      "kind": "new",
-      "change_pct": null,
-      "weight": 1.28,
-      "prev_weight": 0.0
-     },
-     {
-      "cik": 200217,
-      "fund": "Dodge & Cox",
-      "kind": "added",
-      "change_pct": 3821.6,
-      "weight": 1.2,
-      "prev_weight": 0.03
-     }
-    ],
-    "names": [
-     "DANAHER CORP DEL",
-     "DANAHER CORP",
-     "Danaher Corp",
-     "Danaher Corp.",
-     "DANAHER CORP DEL COM",
-     "DANAHER CORPORATION",
-     "DANAHER CORP DEL (CMN)",
-     "Danaher Corp (Equity)",
-     "DANAHER CORP COM",
-     "Danaher",
-     "DANAHER CORP DEL COM (Stock)",
-     "DANAHER CORP (Common / Ordinary Stock)"
+     "PALANTIR TECHNOLOGIES INC-A (CL A)",
+     "Palantir Technologies Inc Cl A",
+     "Palantir Technologies Inc.",
+     "PALANTIR TECHNOLOGIES CL A ORD (CL A)",
+     "PALANTIR TECHNOLOGIES INC (CMN)"
     ]
    }
   ],
@@ -6971,6 +7755,14 @@
     "cusip": "038222105",
     "moves": [
      {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "trimmed",
+      "change_pct": -92.2,
+      "weight": 0.32,
+      "prev_weight": 5.34
+     },
+     {
       "cik": 1230239,
       "fund": "Alkeon Capital",
       "kind": "exited",
@@ -6979,130 +7771,389 @@
       "prev_weight": 4.2
      },
      {
+      "cik": 1581811,
+      "fund": "Egerton Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.64
+     },
+     {
       "cik": 1687241,
       "fund": "Castle Hook",
       "kind": "exited",
       "change_pct": -100.0,
       "weight": 0.0,
       "prev_weight": 3.11
+     },
+     {
+      "cik": 1541617,
+      "fund": "Altimeter",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.93
      }
     ],
     "names": [
      "APPLIED MATLS INC",
      "APPLIED MATERIALS INC",
      "Applied Materials Inc",
+     "APPLIED MATLS INC COM (Stock)",
      "APPLIED MATERIALS",
-     "Applied Materials Inc.",
-     "APPLIED MATLS INC (CMN)",
-     "Applied Materials Inc (Equity)",
-     "APPLIED MATERIALS INC COM",
-     "APPLIED MATERIAL",
+     "APPLIED MATLS INC COM",
      "Applied Materials",
-     "Applied Matls Inc Com",
-     "Applied Materials Inc - US (Equity)"
+     "Applied Materials Inc.",
+     "Applied Materials, Inc.",
+     "APPLIED MATERIALS INC (EQUITY)",
+     "APPLIED MATERIALS INC (Common / Ordinary Stock)",
+     "APPLIED MATLS INC (CMN)"
     ]
    },
    {
-    "issuer": "VERTIV HOLDINGS CO (COM CL A)",
-    "cusip": "92537N108",
+    "issuer": "Dicks Sporting Goods Inc",
+    "cusip": "253393102",
     "moves": [
      {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
-      "kind": "trimmed",
-      "change_pct": -94.6,
-      "weight": 0.18,
-      "prev_weight": 2.88
-     },
-     {
-      "cik": 900973,
-      "fund": "Winslow Capital",
-      "kind": "trimmed",
-      "change_pct": -99.8,
-      "weight": 0.0,
-      "prev_weight": 1.34
-     }
-    ],
-    "names": [
-     "VERTIV HOLDINGS CO (COM CL A)",
-     "VERTIV HOLDINGS CO",
-     "VERTIV HOLDINGS CO-A",
-     "Vertiv Holdings Co (COM CL A)",
-     "Vertiv Holdings Co",
-     "VERTIV HOLDINGS CO-A (COM CL A)",
-     "VERTIV HOLDINGS CO COM CL A",
-     "VERTIV HOLDINGS CO (CMN)",
-     "Vertiv Holdings Co (Equity)",
-     "VERTIV HLDGS LLC",
-     "VERTIV HOLDING-A",
-     "Vertiv Holdings (COM CL A)"
-    ]
-   },
-   {
-    "issuer": "FORGENT POWER SOLUTIONS INC (COM SHS CL A)",
-    "cusip": "34631F102",
-    "moves": [
-     {
-      "cik": 1135730,
-      "fund": "Coatue",
+      "cik": 1582090,
+      "fund": "Sachem Head",
       "kind": "exited",
       "change_pct": -100.0,
       "weight": 0.0,
-      "prev_weight": 2.35
+      "prev_weight": 7.01
      },
      {
-      "cik": 1963565,
-      "fund": "Value Aligned Research",
-      "kind": "trimmed",
-      "change_pct": -90.4,
-      "weight": 0.11,
-      "prev_weight": 1.05
-     }
-    ],
-    "names": [
-     "FORGENT POWER SOLUTIONS INC (COM SHS CL A)",
-     "FORGENT POWER SOLUTIONS-CL A",
-     "Forgent Power Solutions Inc (Equity)",
-     "FORGENT POWER-A",
-     "Forgent Power Solutions Inc - US (Equity)",
-     "Forgent Power Solutions, Inc. Class A (Equity)",
-     "FORGENT POWER SOLUTIONS INC COM SHS CL A (FORGENT POWER SOLUTIONS INC COM SHS CL A)"
-    ]
-   },
-   {
-    "issuer": "C H ROBINSON WORLDWIDE IN (COM NEW)",
-    "cusip": "12541W209",
-    "moves": [
-     {
-      "cik": 1325447,
-      "fund": "First Eagle",
+      "cik": 1687241,
+      "fund": "Castle Hook",
       "kind": "exited",
       "change_pct": -100.0,
       "weight": 0.0,
-      "prev_weight": 1.15
+      "prev_weight": 3.21
      },
      {
-      "cik": 900973,
-      "fund": "Winslow Capital",
+      "cik": 934639,
+      "fund": "Maverick",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.02
+     },
+     {
+      "cik": 1138995,
+      "fund": "Glenview Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.82
+     }
+    ],
+    "names": [
+     "DICKS SPORTING GOODS INC",
+     "DICK'S SPORTING GOODS INC",
+     "Dicks Sporting Goods Inc",
+     "DICKS SPORTING GOODS",
+     "Dick's Sporting Goods Inc",
+     "Dick's Sporting Goods Inc - US (Equity)",
+     "Dick's Sporting Goods, Inc. (Equity)",
+     "Dick's Sporting Goods, Inc.",
+     "DICKS SPORTING GOODS INC COM",
+     "DICK'S SPORTING GOODS INC.",
+     "DICK'S SPORTING DL-,01"
+    ]
+   },
+   {
+    "issuer": "ASTERA LABS INC",
+    "cusip": "04626A103",
+    "moves": [
+     {
+      "cik": 1387322,
+      "fund": "Whale Rock",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 6.08
+     },
+     {
+      "cik": 934639,
+      "fund": "Maverick",
       "kind": "trimmed",
       "change_pct": -99.7,
+      "weight": 0.01,
+      "prev_weight": 4.65
+     },
+     {
+      "cik": 1963565,
+      "fund": "Value Aligned Research",
+      "kind": "exited",
+      "change_pct": -100.0,
       "weight": 0.0,
-      "prev_weight": 1.06
+      "prev_weight": 1.64
      }
     ],
     "names": [
-     "C H ROBINSON WORLDWIDE IN (COM NEW)",
-     "C H ROBINSON WORLDWIDE INC",
-     "CH Robinson Worldwide Inc (COM NEW)",
-     "C.H. ROBINSON WORLDWIDE INC (COM NEW)",
-     "C H ROBINSON WORLDWIDE IN",
-     "C.H. ROBINSON WORLDWIDE INC",
-     "C H ROBINSON WORLDWIDE INC COM NEW COM NE",
-     "C H ROBINSON WORLDWIDE (COM NEW)",
-     "C H ROBINSON WORLDWIDE IN COM NEW",
-     "CH Robinson Worldwide Inc",
-     "C H ROBINSON WLDWIDE",
-     "CH Robinson Worldwide Inc."
+     "ASTERA LABS INC",
+     "Astera Labs Inc",
+     "ASTERA LABS INC COM",
+     "ASTERA LABS INC COM (Stock)",
+     "ASTERA LABS INC (CMN)",
+     "Astera Labs Inc (Equity)",
+     "Astera Labs",
+     "Astera Labs Inc Com",
+     "Astera Labs Inc - US (Equity)",
+     "Astera Labs, Inc. (Equity)",
+     "ASTERA LABS INC (COM_STK)",
+     "ASTERA LABS INC (EQUITY)"
+    ]
+   },
+   {
+    "issuer": "SANDISK CORP",
+    "cusip": "80004C200",
+    "moves": [
+     {
+      "cik": 2045724,
+      "fund": "Situational Awareness",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 28.13
+     },
+     {
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.82
+     }
+    ],
+    "names": [
+     "SANDISK CORP",
+     "Sandisk Corp",
+     "SANDISK CORP COM (Stock)",
+     "Sandisk Corp/DE",
+     "SANDISK CORP COM",
+     "SANDISK CORP (EQUITY)",
+     "SANDISK",
+     "SANDISK ORD",
+     "SANDISK CORP (CMN)",
+     "Sandisk Corp (Equity)",
+     "Sandisk Corp Com",
+     "Sandisk Corp/DE - US (Equity)"
+    ]
+   },
+   {
+    "issuer": "WARNER BROS DISCOVERY INC (COM SER A)",
+    "cusip": "934423104",
+    "moves": [
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 11.48
+     },
+     {
+      "cik": 1489933,
+      "fund": "Greenlight (DME Capital)",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.53
+     }
+    ],
+    "names": [
+     "WARNER BROS DISCOVERY INC (COM SER A)",
+     "WARNER BROS DISCOVERY INC",
+     "Warner Bros Discovery Inc (COM SER A)",
+     "Warner Bros Discovery Inc",
+     "WARNER BROS DISCOVERY INC (EQUITY)",
+     "WARNER BROS DISCOVERY INC (Common / Ordinary Stock)",
+     "WARNER BROS DISCOVERY INC COM",
+     "WARNER BROS DISCOVERY INC (CMN)",
+     "Warner Bros Discovery Inc (Equity)",
+     "WARNER BROS. DISCOVERY SERIES A A",
+     "WARNER BROS DISC",
+     "Warner Bros Discovery Inc Com Ser A"
+    ]
+   },
+   {
+    "issuer": "TAIWAN SEMICONDUCTOR MANUFAC (SPONSORED ADS)",
+    "cusip": "874039100",
+    "moves": [
+     {
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
+      "kind": "trimmed",
+      "change_pct": -94.5,
+      "weight": 0.36,
+      "prev_weight": 6.47
+     },
+     {
+      "cik": 2045724,
+      "fund": "Situational Awareness",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 6.27
+     }
+    ],
+    "names": [
+     "TAIWAN SEMICONDUCTOR MANUFAC (SPONSORED ADS)",
+     "TAIWAN SEMICONDUCTOR MFG LTD (SPONSORED ADS)",
+     "TAIWAN SEMICONDUCTOR MANUFACT SPONSORED ADS (ADR)",
+     "TAIWAN SEMICONDUCTOR MANUFAC (ADR)",
+     "TAIWAN SEMICONDUCTOR-SP ADR",
+     "TAIWAN SEMICONDUCTOR MANUFAC",
+     "TSMC (ADR)",
+     "Taiwan Semiconductor Manufactu (ADR)",
+     "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD (SPONSORED ADS)",
+     "Taiwan Semiconductor Manufacturing Co Ltd (SPONSORED ADS)",
+     "Taiwan Semiconductor Manufacturing Co Ltd (ADR)",
+     "TAIWAN SEMICONDUCTOR MANUFAC (SPONSORED ADR)"
+    ]
+   },
+   {
+    "issuer": "NEBIUS GROUP N.V. (SHS CLASS A)",
+    "cusip": "N97284108",
+    "moves": [
+     {
+      "cik": 2045724,
+      "fund": "Situational Awareness",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 6.11
+     },
+     {
+      "cik": 1029160,
+      "fund": "Soros Fund Management",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.41
+     }
+    ],
+    "names": [
+     "NEBIUS GROUP N.V. (SHS CLASS A)",
+     "Nebius Group NV (SHS CLASS A)",
+     "NEBIUS GROUP N.V.",
+     "NEBIUS GROUP NV (SHS CLASS A)",
+     "Nebius Group N.V.",
+     "Nebius Group NV",
+     "NEBIUS GROUP N.V. SHS CLASS A (Stock)",
+     "NEBIUS GROUP NV",
+     "NEBIUS GROUP N.V (SHS CLASS A)",
+     "NEBIUS GROUP N.V. (CMN)",
+     "Nebius Group NV (Equity)",
+     "NEBIUS NV CLASS A"
+    ]
+   },
+   {
+    "issuer": "LINDE PLC",
+    "cusip": "G54950103",
+    "moves": [
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 4.94
+     },
+     {
+      "cik": 1687241,
+      "fund": "Castle Hook",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 1.87
+     }
+    ],
+    "names": [
+     "LINDE PLC",
+     "Linde PLC",
+     "LINDE PLC SHS",
+     "LINDE PLC SHS (Stock)",
+     "Linde Plc",
+     "Linde plc",
+     "LINDE PLC (Common / Ordinary Stock)",
+     "LINDE PLC (EQUITY)",
+     "LINDE PLC (FOREIGN STOCK)",
+     "LINDE PLC SHS (Equities)",
+     "LINDE PLC (CMN)",
+     "LINDE PLC (FOREIGN)"
+    ]
+   },
+   {
+    "issuer": "TTM TECHNOLOGIES INC",
+    "cusip": "87305R109",
+    "moves": [
+     {
+      "cik": 1061165,
+      "fund": "Lone Pine",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 3.13
+     },
+     {
+      "cik": 1040273,
+      "fund": "Third Point",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 2.03
+     }
+    ],
+    "names": [
+     "TTM TECHNOLOGIES INC",
+     "TTM Technologies Inc",
+     "TTM TECHNOLOGIES",
+     "Ttm Technologies Inc",
+     "TTM TECHNOLOGIES INC COM",
+     "Ttm Technologies Inc - US (Equity)",
+     "TTM TECHNOLOGIES (COM_STK)",
+     "TTM TECHNOLOGIES INC COM (TTM TECHNOLOGIES INC COM)",
+     "TTM TECHNOLOGIES (EQUITY)",
+     "TTM TECHNOLOGIES (COMMON STOCKS)",
+     "TTM TECHNOLOGIES ORD"
+    ]
+   },
+   {
+    "issuer": "UNITED AIRLS HLDGS INC",
+    "cusip": "910047109",
+    "moves": [
+     {
+      "cik": 1536411,
+      "fund": "Duquesne Family Office",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 2.48
+     },
+     {
+      "cik": 1509842,
+      "fund": "PointState Capital",
+      "kind": "exited",
+      "change_pct": -100.0,
+      "weight": 0.0,
+      "prev_weight": 2.14
+     }
+    ],
+    "names": [
+     "UNITED AIRLS HLDGS INC",
+     "UNITED AIRLINES HOLDINGS INC",
+     "UNITED AIRLINES HOLDINGS",
+     "UNITED AIRLINES HOLD",
+     "UNITED AIRLS HLDGS INC COM",
+     "United Airlines Holdings Inc",
+     "UNITED AIRLS HLDGS INC (CMN)",
+     "United Airlines Holdings Inc (Equity)",
+     "UNITED FIRE GROUP INC",
+     "United Airlines Holding",
+     "UNITED AIRLINES HOLDINGS INC (COM_STK)",
+     "UNITED AIRLINES HLDG"
     ]
    }
   ]
