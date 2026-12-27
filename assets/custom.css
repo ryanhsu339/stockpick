@@ -2990,3 +2990,150 @@ details summary { cursor: pointer; color: var(--body-text); font-size: 13px; }
 .mascot-chat-btn:hover {
     filter: brightness(0.92);
 }
+
+/* ---- Managers tab: Large Moves by Stock Ticker ----
+   See _smart_money_section in dash_app.py. */
+.sm-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 24px;
+}
+.sm-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px 8px;
+    min-width: 0;
+    font-size: 13px;
+}
+.sm-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+}
+.sm-note {
+    margin: 4px 0 8px;
+    font-size: 12px;
+    color: var(--body-text);
+}
+.sm-empty {
+    color: var(--body-text);
+}
+.sm-row,
+.sm-short-row {
+    border-top: 1px solid var(--border);
+}
+.sm-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 150px) 124px;
+    gap: 12px;
+    align-items: center;
+    padding: 9px 0;
+    cursor: pointer;
+    list-style: none;
+}
+.sm-summary::-webkit-details-marker {
+    display: none;
+}
+.sm-name {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+.sm-ticker {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    color: var(--security-text);
+}
+.sm-company {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--body-text);
+}
+.sm-blocks {
+    display: flex;
+    gap: 2px;
+}
+.sm-block {
+    flex: 0 1 11px;
+    height: 12px;
+    border-radius: 2px;
+}
+.sm-buy {
+    background-color: var(--up);
+}
+.sm-sell {
+    background-color: var(--down);
+}
+.sm-text-buy {
+    color: var(--up);
+}
+.sm-text-sell {
+    color: var(--down);
+}
+.sm-counts,
+.sm-weight {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--body-text);
+    text-align: right;
+    white-space: nowrap;
+}
+.sm-funds {
+    padding: 2px 0 10px 12px;
+}
+.sm-fund-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 108px;
+    gap: 12px;
+    align-items: baseline;
+    padding: 4px 0;
+    font-size: 12px;
+}
+.sm-fund {
+    color: var(--text);
+}
+.sm-short-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 12px;
+    align-items: baseline;
+    padding: 9px 0;
+}
+.sm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+}
+.sm-chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+}
+@media (max-width: 1100px) {
+    .sm-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 768px) {
+    .sm-card {
+        padding: 14px 14px 6px;
+    }
+    .sm-summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 12px;
+    }
+    .sm-summary .sm-blocks {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .sm-short-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+}

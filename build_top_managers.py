@@ -42,6 +42,7 @@ from thirteenf import (_MANAGER_RANKING_PATH, _SPLITS_PATH, _TOP_BUYS_PATH, _TOP
                        largest_managers_top_buys,
                        newest_filings_top_buys, quarter_end_prices,
                        top_buys_across_managers, truncated_manager_returns, write_quarter_end_prices, write_top_managers_snapshot)
+from smart_money import smart_money_moves
 
 # Only the top of the ranking is ever used; the full list (~9,000 filers)
 # would just bloat the repo.
@@ -178,6 +179,8 @@ def main():
         # The Headlines carousel: the 100 largest funds' (plus the notable funds') biggest buy/sell
         # when it's >= 1% of the fund's equity AUM.
         "headlines": headline_moves(results),
+        # Stocks several focused funds bought, sold, opened or dropped.
+        "smart_money": smart_money_moves(results),
     }
     snapshot_ciks = {str(m["cik"]) for m in pool[:args.snapshot_n]}
     snapshot = {cik: comparison for cik, comparison in results.items() if cik in snapshot_ciks}

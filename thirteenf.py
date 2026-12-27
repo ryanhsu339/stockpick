@@ -1843,7 +1843,9 @@ def load_top_buys():
         _top_buys_cache = {"conviction": data["conviction"], "fund_size": data["fund_size"],
                            "newest": data.get("newest", []),
                            "best_returns": data.get("best_returns", []),
-                           "headlines": data.get("headlines", [])}
+                           "headlines": data.get("headlines", []),
+                           # See smart_money.py. Not rebuilt in the fallback below: its section just hides.
+                           "smart_money": data.get("smart_money") or {}}
     except (OSError, json.JSONDecodeError, KeyError):
         _top_buys_cache = {"conviction": top_buys_across_managers(), "fund_size": largest_managers_top_buys(),
                            "newest": newest_filings_top_buys(),

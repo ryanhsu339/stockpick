@@ -15,12 +15,15 @@ import time
 from datetime import date, datetime
 
 import pandas as pd
+import requests
 
 import congress_trades
+import portfolio
 import president_trades
 import stock_price
 import thirteenf
-from company_growth_calc import fetch_financials
+from company_growth_calc import fetch_financials, load_ticker_map
+from smart_money import resolve_row
 
 MODEL = os.environ.get("CAT_CHAT_MODEL", "claude-haiku-5-5")
 MAX_TOOL_ROUNDS = 5
@@ -33,7 +36,8 @@ Stockpick (stockpick.io) is a free stock research site. The left sidebar has thr
 - Managers (13F): what big investment managers (hedge funds, Berkshire Hathaway, Vanguard, ...) hold, from the
   13F filings they send the SEC every quarter, about 45 days after the quarter ends. A manager's page shows top
   holdings, the biggest increases and decreases since the previous quarter, and a quarter dropdown for older
-  quarters. "All managers" lists every manager.
+  quarters. "All managers" lists every manager. "Large Moves by Stock Ticker" on the main Managers page shows the
+  stocks that several stock-picking funds bought, sold, opened or dropped in the same quarter.
 - Politicians (PTR): stock trades by members of the House of Representatives, senators and the President, from
   their Periodic Transaction Reports. Amounts are reported as ranges (e.g. $1,001-$15,000), so the site uses the
   midpoint as an estimate. Tabs: House of Representatives, Senate, President. "All politicians" lists everyone.
@@ -64,6 +68,8 @@ Rules:
   be precise") and don't mention the tools ("the tool says"); say "the site's data" if you need a source.
 - Your earlier replies in this chat were based on tool lookups that aren't shown to you again. Trust them: don't
   apologize for them, correct them or look them up again unless the visitor asks or needs a fresh number.
+- The funds counted in "Large Moves by Stock Ticker" are the site's own hand-picked list. You can name the funds a
+  tool shows for a stock, but if asked for the whole list or how it's picked, say it's a house secret.
 - Give information, not advice: don't tell anyone to buy or sell anything.
 - If a question has nothing to do with stocks or this site, say briefly that you only know about Stockpick
   and stocks.
@@ -285,6 +291,74 @@ def get_manager_holdings(manager_id):
             "units": "value_m and *_value_m are $ millions; shares_m is millions of shares; portfolio_pct is %."}
 
 
+def _companies():
+    return load_ticker_map(requests.Session())  # cached; reads the committed ticker map
+
+
+_FUND_PCT = "pct_of_portfolio is the stock's share of that manager's reported US stock portfolio."
+
+
+def get_stock_holders(ticker):
+    ticker = ticker.strip().upper().replace(".", "-")
+    index = portfolio.holders_index(_companies())
+    n = index.holder_counts.get(ticker, 0)
+    exits = index.exits.get(ticker, [])
+    if not n and not exits:
+        return {"ticker": ticker, "error": "No tracked manager was matched to this ticker. It may be held under a "
+                                           "name the site couldn't match, so don't say that nobody holds it."}
+    by_weight = sorted(((w[ticker], cik) for cik, w in index.weights.items() if ticker in w), reverse=True)[:6]
+    moves = sorted(index.moves.get(ticker, []), key=lambda m: -m["weight"])
+
+    def rows(kinds):
+        return [{"manager": m["manager"], "change": "new position" if m["kind"] == "new"
+                 else "built up from a tiny stake" if m["change_pct"] > 1000
+                 else f"{m['change_pct']:+.0f}% shares", "pct_of_portfolio": _num(m["weight"])}
+                for m in moves if m["kind"] in kinds]
+
+    buyers, sellers = rows(("new", "added")), rows(("trimmed",))
+    sold_out = sorted(exits, key=lambda e: -e["prev_weight"])
+    return {"ticker": ticker, "holdings_as_of_quarter_end": index.period,
+            "managers_tracked": index.manager_count, "managers_holding": n,
+            "largest_holders": [{"manager": index.names[cik], "value_m": _num(v, 0), "pct_of_portfolio": _num(w)}
+                                for v, cik, w in index.largest.get(ticker, [])],
+            "biggest_share_of_portfolio": [{"manager": index.names[cik], "pct_of_portfolio": _num(w)}
+                                           for w, cik in by_weight],
+            "notable_buyers_count": len(buyers), "notable_buyers": buyers[:6],
+            "notable_sellers_count": len(sellers), "notable_sellers": sellers[:6],
+            "sold_out_count": len(sold_out),
+            "sold_out": [{"manager": e["manager"], "pct_of_portfolio_before": _num(e["prev_weight"])}
+                         for e in sold_out[:6]],
+            "note": f"value_m is $ millions. {_FUND_PCT} Notable moves changed the share count by 20%+ in a position "
+                    "of 0.5%+ of the portfolio, so smaller trades aren't counted. Full exits by the very largest "
+                    "managers can be missing. Tracked managers are the site's roughly 300 largest filers."}
+
+
+def get_large_moves():
+    data = thirteenf.load_top_buys().get("smart_money")
+    if not data:
+        return {"error": "The Large Moves data isn't available right now."}
+    companies = _companies()
+
+    def rows(key):
+        out = []
+        for row in data[key][:8]:
+            ticker, name, _issuer = resolve_row(row, companies)
+            buys = [m["fund"] for m in row["moves"] if m["kind"] in ("new", "added")]
+            sells = [m["fund"] for m in row["moves"] if m["kind"] not in ("new", "added")]
+            item = {"ticker": ticker, "company": name}
+            if key in ("bought", "sold"):
+                item.update(funds_buying=len(buys), funds_selling=len(sells))
+            item["funds"] = (buys if key in ("bought", "opened") else sells)[:5]
+            out.append(item)
+        return out
+
+    return {"from": data["previous_period"], "to": data["period"], "funds_counted": data["fund_count"],
+            "bought_by_most_funds": rows("bought"), "sold_by_most_funds": rows("sold"),
+            "new_positions_in_common": rows("opened"), "dropped_in_common": rows("dropped"),
+            "note": "Several stock-picking funds making the same move in one quarter; index funds, banks and quant "
+                    "funds are left out. 'funds' names up to 5 on that side, largest positions first."}
+
+
 def _p(desc, type_="string", enum=None):
     d = {"type": type_, "description": desc}
     if enum:
@@ -318,6 +392,14 @@ TOOLS = [
     ("get_manager_holdings", get_manager_holdings,
      "A manager's top holdings and biggest increases and decreases in their latest 13F quarter.",
      {"manager_id": _p("An id from find_manager", type_="integer")}, ["manager_id"]),
+    ("get_stock_holders", get_stock_holders,
+     "Which investment managers hold a stock, and which bought, trimmed or sold out of it last quarter, across all "
+     "the managers the site tracks. Use for questions like 'who owns NVDA?' or 'are funds buying Tesla?'.",
+     {"ticker": _p("Ticker symbol")}, ["ticker"]),
+    ("get_large_moves", get_large_moves,
+     "The stocks that the most stock-picking funds bought, sold, opened or dropped last quarter. Use for questions "
+     "like 'what are hedge funds buying?' that aren't about one stock or one manager.",
+     {}, []),
 ]
 _TOOL_FNS = {name: fn for name, fn, *_ in TOOLS}
 

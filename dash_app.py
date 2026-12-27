@@ -57,6 +57,7 @@ from fund_holdings import fetch_top_holdings
 import seo_pages
 import social_brief
 import tracking
+from smart_money import SHARE_CLASS_SUFFIX_RE, resolve_row
 from company_growth_calc import (
     CompanyDataError,
     CompanyLookupError,
@@ -2643,14 +2644,9 @@ def _headline_avatar(profile, display_name, cik):
     return _h("div", face + badge, cls="hl-avatar")
 
 
-# "META PLATFORMS INC (CL A)", "ALPHABET INC-C" -> the bare company name,
-# which the ticker resolver matches when the share-class text defeats it.
-_SHARE_CLASS_SUFFIX_RE = re.compile(r"\s*\(.*?\)\s*$|-[A-Z]$")
-
-
 def _headline_move_block(move, buy, companies):
     issuer = " ".join(move["issuer"].split())  # some filers pad names: "SPACE   EXPLORATION"
-    bare_issuer = _SHARE_CLASS_SUFFIX_RE.sub("", issuer).strip() or issuer
+    bare_issuer = SHARE_CLASS_SUFFIX_RE.sub("", issuer).strip() or issuer
     ticker = (resolve_ticker_for_security(issuer, companies)
               or resolve_ticker_for_security(bare_issuer, companies))
     # A tap on the ticker jumps to the Public Company Tracker, like the Top
@@ -2773,6 +2769,111 @@ def _build_headlines_carousel(headlines, companies):
             ),
         ],
     )
+
+
+# Large Moves by Stock Ticker (under the Top Buys cards): stocks
+# several hand-picked funds bought, sold, opened or dropped in the same
+# quarter -- see smart_money.py. HTML like the cards above (see _cards_block);
+# a row opens to its funds with <details>, so it needs no callback.
+def _smart_money_name(row, companies):
+    ticker, name, issuer = resolve_row(row, companies)
+    link = (_h("span", _esc(ticker), cls="sm-ticker hl-link", title=issuer,
+               **{"data-hl-kind": "company", "data-hl-key": ticker}) if ticker else "")
+    return _h("span", cls="sm-name", inner=[link, _h("span", _esc(name), cls="sm-company", title=issuer)])
+
+
+def _smart_money_fund_link(move):
+    return _h("span", _esc(move["fund"]), cls="hl-link sm-fund",
+              **{"data-hl-kind": "manager", "data-hl-key": move["cik"]})
+
+
+def _smart_money_is_buy(move):
+    return move["kind"] in ("new", "added")
+
+
+def _smart_money_action(move):
+    """"Added 64%", "New position", "Sold out", ... for one fund's move."""
+    kind, change = move["kind"], move["change_pct"]
+    if kind == "new":
+        return "New position"
+    if kind == "exited":
+        return "Sold out"
+    if kind == "added":
+        if move["prev_weight"] < 0.1:
+            return "Built up from under 0.1%"
+        return f"Added {change:.0f}%" if change < 400 else f"Grew to {change / 100 + 1:.0f}x the shares"
+    return f"Cut {abs(change):.0f}%" if change > -99 else "Sold over 99%"
+
+
+def _build_smart_money_row(row, buying, companies):
+    buys = [m for m in row["moves"] if _smart_money_is_buy(m)]
+    sells = [m for m in row["moves"] if not _smart_money_is_buy(m)]
+    sides = [("buy", buys, "bought"), ("sell", sells, "sold")]
+    if not buying:
+        sides.reverse()
+    blocks = [_h("span", cls=f"sm-block sm-{side}", title=f"{m['fund']}: {_smart_money_action(m)}")
+              for side, moves, _verb in sides for m in moves]
+    counts = " · ".join(f"{len(moves)} {verb}" for _side, moves, verb in sides if moves)
+    funds = [_h("div", cls="sm-fund-row", inner=[
+        _smart_money_fund_link(m),
+        _h("span", _esc(_smart_money_action(m)), cls=f"sm-text-{side}"),
+        _h("span", _esc(f"{m['prev_weight']:.1f}% → {m['weight']:.1f}%"), cls="sm-weight",
+           title="Share of the fund's portfolio, previous quarter to latest"),
+    ]) for side, moves, _verb in sides for m in moves]
+    return _h("details", cls="sm-row", inner=[
+        _h("summary", cls="sm-summary", inner=[
+            _smart_money_name(row, companies),
+            _h("span", "".join(blocks), cls="sm-blocks", **{"aria-hidden": "true"}),
+            _h("span", _esc(counts), cls="sm-counts"),
+        ]),
+        _h("div", "".join(funds), cls="sm-funds"),
+    ])
+
+
+def _build_smart_money_short_row(row, companies):
+    """An opened/dropped stock with its funds alongside, and the share of
+    each fund's portfolio it is now (opened) or was before (dropped)."""
+    funds = [_h("span", cls="sm-chip", inner=[
+        _smart_money_fund_link(m),
+        _h("span", _esc(f"{m['weight'] if _smart_money_is_buy(m) else m['prev_weight']:.1f}%"), cls="sm-weight"),
+    ]) for m in row["moves"]]
+    return _h("div", cls="sm-short-row", inner=[_smart_money_name(row, companies),
+                                                _h("span", "".join(funds), cls="sm-chips")])
+
+
+def _smart_money_card(title, note, rows):
+    body = _cards_block(rows) if rows else html.P("None this quarter.", className="sm-empty")
+    return html.Div(className="sm-card", children=[html.H4(title, className="sm-title"),
+                                                   html.P(note, className="sm-note"), body])
+
+
+def _smart_money_section(data, companies):
+    """The whole section, or [] when the data file doesn't have it yet."""
+    if not data or not data.get("fund_count"):
+        return []
+    return [
+        html.H3("Large Moves by Stock Ticker", style={**_HEADER_STYLE, "marginTop": "56px"}),
+        html.P(f"Moves shared by {data['fund_count']} funds known for picking stocks, from "
+               f"{_quarter_end_label(data['previous_period'])} to {_quarter_end_label(data['period'])}. Index funds, "
+               "banks, market makers and quant funds are left out.",
+               style={**_PARA_STYLE, "fontSize": "13px", "margin": "0 0 12px"}),
+        html.Div(className="sm-grid", children=[
+            _smart_money_card("Bought by the Most Funds", "Each block is a fund. Click a row to see which.",
+                              [_build_smart_money_row(r, True, companies) for r in data["bought"]]),
+            _smart_money_card("Sold by the Most Funds", "Each block is a fund. Click a row to see which.",
+                              [_build_smart_money_row(r, False, companies) for r in data["sold"]]),
+            _smart_money_card("New Positions in Common",
+                              "Opened by two or more funds. The % is its share of each portfolio now.",
+                              [_build_smart_money_short_row(r, companies) for r in data["opened"]]),
+            _smart_money_card("Dropped in Common",
+                              "Two or more funds sold at least 90%. The % is its share of each portfolio before.",
+                              [_build_smart_money_short_row(r, companies) for r in data["dropped"]]),
+        ]),
+        html.P("Counts positions of at least 1% of a fund's portfolio where its share count changed by 10% or more. "
+               "Ranked by funds buying minus funds selling, or the reverse. 13Fs come out up to 45 days after the "
+               "quarter ends and don't show short positions, so funds may have traded since.",
+               style={**_PARA_STYLE, "fontSize": "13px", "margin": "12px 0 0"}),
+    ]
 
 
 def _build_delta_bar_row(r, max_abs_value, up):
@@ -3243,6 +3344,7 @@ def _manager_tracker_children():
             style={"display": "flex", "gap": "10px", "overflowX": "auto", "paddingBottom": "6px"},
             children=_top_buys_strip(top_buy_records["conviction"]),
         ),
+        *_smart_money_section(top_buys.get("smart_money"), top_buy_companies),
         # Both lists' records, so sort_top_buys can swap between them
         # without another round trip for the data.
         dcc.Store(id="top-buys-records", data=top_buy_records),
