@@ -3026,7 +3026,7 @@ details summary { cursor: pointer; color: var(--body-text); font-size: 13px; }
 }
 .sm-summary {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 150px) 124px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 150px) 140px;
     gap: 12px;
     align-items: center;
     padding: 9px 0;

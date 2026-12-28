@@ -134,7 +134,9 @@ def resolve_row(row, companies):
             issuer = name
             break
     company = bare(issuer)
-    return ticker, company.title() if company.isupper() else company, issuer
+    if company.isupper():
+        company = re.sub(r"'S\b", "'s", company.title())  # title() gives "Dick'S"
+    return ticker, company, issuer
 
 
 def _add_spellings(rows, comparisons):
