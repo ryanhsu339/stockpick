@@ -244,16 +244,16 @@ def find_manager(name):
     if _manager_dir is None:
         with open(os.path.join(os.path.dirname(__file__), "data", "thirteenf_manager_directory.json"),
                   encoding="utf-8") as f:
-            _manager_dir = json.load(f)
-        with open(os.path.join(os.path.dirname(__file__), "data", "thirteenf_top_managers.json"),
-                  encoding="utf-8") as f:
-            top = json.load(f)
-        for m in _manager_dir:
-            e = top.get(str(m["cik"])) or {}
-            m["latest_quarter"] = e.get("latest_period")
-            m["_size"] = sum(p.get("value_m") or 0 for p in e.get("all_positions", []))
+            directory = json.load(f)
+        # One manager at a time: loading the whole ~45MB snapshot took ~180MB, enough to
+        # push the server over its memory limit.
+        top = {str(cik): (e.get("latest_period"), sum(p.get("value_m") or 0 for p in e.get("all_positions", [])))
+               for cik, e in thirteenf.iter_top_managers_snapshot()}
+        for m in directory:
+            m["latest_quarter"], m["_size"] = top.get(str(m["cik"]), (None, 0))
         # Well-known managers with the newest filings first, the largest first within a quarter.
-        _manager_dir.sort(key=lambda m: (m["latest_quarter"] or "", m["_size"]), reverse=True)
+        directory.sort(key=lambda m: (m["latest_quarter"] or "", m["_size"]), reverse=True)
+        _manager_dir = directory
     words = [w for w in re.split(r"\s+", name.lower().strip()) if w]
     hits = [m for m in _manager_dir if all(w in m["name"].lower() for w in words)]
     return {"matches": [{"id": m["cik"], "name": m["name"], "latest_13f_quarter": m["latest_quarter"]}

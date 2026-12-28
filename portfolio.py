@@ -739,29 +739,29 @@ def _tickers_by_cusip(spellings, companies):
 
 
 def _build_holders_index(companies):
+    # Two passes over the snapshot, a line at a time: holding every fund's rows
+    # between them cost ~40MB, and the server has 512MB in all.
     index = HoldersIndex()
     spellings = defaultdict(Counter)
-    funds = []
+    for _cik, comparison in iter_top_managers_snapshot():
+        for r in comparison.get("all_positions") or []:
+            spellings[r.get("cusip") or ""][sys.intern(" ".join((r.get("issuer") or "").split()))] += 1
+    tickers = _tickers_by_cusip(spellings, companies)
+    del spellings
+    largest = defaultdict(list)
     for cik, comparison in iter_top_managers_snapshot():
         index.manager_count += 1
         index.names[cik] = (comparison.get("manager_name") or "").strip() or cik
         index.period = max(index.period or "", comparison.get("latest_period") or "") or None
-        rows = []
-        for r in comparison.get("all_positions") or []:
-            cusip = sys.intern(r.get("cusip") or "")
-            spellings[cusip][" ".join((r.get("issuer") or "").split())] += 1
-            rows.append((cusip, bool(r.get("shares_m")), r.get("portfolio_pct") or 0.0,
-                         r.get("prev_portfolio_pct") or 0.0, r.get("delta_shares_pct"), r.get("value_m") or 0.0))
-        funds.append((cik, comparison.get("latest_filing_date") or comparison.get("latest_period"), rows))
-    tickers = _tickers_by_cusip(spellings, companies)
-    largest = defaultdict(list)
-    for cik, filed, rows in funds:
+        filed = comparison.get("latest_filing_date") or comparison.get("latest_period")
         weights, values = {}, defaultdict(float)
-        for cusip, held, weight, prev_weight, change, value in rows:
-            ticker = tickers.get(cusip)
+        for r in comparison.get("all_positions") or []:
+            ticker = tickers.get(r.get("cusip"))
             if not ticker:
                 continue
-            if not held:
+            weight, change = r.get("portfolio_pct") or 0.0, r.get("delta_shares_pct")
+            if not r.get("shares_m"):
+                prev_weight = r.get("prev_portfolio_pct") or 0.0
                 if prev_weight >= _MOVE_MIN_WEIGHT_PCT:
                     index.exits[ticker].append({"cik": cik, "manager": index.names[cik],
                                                 "prev_weight": prev_weight, "date": filed})
@@ -769,7 +769,7 @@ def _build_holders_index(companies):
             if ticker not in weights:
                 index.holder_counts[ticker] += 1
             weights[ticker] = weights.get(ticker, 0.0) + weight
-            values[ticker] += value
+            values[ticker] += r.get("value_m") or 0.0
             if weight >= _MOVE_MIN_WEIGHT_PCT and (change is None or abs(change) >= _MOVE_MIN_CHANGE_PCT):
                 index.moves[ticker].append({
                     "cik": cik, "manager": index.names[cik],
@@ -777,9 +777,12 @@ def _build_holders_index(companies):
                     "change_pct": change, "weight": weight, "date": filed,
                 })
         for ticker, value in values.items():
-            largest[ticker].append((value, cik, weights[ticker]))
+            top = largest[ticker]
+            top.append((value, cik, weights[ticker]))
+            if len(top) > _LARGEST_HOLDERS_N:
+                top.remove(min(top))
         index.weights[cik] = {t: w for t, w in weights.items() if w >= _OVERLAP_MIN_WEIGHT_PCT}
-    index.largest = {t: sorted(holders, reverse=True)[:_LARGEST_HOLDERS_N] for t, holders in largest.items()}
+    index.largest = {t: sorted(holders, reverse=True) for t, holders in largest.items()}
     return index
 
 
