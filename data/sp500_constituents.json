@@ -3,17 +3,17 @@
   "symbol": "MMM",
   "sector": "Industrials",
   "industry": "Conglomerates",
-  "market_cap": 95615639552,
-  "price": 185.04,
+  "market_cap": 97832411136,
+  "price": 189.33,
   "shares_outstanding": 516729574,
-  "float_shares": 515902807
+  "float_shares": 515959647
  },
  {
   "symbol": "AOS",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 8114812416,
-  "price": 60.41,
+  "market_cap": 8282723840,
+  "price": 61.66,
   "shares_outstanding": 108468717,
   "float_shares": 106731072
  },
@@ -21,26 +21,26 @@
   "symbol": "ABT",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 182893035520,
-  "price": 105.6,
+  "market_cap": 186218364928,
+  "price": 107.52,
   "shares_outstanding": 1731941601,
-  "float_shares": 1721792423
+  "float_shares": 1721827062
  },
  {
   "symbol": "ABBV",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 508072984576,
-  "price": 287.434,
+  "market_cap": 518282739712,
+  "price": 293.21,
   "shares_outstanding": 1767616306,
-  "float_shares": 1764522977
+  "float_shares": 1764540654
  },
  {
   "symbol": "ACN",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 129612095488,
-  "price": 219.76,
+  "market_cap": 134129885184,
+  "price": 227.42,
   "shares_outstanding": 589789314,
   "float_shares": 588827957
  },
@@ -48,26 +48,26 @@
   "symbol": "ADBE",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 78990090240,
-  "price": 202.955,
+  "market_cap": 80661700608,
+  "price": 207.25,
   "shares_outstanding": 389200000,
-  "float_shares": 385997670
+  "float_shares": 386001540
  },
  {
   "symbol": "AMD",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 826043269120,
-  "price": 499.1,
+  "market_cap": 801266925568,
+  "price": 484.13,
   "shares_outstanding": 1655065573,
-  "float_shares": 1631722806
+  "float_shares": 1631739207
  },
  {
   "symbol": "AFL",
   "sector": "Financial Services",
   "industry": "Insurance - Life",
-  "market_cap": 56385204224,
-  "price": 114.0,
+  "market_cap": 57814622208,
+  "price": 116.89,
   "shares_outstanding": 494607060,
   "float_shares": 490452361
  },
@@ -75,26 +75,26 @@
   "symbol": "A",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 52350709760,
-  "price": 185.74,
+  "market_cap": 52097044480,
+  "price": 184.84,
   "shares_outstanding": 281849415,
-  "float_shares": 280961589
+  "float_shares": 280637842
  },
  {
   "symbol": "APD",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 64493355008,
-  "price": 289.605,
+  "market_cap": 66071142400,
+  "price": 296.69,
   "shares_outstanding": 222694194,
-  "float_shares": 222386092
+  "float_shares": 222388319
  },
  {
   "symbol": "ABNB",
   "sector": "Consumer Cyclical",
   "industry": "Travel Services",
-  "market_cap": 110588272640,
-  "price": 185.32,
+  "market_cap": 108869648384,
+  "price": 182.44,
   "shares_outstanding": 424579862,
   "float_shares": 410022198
  },
@@ -102,8 +102,8 @@
   "symbol": "AKAM",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 17241155584,
-  "price": 119.54,
+  "market_cap": 16916639744,
+  "price": 117.29,
   "shares_outstanding": 144229175,
   "float_shares": 140968153
  },
@@ -111,26 +111,17 @@
   "symbol": "ALB",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 9970652160,
-  "price": 84.49,
+  "market_cap": 9748793344,
+  "price": 82.61,
   "shares_outstanding": 118009849,
   "float_shares": 117638118
- },
- {
-  "symbol": "ARE",
-  "sector": "Real Estate",
-  "industry": "REIT - Healthcare Facilities",
-  "market_cap": 6834934272,
-  "price": 39.245,
-  "shares_outstanding": 174160645,
-  "float_shares": 154942018
  },
  {
   "symbol": "ALGN",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 10277716992,
-  "price": 145.81,
+  "market_cap": 10286175232,
+  "price": 145.93,
   "shares_outstanding": 70487053,
   "float_shares": 66398099
  },
@@ -138,8 +129,8 @@
   "symbol": "ALLE",
   "sector": "Industrials",
   "industry": "Security & Protection Services",
-  "market_cap": 15203487744,
-  "price": 180.30396,
+  "market_cap": 15359992832,
+  "price": 182.16,
   "shares_outstanding": 84321432,
   "float_shares": 83893079
  },
@@ -147,8 +138,8 @@
   "symbol": "LNT",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 18023041024,
-  "price": 69.49,
+  "market_cap": 18471737344,
+  "price": 71.22,
   "shares_outstanding": 259361652,
   "float_shares": 258752152
  },
@@ -156,53 +147,53 @@
   "symbol": "ALL",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 63936004096,
-  "price": 258.38,
+  "market_cap": 65262329856,
+  "price": 263.74,
   "shares_outstanding": 247449496,
-  "float_shares": 245915309
+  "float_shares": 245917784
  },
  {
   "symbol": "GOOGL",
   "sector": "Communication Services",
   "industry": "Internet Content & Information",
-  "market_cap": 3564276547584,
-  "price": 289.92,
+  "market_cap": 3567226978304,
+  "price": 290.16,
   "shares_outstanding": 5888000000,
-  "float_shares": 10952109900
+  "float_shares": 10952232840
  },
  {
   "symbol": "MO",
   "sector": "Consumer Defensive",
   "industry": "Tobacco",
-  "market_cap": 126396252160,
-  "price": 75.985,
+  "market_cap": 129016160256,
+  "price": 77.56,
   "shares_outstanding": 1663436915,
-  "float_shares": 1660193213
+  "float_shares": 1660226482
  },
  {
   "symbol": "AMZN",
   "sector": "Consumer Cyclical",
   "industry": "Internet Retail",
-  "market_cap": 2912518668288,
-  "price": 269.35,
+  "market_cap": 2963232522240,
+  "price": 274.04,
   "shares_outstanding": 10813138306,
-  "float_shares": 9838333888
+  "float_shares": 9838658282
  },
  {
   "symbol": "AMCR",
   "sector": "Consumer Cyclical",
   "industry": "Packaging & Containers",
-  "market_cap": 18686275584,
-  "price": 40.46,
+  "market_cap": 19046516736,
+  "price": 41.24,
   "shares_outstanding": 461845690,
-  "float_shares": 460026018
+  "float_shares": 460049110
  },
  {
   "symbol": "AEE",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 29604620288,
-  "price": 106.9,
+  "market_cap": 30316349440,
+  "price": 109.47,
   "shares_outstanding": 276937491,
   "float_shares": 275325715
  },
@@ -210,17 +201,17 @@
   "symbol": "AEP",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 67630170112,
-  "price": 124.2,
+  "market_cap": 69100396544,
+  "price": 126.9,
   "shares_outstanding": 544526330,
-  "float_shares": 543682314
+  "float_shares": 543687759
  },
  {
   "symbol": "AXP",
   "sector": "Financial Services",
   "industry": "Credit Services",
-  "market_cap": 201014722560,
-  "price": 299.775,
+  "market_cap": 205765574656,
+  "price": 306.86,
   "shares_outstanding": 670552018,
   "float_shares": 517619219
  },
@@ -228,8 +219,8 @@
   "symbol": "AIG",
   "sector": "Financial Services",
   "industry": "Insurance - Diversified",
-  "market_cap": 38953578496,
-  "price": 75.1363,
+  "market_cap": 40350097408,
+  "price": 77.83,
   "shares_outstanding": 518438878,
   "float_shares": 516909483
  },
@@ -237,17 +228,17 @@
   "symbol": "AMT",
   "sector": "Real Estate",
   "industry": "REIT - Specialty",
-  "market_cap": 92323725312,
-  "price": 199.075,
+  "market_cap": 94765441024,
+  "price": 204.34,
   "shares_outstanding": 463763555,
-  "float_shares": 462687624
+  "float_shares": 462692261
  },
  {
   "symbol": "AWK",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Water",
-  "market_cap": 30230061056,
-  "price": 151.83,
+  "market_cap": 30608357376,
+  "price": 153.73,
   "shares_outstanding": 199104661,
   "float_shares": 198642738
  },
@@ -255,26 +246,26 @@
   "symbol": "AMP",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 40949874688,
-  "price": 471.705,
+  "market_cap": 41883545600,
+  "price": 482.46,
   "shares_outstanding": 86812469,
-  "float_shares": 86453065
+  "float_shares": 86453934
  },
  {
   "symbol": "AME",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 55235825664,
-  "price": 240.87,
+  "market_cap": 55570632704,
+  "price": 242.33,
   "shares_outstanding": 229317998,
-  "float_shares": 228114079
+  "float_shares": 228116372
  },
  {
   "symbol": "AMGN",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 255107383296,
-  "price": 471.625,
+  "market_cap": 256840990720,
+  "price": 474.83,
   "shares_outstanding": 540911490,
   "float_shares": 539445620
  },
@@ -282,8 +273,8 @@
   "symbol": "APH",
   "sector": "Technology",
   "industry": "Electronic Components",
-  "market_cap": 194725953536,
-  "price": 78.86,
+  "market_cap": 195071639552,
+  "price": 79.0,
   "shares_outstanding": 2469261188,
   "float_shares": 2455853100
  },
@@ -291,8 +282,8 @@
   "symbol": "ADI",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 175612149760,
-  "price": 363.83,
+  "market_cap": 174936408064,
+  "price": 362.43,
   "shares_outstanding": 482676413,
   "float_shares": 481040140
  },
@@ -300,8 +291,8 @@
   "symbol": "AON",
   "sector": "Financial Services",
   "industry": "Insurance Brokers",
-  "market_cap": 67958190080,
-  "price": 320.32,
+  "market_cap": 70067036160,
+  "price": 330.26,
   "shares_outstanding": 212157176,
   "float_shares": 209314270
  },
@@ -309,17 +300,17 @@
   "symbol": "APA",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 13739134976,
-  "price": 40.92,
+  "market_cap": 14236054528,
+  "price": 42.4,
   "shares_outstanding": 335756005,
-  "float_shares": 333600451
+  "float_shares": 333617239
  },
  {
   "symbol": "APO",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 68649062400,
-  "price": 116.2691,
+  "market_cap": 69676949504,
+  "price": 118.01,
   "shares_outstanding": 590432584,
   "float_shares": 466607062
  },
@@ -327,26 +318,26 @@
   "symbol": "AAPL",
   "sector": "Technology",
   "industry": "Consumer Electronics",
-  "market_cap": 4964484120576,
-  "price": 341.62,
+  "market_cap": 4995582787584,
+  "price": 343.76,
   "shares_outstanding": 14532182000,
-  "float_shares": 14507477291
+  "float_shares": 14507913256
  },
  {
   "symbol": "AMAT",
   "sector": "Technology",
   "industry": "Semiconductor Equipment & Materials",
-  "market_cap": 245686124544,
-  "price": 312.13,
+  "market_cap": 239278899200,
+  "price": 303.99,
   "shares_outstanding": 787127571,
-  "float_shares": 784065645
+  "float_shares": 783829506
  },
  {
   "symbol": "APP",
   "sector": "Communication Services",
   "industry": "Advertising Agencies",
-  "market_cap": 164922195968,
-  "price": 497.77,
+  "market_cap": 165349588992,
+  "price": 499.06,
   "shares_outstanding": 301258338,
   "float_shares": 266671138
  },
@@ -354,8 +345,8 @@
   "symbol": "APTV",
   "sector": "Consumer Cyclical",
   "industry": "Auto Parts",
-  "market_cap": 7631613952,
-  "price": 37.7,
+  "market_cap": 7637686784,
+  "price": 37.73,
   "shares_outstanding": 202430074,
   "float_shares": 199838969
  },
@@ -363,8 +354,8 @@
   "symbol": "ACGL",
   "sector": "Financial Services",
   "industry": "Insurance - Diversified",
-  "market_cap": 32825974784,
-  "price": 100.84,
+  "market_cap": 33760233472,
+  "price": 103.71,
   "shares_outstanding": 325525336,
   "float_shares": 313863099
  },
@@ -372,17 +363,17 @@
   "symbol": "ADM",
   "sector": "Consumer Defensive",
   "industry": "Farm Products",
-  "market_cap": 29211920384,
-  "price": 61.38,
+  "market_cap": 29859172352,
+  "price": 62.74,
   "shares_outstanding": 475919192,
-  "float_shares": 471669234
+  "float_shares": 471864360
  },
  {
   "symbol": "ARES",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 43718635520,
-  "price": 131.7,
+  "market_cap": 43529420800,
+  "price": 131.13,
   "shares_outstanding": 224138030,
   "float_shares": 219981918
  },
@@ -390,17 +381,17 @@
   "symbol": "ANET",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 291997548544,
-  "price": 231.12,
+  "market_cap": 296507899904,
+  "price": 234.69,
   "shares_outstanding": 1263402335,
-  "float_shares": 1057442486
+  "float_shares": 1057467754
  },
  {
   "symbol": "AJG",
   "sector": "Financial Services",
   "industry": "Insurance Brokers",
-  "market_cap": 71973126144,
-  "price": 280.69,
+  "market_cap": 73785982976,
+  "price": 287.76,
   "shares_outstanding": 256415000,
   "float_shares": 253674468
  },
@@ -408,8 +399,8 @@
   "symbol": "AIZ",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 14772557824,
-  "price": 301.07,
+  "market_cap": 14998755328,
+  "price": 305.68,
   "shares_outstanding": 49066851,
   "float_shares": 48766071
  },
@@ -417,17 +408,17 @@
   "symbol": "T",
   "sector": "Communication Services",
   "industry": "Telecom Services",
-  "market_cap": 159250907136,
-  "price": 23.6401,
+  "market_cap": 164908875776,
+  "price": 24.48,
   "shares_outstanding": 6736473433,
-  "float_shares": 6722124745
+  "float_shares": 6722192109
  },
  {
   "symbol": "ATO",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Gas",
-  "market_cap": 27753703424,
-  "price": 163.055,
+  "market_cap": 28391143424,
+  "price": 166.8,
   "shares_outstanding": 170210681,
   "float_shares": 169351117
  },
@@ -435,35 +426,35 @@
   "symbol": "ADSK",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 45055922176,
-  "price": 216.615,
+  "market_cap": 45113118720,
+  "price": 216.89,
   "shares_outstanding": 208000000,
-  "float_shares": 207455040
+  "float_shares": 207457120
  },
  {
   "symbol": "ADP",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 122278707200,
-  "price": 309.755,
+  "market_cap": 126026948608,
+  "price": 319.25,
   "shares_outstanding": 394759432,
-  "float_shares": 393875171
+  "float_shares": 393879118
  },
  {
   "symbol": "AZO",
   "sector": "Consumer Cyclical",
   "industry": "Auto Parts",
-  "market_cap": 46798475264,
-  "price": 2937.02,
-  "shares_outstanding": 15934000,
-  "float_shares": 15845287
+  "market_cap": 48548786176,
+  "price": 3055.01,
+  "shares_outstanding": 15891531,
+  "float_shares": 15845446
  },
  {
   "symbol": "AVY",
   "sector": "Consumer Cyclical",
   "industry": "Packaging & Containers",
-  "market_cap": 13017038848,
-  "price": 172.385,
+  "market_cap": 13270380544,
+  "price": 175.74,
   "shares_outstanding": 75511437,
   "float_shares": 74989653
  },
@@ -471,17 +462,17 @@
   "symbol": "AXON",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 36779900928,
-  "price": 451.66,
+  "market_cap": 35178930176,
+  "price": 432.0,
   "shares_outstanding": 81432712,
-  "float_shares": 77397721
+  "float_shares": 77398535
  },
  {
   "symbol": "BKR",
   "sector": "Energy",
   "industry": "Oil & Gas Equipment & Services",
-  "market_cap": 47725264896,
-  "price": 48.0579,
+  "market_cap": 48352989184,
+  "price": 48.69,
   "shares_outstanding": 993078473,
   "float_shares": 990734808
  },
@@ -489,8 +480,8 @@
   "symbol": "BALL",
   "sector": "Consumer Cyclical",
   "industry": "Packaging & Containers",
-  "market_cap": 16308566016,
-  "price": 62.655,
+  "market_cap": 16997038080,
+  "price": 65.3,
   "shares_outstanding": 260291542,
   "float_shares": 259312846
  },
@@ -498,17 +489,17 @@
   "symbol": "BAC",
   "sector": "Financial Services",
   "industry": "Banks - Diversified",
-  "market_cap": 324344348672,
-  "price": 47.005,
+  "market_cap": 325896863744,
+  "price": 47.23,
   "shares_outstanding": 6900209006,
-  "float_shares": 6873229189
+  "float_shares": 6873298191
  },
  {
   "symbol": "BAX",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 13373451264,
-  "price": 25.85,
+  "market_cap": 13606256640,
+  "price": 26.3,
   "shares_outstanding": 517348188,
   "float_shares": 515511602
  },
@@ -516,35 +507,35 @@
   "symbol": "BDX",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 56227950592,
-  "price": 207.02,
+  "market_cap": 57865736192,
+  "price": 213.05,
   "shares_outstanding": 271606360,
-  "float_shares": 270319358
+  "float_shares": 270322069
  },
  {
   "symbol": "BRK-B",
   "sector": "Financial Services",
   "industry": "Insurance - Diversified",
-  "market_cap": 1226782408704,
-  "price": 577.44,
+  "market_cap": 1251745464320,
+  "price": 589.19,
   "shares_outstanding": 1403805594,
-  "float_shares": 1411210
+  "float_shares": 1229166
  },
  {
   "symbol": "BBY",
   "sector": "Consumer Cyclical",
   "industry": "Specialty Retail",
-  "market_cap": 19283410944,
-  "price": 92.41,
+  "market_cap": 19819698176,
+  "price": 94.98,
   "shares_outstanding": 208672334,
-  "float_shares": 195644920
+  "float_shares": 195649094
  },
  {
   "symbol": "BIIB",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 44060037120,
-  "price": 298.065,
+  "market_cap": 44881174528,
+  "price": 303.62,
   "shares_outstanding": 147820223,
   "float_shares": 147286592
  },
@@ -552,26 +543,26 @@
   "symbol": "BLK",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 171980210176,
-  "price": 1113.6925,
+  "market_cap": 176278978560,
+  "price": 1141.53,
   "shares_outstanding": 154423421,
-  "float_shares": 143377514
+  "float_shares": 143379058
  },
  {
   "symbol": "BX",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 142965145600,
-  "price": 115.82,
+  "market_cap": 142261551104,
+  "price": 115.25,
   "shares_outstanding": 751115317,
-  "float_shares": 754946564
+  "float_shares": 754954561
  },
  {
   "symbol": "XYZ",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 44659060736,
-  "price": 73.875,
+  "market_cap": 45212200960,
+  "price": 74.79,
   "shares_outstanding": 544546000,
   "float_shares": 540043683
  },
@@ -579,17 +570,17 @@
   "symbol": "BE",
   "sector": "Industrials",
   "industry": "Electrical Equipment & Parts",
-  "market_cap": 62034690048,
-  "price": 209.82,
+  "market_cap": 63311925248,
+  "price": 214.14,
   "shares_outstanding": 295656689,
-  "float_shares": 290299390
+  "float_shares": 290305303
  },
  {
   "symbol": "BNY",
   "sector": "Financial Services",
   "industry": "Banks - Diversified",
-  "market_cap": 94098120704,
-  "price": 139.84,
+  "market_cap": 95585230848,
+  "price": 142.05,
   "shares_outstanding": 672898490,
   "float_shares": 671384468
  },
@@ -597,35 +588,35 @@
   "symbol": "BA",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 127386320896,
-  "price": 160.75,
+  "market_cap": 128170852352,
+  "price": 161.74,
   "shares_outstanding": 792449940,
-  "float_shares": 791419755
+  "float_shares": 791427680
  },
  {
   "symbol": "BKNG",
   "sector": "Consumer Cyclical",
   "industry": "Travel Services",
-  "market_cap": 113288011776,
-  "price": 152.33,
+  "market_cap": 112730234880,
+  "price": 151.58,
   "shares_outstanding": 743701257,
-  "float_shares": 741351161
+  "float_shares": 741358598
  },
  {
   "symbol": "BSX",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 66255421440,
-  "price": 45.71,
+  "market_cap": 68183224320,
+  "price": 47.04,
   "shares_outstanding": 1449473222,
-  "float_shares": 1445197276
+  "float_shares": 1445240760
  },
  {
   "symbol": "BMY",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 114387042304,
-  "price": 55.96,
+  "market_cap": 116369809408,
+  "price": 56.93,
   "shares_outstanding": 2044085831,
   "float_shares": 2041346756
  },
@@ -633,17 +624,17 @@
   "symbol": "AVGO",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 1891129753600,
-  "price": 395.305,
+  "market_cap": 1933300596736,
+  "price": 404.12,
   "shares_outstanding": 4783976303,
-  "float_shares": 4726138029
+  "float_shares": 4726233709
  },
  {
   "symbol": "BR",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 21767862272,
-  "price": 192.455,
+  "market_cap": 22329434112,
+  "price": 197.42,
   "shares_outstanding": 113106236,
   "float_shares": 112548622
  },
@@ -651,8 +642,8 @@
   "symbol": "BRO",
   "sector": "Financial Services",
   "industry": "Insurance Brokers",
-  "market_cap": 24188628992,
-  "price": 72.925,
+  "market_cap": 24654655488,
+  "price": 74.33,
   "shares_outstanding": 331691829,
   "float_shares": 284714315
  },
@@ -660,8 +651,8 @@
   "symbol": "BF-B",
   "sector": "Consumer Defensive",
   "industry": "Beverages - Wineries & Distilleries",
-  "market_cap": 12529334272,
-  "price": 27.3051,
+  "market_cap": 12623355904,
+  "price": 27.51,
   "shares_outstanding": 290383416,
   "float_shares": 318598636
  },
@@ -669,8 +660,8 @@
   "symbol": "BG",
   "sector": "Consumer Defensive",
   "industry": "Farm Products",
-  "market_cap": 16868175872,
-  "price": 87.79,
+  "market_cap": 17117960192,
+  "price": 89.09,
   "shares_outstanding": 192142343,
   "float_shares": 130972889
  },
@@ -678,8 +669,8 @@
   "symbol": "BXP",
   "sector": "Real Estate",
   "industry": "REIT - Office",
-  "market_cap": 11391230976,
-  "price": 63.06,
+  "market_cap": 11611613184,
+  "price": 64.28,
   "shares_outstanding": 159713264,
   "float_shares": 158628811
  },
@@ -687,17 +678,17 @@
   "symbol": "CHRW",
   "sector": "Industrials",
   "industry": "Integrated Freight & Logistics",
-  "market_cap": 16710603776,
-  "price": 144.07,
+  "market_cap": 17101488128,
+  "price": 147.44,
   "shares_outstanding": 115989468,
-  "float_shares": 115531196
+  "float_shares": 115533514
  },
  {
   "symbol": "CDNS",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 88721825792,
-  "price": 323.355,
+  "market_cap": 76392603648,
+  "price": 278.42,
   "shares_outstanding": 274379000,
   "float_shares": 273355566
  },
@@ -705,8 +696,8 @@
   "symbol": "CPT",
   "sector": "Real Estate",
   "industry": "REIT - Residential",
-  "market_cap": 9800824832,
-  "price": 97.94,
+  "market_cap": 10204105728,
+  "price": 101.97,
   "shares_outstanding": 100069681,
   "float_shares": 98111317
  },
@@ -714,17 +705,17 @@
   "symbol": "COF",
   "sector": "Financial Services",
   "industry": "Credit Services",
-  "market_cap": 102441099264,
-  "price": 170.3,
+  "market_cap": 103060684800,
+  "price": 171.33,
   "shares_outstanding": 601533153,
-  "float_shares": 594964411
+  "float_shares": 594970426
  },
  {
   "symbol": "CAH",
   "sector": "Healthcare",
   "industry": "Medical Distribution",
-  "market_cap": 62442721280,
-  "price": 270.155,
+  "market_cap": 64665100288,
+  "price": 279.77,
   "shares_outstanding": 231136655,
   "float_shares": 230648957
  },
@@ -732,53 +723,53 @@
   "symbol": "CCL",
   "sector": "Consumer Cyclical",
   "industry": "Travel Services",
-  "market_cap": 42019127296,
-  "price": 31.475,
+  "market_cap": 39943200768,
+  "price": 29.92,
   "shares_outstanding": 1335000000,
-  "float_shares": 1236210001
+  "float_shares": 1235662651
  },
  {
   "symbol": "CARR",
   "sector": "Industrials",
   "industry": "Building Products & Equipment",
-  "market_cap": 40179847168,
-  "price": 49.11,
+  "market_cap": 41431629824,
+  "price": 50.64,
   "shares_outstanding": 818160206,
-  "float_shares": 777980358
+  "float_shares": 777988540
  },
  {
   "symbol": "CVNA",
   "sector": "Consumer Cyclical",
   "industry": "Auto & Truck Dealerships",
-  "market_cap": 89904742400,
-  "price": 81.49,
+  "market_cap": 88172617728,
+  "price": 79.92,
   "shares_outstanding": 722713745,
-  "float_shares": 709538673
+  "float_shares": 709545901
  },
  {
   "symbol": "CASY",
   "sector": "Consumer Cyclical",
   "industry": "Specialty Retail",
-  "market_cap": 28145235968,
-  "price": 762.97,
+  "market_cap": 28617416704,
+  "price": 775.77,
   "shares_outstanding": 36889050,
-  "float_shares": 36626400
+  "float_shares": 36639680
  },
  {
   "symbol": "CAT",
   "sector": "Industrials",
   "industry": "Farm & Heavy Construction Machinery",
-  "market_cap": 265033973760,
-  "price": 579.19,
+  "market_cap": 268292046848,
+  "price": 586.31,
   "shares_outstanding": 457594174,
-  "float_shares": 456148176
+  "float_shares": 456166480
  },
  {
   "symbol": "CBOE",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 38281367552,
-  "price": 366.925,
+  "market_cap": 39176003584,
+  "price": 375.5,
   "shares_outstanding": 104330235,
   "float_shares": 103946300
  },
@@ -786,17 +777,17 @@
   "symbol": "CBRE",
   "sector": "Real Estate",
   "industry": "Real Estate Services",
-  "market_cap": 38964133888,
-  "price": 135.2,
+  "market_cap": 40341708800,
+  "price": 139.98,
   "shares_outstanding": 288196254,
-  "float_shares": 286207700
+  "float_shares": 286490132
  },
  {
   "symbol": "CDW",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 23025446912,
-  "price": 184.485,
+  "market_cap": 23549022208,
+  "price": 188.68,
   "shares_outstanding": 124809323,
   "float_shares": 124345032
  },
@@ -804,17 +795,17 @@
   "symbol": "COR",
   "sector": "Healthcare",
   "industry": "Medical Distribution",
-  "market_cap": 66964180992,
-  "price": 351.74,
+  "market_cap": 69557149696,
+  "price": 365.36,
   "shares_outstanding": 190379777,
-  "float_shares": 179756585
+  "float_shares": 179762297
  },
  {
   "symbol": "CNC",
   "sector": "Healthcare",
   "industry": "Healthcare Plans",
-  "market_cap": 31568011264,
-  "price": 63.765,
+  "market_cap": 31857625088,
+  "price": 64.35,
   "shares_outstanding": 495068000,
   "float_shares": 462225189
  },
@@ -822,8 +813,8 @@
   "symbol": "CNP",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 26415751168,
-  "price": 39.85,
+  "market_cap": 27045488640,
+  "price": 40.8,
   "shares_outstanding": 662879606,
   "float_shares": 660619187
  },
@@ -831,8 +822,8 @@
   "symbol": "CF",
   "sector": "Basic Materials",
   "industry": "Agricultural Inputs",
-  "market_cap": 16263225344,
-  "price": 111.175,
+  "market_cap": 16319544320,
+  "price": 111.56,
   "shares_outstanding": 146284911,
   "float_shares": 145051729
  },
@@ -840,35 +831,44 @@
   "symbol": "CRL",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 16759614464,
-  "price": 349.76,
+  "market_cap": 17317371904,
+  "price": 361.4,
   "shares_outstanding": 47917467,
-  "float_shares": 47419125
+  "float_shares": 47469439
  },
  {
   "symbol": "SCHW",
   "sector": "Financial Services",
   "industry": "Capital Markets",
-  "market_cap": 162702114816,
-  "price": 94.265,
+  "market_cap": 164315922432,
+  "price": 95.2,
   "shares_outstanding": 1726007705,
-  "float_shares": 1624742833
+  "float_shares": 1624760093
  },
  {
   "symbol": "CHTR",
   "sector": "Communication Services",
   "industry": "Telecom Services",
-  "market_cap": 31620505600,
-  "price": 176.6,
+  "market_cap": 33215852544,
+  "price": 185.51,
   "shares_outstanding": 114454220,
   "float_shares": 110554767
+ },
+ {
+  "symbol": "LNG",
+  "sector": "Energy",
+  "industry": "Oil & Gas Midstream",
+  "market_cap": 64152702976,
+  "price": 314.16,
+  "shares_outstanding": 204203914,
+  "float_shares": 202488601
  },
  {
   "symbol": "CVX",
   "sector": "Energy",
   "industry": "Oil & Gas Integrated",
-  "market_cap": 398699659264,
-  "price": 204.33,
+  "market_cap": 416026787840,
+  "price": 213.21,
   "shares_outstanding": 1951253686,
   "float_shares": 1858237423
  },
@@ -876,8 +876,8 @@
   "symbol": "CMG",
   "sector": "Consumer Cyclical",
   "industry": "Restaurants",
-  "market_cap": 45646622720,
-  "price": 36.085,
+  "market_cap": 46601678848,
+  "price": 36.84,
   "shares_outstanding": 1264975000,
   "float_shares": 1254893149
  },
@@ -885,17 +885,17 @@
   "symbol": "CB",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 135645765632,
-  "price": 355.02,
+  "market_cap": 138996613120,
+  "price": 363.79,
   "shares_outstanding": 382079222,
-  "float_shares": 346201983
+  "float_shares": 346205804
  },
  {
   "symbol": "CHD",
   "sector": "Consumer Defensive",
   "industry": "Household & Personal Products",
-  "market_cap": 26024894464,
-  "price": 110.26,
+  "market_cap": 25592954880,
+  "price": 108.43,
   "shares_outstanding": 236032052,
   "float_shares": 235345199
  },
@@ -903,26 +903,26 @@
   "symbol": "CIEN",
   "sector": "Technology",
   "industry": "Communication Equipment",
-  "market_cap": 41333207040,
-  "price": 291.59,
+  "market_cap": 37749739520,
+  "price": 266.31,
   "shares_outstanding": 141751120,
-  "float_shares": 141106152
+  "float_shares": 140958731
  },
  {
   "symbol": "CI",
   "sector": "Healthcare",
   "industry": "Healthcare Plans",
-  "market_cap": 68869021696,
-  "price": 261.36,
+  "market_cap": 69946761216,
+  "price": 265.45,
   "shares_outstanding": 263502561,
-  "float_shares": 262214033
+  "float_shares": 262216669
  },
  {
   "symbol": "CINF",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 27258060800,
-  "price": 177.565,
+  "market_cap": 27812999168,
+  "price": 181.18,
   "shares_outstanding": 153510324,
   "float_shares": 150628935
  },
@@ -930,8 +930,8 @@
   "symbol": "CTAS",
   "sector": "Industrials",
   "industry": "Specialty Business Services",
-  "market_cap": 88769388544,
-  "price": 223.48,
+  "market_cap": 91160616960,
+  "price": 229.5,
   "shares_outstanding": 397214000,
   "float_shares": 339208840
  },
@@ -939,17 +939,17 @@
   "symbol": "CSCO",
   "sector": "Technology",
   "industry": "Communication Equipment",
-  "market_cap": 520166604800,
-  "price": 131.94,
+  "market_cap": 521191620608,
+  "price": 132.2,
   "shares_outstanding": 3942448184,
-  "float_shares": 3936258540
+  "float_shares": 3936297965
  },
  {
   "symbol": "C",
   "sector": "Financial Services",
   "industry": "Banks - Diversified",
-  "market_cap": 183198040064,
-  "price": 110.68,
+  "market_cap": 185465667584,
+  "price": 112.05,
   "shares_outstanding": 1655204519,
   "float_shares": 1650520290
  },
@@ -957,8 +957,8 @@
   "symbol": "CFG",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 22992846848,
-  "price": 54.85,
+  "market_cap": 23395274752,
+  "price": 55.81,
   "shares_outstanding": 419195029,
   "float_shares": 415627679
  },
@@ -966,17 +966,17 @@
   "symbol": "CLX",
   "sector": "Consumer Defensive",
   "industry": "Household & Personal Products",
-  "market_cap": 12701091840,
-  "price": 104.84,
+  "market_cap": 12584791040,
+  "price": 103.88,
   "shares_outstanding": 121147396,
-  "float_shares": 120711265
+  "float_shares": 120712477
  },
  {
   "symbol": "CME",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 112301760512,
-  "price": 313.75,
+  "market_cap": 115204595712,
+  "price": 321.86,
   "shares_outstanding": 357930746,
   "float_shares": 353101777
  },
@@ -984,26 +984,26 @@
   "symbol": "CMS",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 21658984448,
-  "price": 69.06,
+  "market_cap": 22264283136,
+  "price": 70.99,
   "shares_outstanding": 313625618,
-  "float_shares": 311609005
+  "float_shares": 311646640
  },
  {
   "symbol": "KO",
   "sector": "Consumer Defensive",
   "industry": "Beverages - Non-Alcoholic",
-  "market_cap": 399883337728,
-  "price": 92.955,
+  "market_cap": 408078450688,
+  "price": 94.86,
   "shares_outstanding": 4301902335,
-  "float_shares": 3873303805
+  "float_shares": 3873389843
  },
  {
   "symbol": "CTSH",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 26964875264,
-  "price": 60.32,
+  "market_cap": 27295678464,
+  "price": 61.06,
   "shares_outstanding": 447030425,
   "float_shares": 445783210
  },
@@ -1011,8 +1011,8 @@
   "symbol": "COHR",
   "sector": "Technology",
   "industry": "Scientific & Technical Instruments",
-  "market_cap": 55766880256,
-  "price": 283.14,
+  "market_cap": 49633587200,
+  "price": 252.0,
   "shares_outstanding": 196958669,
   "float_shares": 195847822
  },
@@ -1020,8 +1020,8 @@
   "symbol": "COIN",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 25832968192,
-  "price": 97.57,
+  "market_cap": 25967996928,
+  "price": 98.08,
   "shares_outstanding": 223729527,
   "float_shares": 220751795
  },
@@ -1029,8 +1029,8 @@
   "symbol": "CL",
   "sector": "Consumer Defensive",
   "industry": "Household & Personal Products",
-  "market_cap": 75386126336,
-  "price": 94.8348,
+  "market_cap": 76089794560,
+  "price": 95.72,
   "shares_outstanding": 794920513,
   "float_shares": 746557549
  },
@@ -1038,17 +1038,17 @@
   "symbol": "CMCSA",
   "sector": "Communication Services",
   "industry": "Telecom Services",
-  "market_cap": 93533503488,
-  "price": 26.34,
+  "market_cap": 97759207424,
+  "price": 27.53,
   "shares_outstanding": 3541561960,
-  "float_shares": 3515212191
+  "float_shares": 3515247701
  },
  {
   "symbol": "FIX",
   "sector": "Industrials",
   "industry": "Engineering & Construction",
-  "market_cap": 42456969216,
-  "price": 1213.545,
+  "market_cap": 41494331392,
+  "price": 1186.03,
   "shares_outstanding": 34985904,
   "float_shares": 34520645
  },
@@ -1056,8 +1056,8 @@
   "symbol": "COP",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 156978642944,
-  "price": 132.77,
+  "market_cap": 162724790272,
+  "price": 137.63,
   "shares_outstanding": 1182335057,
   "float_shares": 1179852153
  },
@@ -1065,8 +1065,8 @@
   "symbol": "ED",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 42597076992,
-  "price": 114.76,
+  "market_cap": 43718049792,
+  "price": 117.78,
   "shares_outstanding": 371184015,
   "float_shares": 370643863
  },
@@ -1074,8 +1074,8 @@
   "symbol": "STZ",
   "sector": "Consumer Defensive",
   "industry": "Beverages - Brewers",
-  "market_cap": 22472978432,
-  "price": 132.8,
+  "market_cap": 22154835968,
+  "price": 130.92,
   "shares_outstanding": 169198487,
   "float_shares": 153204154
  },
@@ -1083,8 +1083,8 @@
   "symbol": "CEG",
   "sector": "Utilities",
   "industry": "Utilities - Independent Power Producers",
-  "market_cap": 99287212032,
-  "price": 282.38,
+  "market_cap": 96713433088,
+  "price": 275.06,
   "shares_outstanding": 351608504,
   "float_shares": 350427099
  },
@@ -1092,8 +1092,8 @@
   "symbol": "COO",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 10857409536,
-  "price": 57.99,
+  "market_cap": 10962256896,
+  "price": 58.55,
   "shares_outstanding": 187228995,
   "float_shares": 185845373
  },
@@ -1101,8 +1101,8 @@
   "symbol": "CPRT",
   "sector": "Industrials",
   "industry": "Specialty Business Services",
-  "market_cap": 29146650624,
-  "price": 33.415,
+  "market_cap": 29622032384,
+  "price": 33.96,
   "shares_outstanding": 872262440,
   "float_shares": 794160061
  },
@@ -1110,17 +1110,17 @@
   "symbol": "GLW",
   "sector": "Technology",
   "industry": "Electronic Components",
-  "market_cap": 94512930816,
-  "price": 109.72,
+  "market_cap": 92230213632,
+  "price": 107.07,
   "shares_outstanding": 861401106,
-  "float_shares": 790852355
+  "float_shares": 790886811
  },
  {
   "symbol": "CPAY",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 29489733632,
-  "price": 460.98,
+  "market_cap": 30075715584,
+  "price": 470.14,
   "shares_outstanding": 63971827,
   "float_shares": 61600391
  },
@@ -1128,8 +1128,8 @@
   "symbol": "CSGP",
   "sector": "Real Estate",
   "industry": "Real Estate Services",
-  "market_cap": 13363635200,
-  "price": 33.215,
+  "market_cap": 12810421248,
+  "price": 31.84,
   "shares_outstanding": 402337328,
   "float_shares": 398913437
  },
@@ -1137,17 +1137,17 @@
   "symbol": "COST",
   "sector": "Consumer Defensive",
   "industry": "Discount Stores",
-  "market_cap": 459589320704,
-  "price": 1035.64,
+  "market_cap": 467328696320,
+  "price": 1053.08,
   "shares_outstanding": 443773236,
-  "float_shares": 442890127
+  "float_shares": 442903440
  },
  {
   "symbol": "CRH",
   "sector": "Basic Materials",
   "industry": "Building Materials",
-  "market_cap": 57961549824,
-  "price": 87.13,
+  "market_cap": 59039227904,
+  "price": 88.75,
   "shares_outstanding": 665230751,
   "float_shares": 663441280
  },
@@ -1155,26 +1155,26 @@
   "symbol": "CRWD",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 264894234624,
-  "price": 257.03,
+  "market_cap": 267213078528,
+  "price": 259.28,
   "shares_outstanding": 1030596521,
-  "float_shares": 1014797476
+  "float_shares": 1014972678
  },
  {
   "symbol": "CCI",
   "sector": "Real Estate",
   "industry": "REIT - Specialty",
-  "market_cap": 38350745600,
-  "price": 90.135,
+  "market_cap": 39071936512,
+  "price": 91.83,
   "shares_outstanding": 425481189,
-  "float_shares": 424477053
+  "float_shares": 424655755
  },
  {
   "symbol": "CSX",
   "sector": "Industrials",
   "industry": "Railroads",
-  "market_cap": 88695111680,
-  "price": 48.115,
+  "market_cap": 91838103552,
+  "price": 49.82,
   "shares_outstanding": 1843398210,
   "float_shares": 1838344569
  },
@@ -1182,44 +1182,44 @@
   "symbol": "CMI",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 60025180160,
-  "price": 438.14,
+  "market_cap": 62081548288,
+  "price": 453.15,
   "shares_outstanding": 137000000,
-  "float_shares": 136550140
+  "float_shares": 136548769
  },
  {
   "symbol": "CVS",
   "sector": "Healthcare",
   "industry": "Healthcare Plans",
-  "market_cap": 101251194880,
-  "price": 79.135,
+  "market_cap": 102345138176,
+  "price": 79.99,
   "shares_outstanding": 1279474188,
-  "float_shares": 1277580566
+  "float_shares": 1277593361
  },
  {
   "symbol": "DHR",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 167412203520,
-  "price": 237.96,
+  "market_cap": 168214216704,
+  "price": 239.1,
   "shares_outstanding": 703530815,
-  "float_shares": 626374591
+  "float_shares": 626381626
  },
  {
   "symbol": "DRI",
   "sector": "Consumer Cyclical",
   "industry": "Restaurants",
-  "market_cap": 27568478208,
-  "price": 243.66,
+  "market_cap": 27830970368,
+  "price": 245.98,
   "shares_outstanding": 113143224,
-  "float_shares": 112377273
+  "float_shares": 112379531
  },
  {
   "symbol": "DDOG",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 73721282560,
-  "price": 204.19,
+  "market_cap": 70233612288,
+  "price": 194.53,
   "shares_outstanding": 337307033,
   "float_shares": 335459070
  },
@@ -1227,8 +1227,8 @@
   "symbol": "DVA",
   "sector": "Healthcare",
   "industry": "Medical Care Facilities",
-  "market_cap": 10145140736,
-  "price": 161.29,
+  "market_cap": 10407434240,
+  "price": 165.46,
   "shares_outstanding": 62900000,
   "float_shares": 33438269
  },
@@ -1236,8 +1236,8 @@
   "symbol": "DECK",
   "sector": "Consumer Cyclical",
   "industry": "Footwear & Accessories",
-  "market_cap": 10173844480,
-  "price": 76.22,
+  "market_cap": 10000320512,
+  "price": 74.92,
   "shares_outstanding": 133479987,
   "float_shares": 123808027
  },
@@ -1245,44 +1245,44 @@
   "symbol": "DE",
   "sector": "Industrials",
   "industry": "Farm & Heavy Construction Machinery",
-  "market_cap": 168806187008,
-  "price": 626.1,
+  "market_cap": 172359729152,
+  "price": 639.28,
   "shares_outstanding": 269615382,
-  "float_shares": 269014140
+  "float_shares": 269016836
  },
  {
   "symbol": "DELL",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 220075687936,
-  "price": 352.95,
+  "market_cap": 222993809408,
+  "price": 357.63,
   "shares_outstanding": 305575956,
-  "float_shares": 282297946
+  "float_shares": 282329123
  },
  {
   "symbol": "DAL",
   "sector": "Industrials",
   "industry": "Airlines",
-  "market_cap": 53804072960,
-  "price": 81.78,
+  "market_cap": 54988316672,
+  "price": 83.58,
   "shares_outstanding": 657912380,
-  "float_shares": 650164675
+  "float_shares": 650236655
  },
  {
   "symbol": "DVN",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 47993483264,
-  "price": 42.1101,
+  "market_cap": 49474998272,
+  "price": 43.41,
   "shares_outstanding": 1139714310,
-  "float_shares": 1129855781
+  "float_shares": 1129832987
  },
  {
   "symbol": "DXCM",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 30013224960,
-  "price": 80.475,
+  "market_cap": 30492467200,
+  "price": 81.76,
   "shares_outstanding": 372950922,
   "float_shares": 371619487
  },
@@ -1290,17 +1290,17 @@
   "symbol": "FANG",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 48002908160,
-  "price": 171.95,
-  "shares_outstanding": 279167841,
-  "float_shares": 212390893
+  "market_cap": 51580317696,
+  "price": 175.01,
+  "shares_outstanding": 294727841,
+  "float_shares": 199783674
  },
  {
   "symbol": "DLR",
   "sector": "Real Estate",
   "industry": "REIT - Specialty",
-  "market_cap": 66561073152,
-  "price": 172.89,
+  "market_cap": 67631345664,
+  "price": 175.67,
   "shares_outstanding": 378325884,
   "float_shares": 358580990
  },
@@ -1308,8 +1308,8 @@
   "symbol": "DG",
   "sector": "Consumer Defensive",
   "industry": "Discount Stores",
-  "market_cap": 30546040832,
-  "price": 139.87,
+  "market_cap": 31539709952,
+  "price": 144.42,
   "shares_outstanding": 218388799,
   "float_shares": 217047892
  },
@@ -1317,17 +1317,17 @@
   "symbol": "DLTR",
   "sector": "Consumer Defensive",
   "industry": "Discount Stores",
-  "market_cap": 27207460864,
-  "price": 146.34,
+  "market_cap": 28553521152,
+  "price": 153.58,
   "shares_outstanding": 185919516,
-  "float_shares": 175904032
+  "float_shares": 175907750
  },
  {
   "symbol": "D",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 57664438272,
-  "price": 65.5601,
+  "market_cap": 59089248256,
+  "price": 67.18,
   "shares_outstanding": 879566078,
   "float_shares": 877877311
  },
@@ -1335,26 +1335,26 @@
   "symbol": "DPZ",
   "sector": "Consumer Cyclical",
   "industry": "Restaurants",
-  "market_cap": 12073182208,
-  "price": 367.01,
+  "market_cap": 12513659904,
+  "price": 380.4,
   "shares_outstanding": 32896056,
-  "float_shares": 30436747
+  "float_shares": 30446616
  },
  {
   "symbol": "DASH",
   "sector": "Consumer Cyclical",
   "industry": "Internet Retail",
-  "market_cap": 76657803264,
-  "price": 175.83,
+  "market_cap": 76391858176,
+  "price": 175.22,
   "shares_outstanding": 411999036,
-  "float_shares": 408178480
+  "float_shares": 407703266
  },
  {
   "symbol": "DOV",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 26199189504,
-  "price": 196.975,
+  "market_cap": 26226454528,
+  "price": 197.18,
   "shares_outstanding": 133007687,
   "float_shares": 132100575
  },
@@ -1362,17 +1362,17 @@
   "symbol": "DOW",
   "sector": "Basic Materials",
   "industry": "Chemicals",
-  "market_cap": 18788356096,
-  "price": 25.955,
+  "market_cap": 19284213760,
+  "price": 26.64,
   "shares_outstanding": 723881907,
-  "float_shares": 722122874
+  "float_shares": 722130113
  },
  {
   "symbol": "DHI",
   "sector": "Consumer Cyclical",
   "industry": "Residential Construction",
-  "market_cap": 34217926656,
-  "price": 128.01,
+  "market_cap": 35073310720,
+  "price": 131.21,
   "shares_outstanding": 267306686,
   "float_shares": 238358095
  },
@@ -1380,35 +1380,35 @@
   "symbol": "DTE",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 27639894016,
-  "price": 132.78,
+  "market_cap": 28605771776,
+  "price": 137.42,
   "shares_outstanding": 208163081,
-  "float_shares": 207034837
+  "float_shares": 207028592
  },
  {
   "symbol": "DUK",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 97970421760,
-  "price": 125.6501,
+  "market_cap": 100660346880,
+  "price": 129.1,
   "shares_outstanding": 779708297,
-  "float_shares": 777517317
+  "float_shares": 777532911
  },
  {
   "symbol": "DD",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 19918284800,
-  "price": 150.29,
+  "market_cap": 20341061632,
+  "price": 153.48,
   "shares_outstanding": 132532338,
-  "float_shares": 131958473
+  "float_shares": 131959798
  },
  {
   "symbol": "ETN",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 130681683968,
-  "price": 336.375,
+  "market_cap": 130563194880,
+  "price": 336.07,
   "shares_outstanding": 388500000,
   "float_shares": 387827895
  },
@@ -1416,17 +1416,17 @@
   "symbol": "EBAY",
   "sector": "Consumer Cyclical",
   "industry": "Internet Retail",
-  "market_cap": 43566358528,
-  "price": 99.24,
+  "market_cap": 42789330944,
+  "price": 97.47,
   "shares_outstanding": 439000000,
-  "float_shares": 393848850
+  "float_shares": 393862020
  },
  {
   "symbol": "ECHO",
   "sector": "Communication Services",
   "industry": "Telecom Services",
-  "market_cap": 29666676736,
-  "price": 101.955,
+  "market_cap": 29074536448,
+  "price": 99.92,
   "shares_outstanding": 159629687,
   "float_shares": 137978931
  },
@@ -1434,17 +1434,17 @@
   "symbol": "ECL",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 84827480064,
-  "price": 302.45,
+  "market_cap": 85907275776,
+  "price": 306.3,
   "shares_outstanding": 280467785,
-  "float_shares": 279904045
+  "float_shares": 279909654
  },
  {
   "symbol": "EIX",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 24482086912,
-  "price": 63.625,
+  "market_cap": 25003474944,
+  "price": 64.98,
   "shares_outstanding": 384787221,
   "float_shares": 383729056
  },
@@ -1452,8 +1452,8 @@
   "symbol": "EW",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 60826378240,
-  "price": 105.785,
+  "market_cap": 60599250944,
+  "price": 105.39,
   "shares_outstanding": 575000000,
   "float_shares": 573338250
  },
@@ -1461,8 +1461,8 @@
   "symbol": "ELV",
   "sector": "Healthcare",
   "industry": "Healthcare Plans",
-  "market_cap": 81744748544,
-  "price": 378.35,
+  "market_cap": 84292050944,
+  "price": 390.14,
   "shares_outstanding": 216055891,
   "float_shares": 215576247
  },
@@ -1470,8 +1470,8 @@
   "symbol": "EME",
   "sector": "Industrials",
   "industry": "Engineering & Construction",
-  "market_cap": 30195566592,
-  "price": 689.6799,
+  "market_cap": 30309406720,
+  "price": 692.28,
   "shares_outstanding": 43782004,
   "float_shares": 43444445
  },
@@ -1479,35 +1479,35 @@
   "symbol": "EMR",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 88721620992,
-  "price": 161.595,
+  "market_cap": 90464813056,
+  "price": 164.77,
   "shares_outstanding": 549036956,
-  "float_shares": 546213590
+  "float_shares": 546219076
  },
  {
   "symbol": "ETR",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 49512448000,
-  "price": 103.62,
+  "market_cap": 50888589312,
+  "price": 106.5,
   "shares_outstanding": 477827121,
-  "float_shares": 475782021
+  "float_shares": 475786799
  },
  {
   "symbol": "EOG",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 74876895232,
-  "price": 144.415,
+  "market_cap": 76937871360,
+  "price": 148.39,
   "shares_outstanding": 518484224,
-  "float_shares": 516275481
+  "float_shares": 516280666
  },
  {
   "symbol": "EQT",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 29163114496,
-  "price": 46.62,
+  "market_cap": 29394569216,
+  "price": 46.99,
   "shares_outstanding": 625549428,
   "float_shares": 617798448
  },
@@ -1515,8 +1515,8 @@
   "symbol": "EFX",
   "sector": "Industrials",
   "industry": "Consulting Services",
-  "market_cap": 19706863616,
-  "price": 168.41,
+  "market_cap": 20398434304,
+  "price": 174.32,
   "shares_outstanding": 117017174,
   "float_shares": 116609954
  },
@@ -1524,17 +1524,17 @@
   "symbol": "EQIX",
   "sector": "Real Estate",
   "industry": "REIT - Specialty",
-  "market_cap": 104549490688,
-  "price": 1056.18,
+  "market_cap": 106674765824,
+  "price": 1077.65,
   "shares_outstanding": 98988318,
-  "float_shares": 98618102
+  "float_shares": 98635920
  },
  {
   "symbol": "ERIE",
   "sector": "Financial Services",
   "industry": "Insurance Brokers",
-  "market_cap": 13372611584,
-  "price": 255.74,
+  "market_cap": 13318752256,
+  "price": 254.71,
   "shares_outstanding": 46189068,
   "float_shares": 25150381
  },
@@ -1542,8 +1542,8 @@
   "symbol": "ESS",
   "sector": "Real Estate",
   "industry": "REIT - Residential",
-  "market_cap": 18763014144,
-  "price": 271.92,
+  "market_cap": 19460622336,
+  "price": 282.03,
   "shares_outstanding": 64337514,
   "float_shares": 63602780
  },
@@ -1551,8 +1551,8 @@
   "symbol": "EL",
   "sector": "Consumer Defensive",
   "industry": "Household & Personal Products",
-  "market_cap": 37834547200,
-  "price": 104.42,
+  "market_cap": 37066407936,
+  "price": 102.3,
   "shares_outstanding": 247823116,
   "float_shares": 246779653
  },
@@ -1560,8 +1560,8 @@
   "symbol": "EG",
   "sector": "Financial Services",
   "industry": "Insurance - Reinsurance",
-  "market_cap": 14518260736,
-  "price": 391.93,
+  "market_cap": 15028713472,
+  "price": 405.71,
   "shares_outstanding": 37042996,
   "float_shares": 36694792
  },
@@ -1569,8 +1569,8 @@
   "symbol": "EVRG",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 19300247552,
-  "price": 82.305,
+  "market_cap": 19814967296,
+  "price": 84.5,
   "shares_outstanding": 234496657,
   "float_shares": 233246790
  },
@@ -1578,17 +1578,17 @@
   "symbol": "P",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 46026317824,
-  "price": 137.55,
+  "market_cap": 46096584704,
+  "price": 137.76,
   "shares_outstanding": 334615174,
-  "float_shares": 320571375
+  "float_shares": 325115449
  },
  {
   "symbol": "ES",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 26026342400,
-  "price": 69.095,
+  "market_cap": 26521671680,
+  "price": 70.41,
   "shares_outstanding": 376674754,
   "float_shares": 376326284
  },
@@ -1596,17 +1596,17 @@
   "symbol": "EXC",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 44986961920,
-  "price": 43.47,
+  "market_cap": 45701038080,
+  "price": 44.16,
   "shares_outstanding": 1034896686,
-  "float_shares": 1033023523
+  "float_shares": 1033044221
  },
  {
   "symbol": "EXE",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 18991624192,
-  "price": 82.23,
+  "market_cap": 19021647872,
+  "price": 82.36,
   "shares_outstanding": 230957348,
   "float_shares": 229763299
  },
@@ -1614,8 +1614,8 @@
   "symbol": "EXPE",
   "sector": "Consumer Cyclical",
   "industry": "Travel Services",
-  "market_cap": 28045195264,
-  "price": 236.52,
+  "market_cap": 27669315584,
+  "price": 233.35,
   "shares_outstanding": 113050852,
   "float_shares": 112103704
  },
@@ -1623,8 +1623,8 @@
   "symbol": "EXPD",
   "sector": "Industrials",
   "industry": "Integrated Freight & Logistics",
-  "market_cap": 25733693440,
-  "price": 199.315,
+  "market_cap": 26301134848,
+  "price": 203.71,
   "shares_outstanding": 129110669,
   "float_shares": 128143630
  },
@@ -1632,8 +1632,8 @@
   "symbol": "EXR",
   "sector": "Real Estate",
   "industry": "REIT - Industrial",
-  "market_cap": 33839863808,
-  "price": 155.12,
+  "market_cap": 34686296064,
+  "price": 159.0,
   "shares_outstanding": 208719831,
   "float_shares": 206346687
  },
@@ -1641,17 +1641,17 @@
   "symbol": "XOM",
   "sector": "Energy",
   "industry": "Oil & Gas Integrated",
-  "market_cap": 637092954112,
-  "price": 156.18,
+  "market_cap": 658386518016,
+  "price": 161.4,
   "shares_outstanding": 4079222444,
-  "float_shares": 4067922998
+  "float_shares": 4067963790
  },
  {
   "symbol": "FFIV",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 25845567488,
-  "price": 453.94,
+  "market_cap": 25549500416,
+  "price": 448.74,
   "shares_outstanding": 56936090,
   "float_shares": 56502237
  },
@@ -1659,8 +1659,8 @@
   "symbol": "FDS",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 10799161344,
-  "price": 306.31,
+  "market_cap": 11027265536,
+  "price": 312.78,
   "shares_outstanding": 35255660,
   "float_shares": 35127484
  },
@@ -1668,26 +1668,26 @@
   "symbol": "FICO",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 13119764480,
-  "price": 613.62,
+  "market_cap": 13692346368,
+  "price": 640.4,
   "shares_outstanding": 21380929,
-  "float_shares": 20690111
+  "float_shares": 20693105
  },
  {
   "symbol": "FAST",
   "sector": "Industrials",
   "industry": "Industrial Distribution",
-  "market_cap": 58936877056,
-  "price": 51.37,
+  "market_cap": 60256276480,
+  "price": 52.52,
   "shares_outstanding": 1147301488,
-  "float_shares": 1144708587
+  "float_shares": 1144777425
  },
  {
   "symbol": "FRT",
   "sector": "Real Estate",
   "industry": "REIT - Retail",
-  "market_cap": 9384395776,
-  "price": 108.43,
+  "market_cap": 9600765952,
+  "price": 110.93,
   "shares_outstanding": 86021559,
   "float_shares": 80298545
  },
@@ -1695,17 +1695,17 @@
   "symbol": "FDX",
   "sector": "Industrials",
   "industry": "Integrated Freight & Logistics",
-  "market_cap": 70936649728,
-  "price": 302.89,
+  "market_cap": 73997631488,
+  "price": 315.96,
   "shares_outstanding": 234199353,
-  "float_shares": 216189423
+  "float_shares": 216191765
  },
  {
   "symbol": "FDXF",
   "sector": "Industrials",
   "industry": "Integrated Freight & Logistics",
-  "market_cap": 17969465344,
-  "price": 120.18,
+  "market_cap": 18749966336,
+  "price": 125.4,
   "shares_outstanding": 149521266,
   "float_shares": 119440578
  },
@@ -1713,8 +1713,8 @@
   "symbol": "FERG",
   "sector": "Industrials",
   "industry": "Industrial Distribution",
-  "market_cap": 46018654208,
-  "price": 237.64,
+  "market_cap": 47060484096,
+  "price": 243.02,
   "shares_outstanding": 193648602,
   "float_shares": 193147052
  },
@@ -1722,8 +1722,8 @@
   "symbol": "FIS",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 12716650496,
-  "price": 24.67,
+  "market_cap": 12969231360,
+  "price": 25.16,
   "shares_outstanding": 515470244,
   "float_shares": 514186723
  },
@@ -1731,8 +1731,8 @@
   "symbol": "FITB",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 42195738624,
-  "price": 46.695,
+  "market_cap": 42661113856,
+  "price": 47.21,
   "shares_outstanding": 903645765,
   "float_shares": 899877562
  },
@@ -1740,26 +1740,26 @@
   "symbol": "FSLR",
   "sector": "Technology",
   "industry": "Solar",
-  "market_cap": 16521464832,
-  "price": 153.715,
+  "market_cap": 16118948864,
+  "price": 149.97,
   "shares_outstanding": 107481151,
-  "float_shares": 101675019
+  "float_shares": 106970616
  },
  {
   "symbol": "FE",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 26291357696,
-  "price": 44.925,
+  "market_cap": 26885363712,
+  "price": 45.94,
   "shares_outstanding": 585227789,
-  "float_shares": 548576686
+  "float_shares": 548588264
  },
  {
   "symbol": "FLEX",
   "sector": "Technology",
   "industry": "Electronic Components",
-  "market_cap": 32069197824,
-  "price": 86.8,
+  "market_cap": 31533477888,
+  "price": 85.35,
   "shares_outstanding": 369460804,
   "float_shares": 366700932
  },
@@ -1767,17 +1767,17 @@
   "symbol": "F",
   "sector": "Consumer Cyclical",
   "industry": "Auto Manufacturers",
-  "market_cap": 49835352064,
-  "price": 12.48,
+  "market_cap": 50114879488,
+  "price": 12.55,
   "shares_outstanding": 3922365390,
-  "float_shares": 3904448242
+  "float_shares": 3904767699
  },
  {
   "symbol": "FTNT",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 143297789952,
-  "price": 195.04,
+  "market_cap": 148991787008,
+  "price": 202.79,
   "shares_outstanding": 734709741,
   "float_shares": 620102369
  },
@@ -1785,8 +1785,8 @@
   "symbol": "FTV",
   "sector": "Technology",
   "industry": "Scientific & Technical Instruments",
-  "market_cap": 19104307200,
-  "price": 64.185,
+  "market_cap": 19358795776,
+  "price": 65.04,
   "shares_outstanding": 297644456,
   "float_shares": 276749815
  },
@@ -1794,8 +1794,8 @@
   "symbol": "FOXA",
   "sector": "Communication Services",
   "industry": "Entertainment",
-  "market_cap": 40866500608,
-  "price": 71.96,
+  "market_cap": 41934159872,
+  "price": 73.84,
   "shares_outstanding": 347657035,
   "float_shares": 344324930
  },
@@ -1803,8 +1803,8 @@
   "symbol": "BEN",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 15823437824,
-  "price": 30.875,
+  "market_cap": 16118125568,
+  "price": 31.45,
   "shares_outstanding": 512500000,
   "float_shares": 294426133
  },
@@ -1812,17 +1812,17 @@
   "symbol": "FCX",
   "sector": "Basic Materials",
   "industry": "Copper",
-  "market_cap": 73820282880,
-  "price": 51.445,
+  "market_cap": 73856163840,
+  "price": 51.47,
   "shares_outstanding": 1434936034,
-  "float_shares": 1424791036
+  "float_shares": 1424805386
  },
  {
   "symbol": "GRMN",
   "sector": "Technology",
   "industry": "Scientific & Technical Instruments",
-  "market_cap": 53286993920,
-  "price": 276.535,
+  "market_cap": 55193710592,
+  "price": 286.43,
   "shares_outstanding": 192695298,
   "float_shares": 164367162
  },
@@ -1830,8 +1830,8 @@
   "symbol": "IT",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 10766725120,
-  "price": 170.68,
+  "market_cap": 11016526848,
+  "price": 174.64,
   "shares_outstanding": 63081351,
   "float_shares": 57271559
  },
@@ -1839,17 +1839,17 @@
   "symbol": "GE",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 359544487936,
-  "price": 347.94,
+  "market_cap": 371211042816,
+  "price": 359.23,
   "shares_outstanding": 1033351921,
-  "float_shares": 1029580186
+  "float_shares": 1029590520
  },
  {
   "symbol": "GEHC",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 35217014784,
-  "price": 77.89,
+  "market_cap": 36351881216,
+  "price": 80.4,
   "shares_outstanding": 452137831,
   "float_shares": 450681947
  },
@@ -1857,8 +1857,8 @@
   "symbol": "GEV",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 217155633152,
-  "price": 820.455,
+  "market_cap": 216000315392,
+  "price": 816.09,
   "shares_outstanding": 264677066,
   "float_shares": 264097423
  },
@@ -1866,8 +1866,8 @@
   "symbol": "GEN",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 19130187776,
-  "price": 32.245,
+  "market_cap": 19317069824,
+  "price": 32.56,
   "shares_outstanding": 593276080,
   "float_shares": 534399362
  },
@@ -1875,8 +1875,8 @@
   "symbol": "GNRC",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 13519685632,
-  "price": 229.19,
+  "market_cap": 14287722496,
+  "price": 242.21,
   "shares_outstanding": 58988982,
   "float_shares": 57946057
  },
@@ -1884,44 +1884,44 @@
   "symbol": "GD",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 101458190336,
-  "price": 375.46,
+  "market_cap": 102849839104,
+  "price": 380.61,
   "shares_outstanding": 270223709,
-  "float_shares": 254442558
+  "float_shares": 254445256
  },
  {
   "symbol": "GIS",
   "sector": "Consumer Defensive",
   "industry": "Packaged Foods",
-  "market_cap": 16084145152,
-  "price": 30.07,
+  "market_cap": 16774154240,
+  "price": 31.36,
   "shares_outstanding": 534890109,
-  "float_shares": 532509848
+  "float_shares": 532520546
  },
  {
   "symbol": "GM",
   "sector": "Consumer Cyclical",
   "industry": "Auto Manufacturers",
-  "market_cap": 76813606912,
-  "price": 91.06,
+  "market_cap": 76619595776,
+  "price": 90.83,
   "shares_outstanding": 843549423,
-  "float_shares": 841069388
+  "float_shares": 841136872
  },
  {
   "symbol": "GPC",
   "sector": "Consumer Cyclical",
   "industry": "Auto Parts",
-  "market_cap": 16079158272,
-  "price": 116.63,
+  "market_cap": 16363160576,
+  "price": 118.69,
   "shares_outstanding": 137864682,
-  "float_shares": 137478661
+  "float_shares": 137481418
  },
  {
   "symbol": "GILD",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 192500547584,
-  "price": 155.2,
+  "market_cap": 205400080384,
+  "price": 165.6,
   "shares_outstanding": 1240338614,
   "float_shares": 1237833130
  },
@@ -1929,8 +1929,8 @@
   "symbol": "GPN",
   "sector": "Industrials",
   "industry": "Specialty Business Services",
-  "market_cap": 23235024896,
-  "price": 87.8,
+  "market_cap": 23809284096,
+  "price": 89.97,
   "shares_outstanding": 264635810,
   "float_shares": 219618612
  },
@@ -1938,8 +1938,8 @@
   "symbol": "GL",
   "sector": "Financial Services",
   "industry": "Insurance - Life",
-  "market_cap": 10594001920,
-  "price": 140.43,
+  "market_cap": 10781846528,
+  "price": 142.92,
   "shares_outstanding": 75439736,
   "float_shares": 74755498
  },
@@ -1947,8 +1947,8 @@
   "symbol": "GDDY",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 11580153856,
-  "price": 101.75,
+  "market_cap": 11878335488,
+  "price": 104.37,
   "shares_outstanding": 113809861,
   "float_shares": 111818913
  },
@@ -1956,17 +1956,17 @@
   "symbol": "GS",
   "sector": "Financial Services",
   "industry": "Capital Markets",
-  "market_cap": 236225036288,
-  "price": 818.99,
+  "market_cap": 235757780992,
+  "price": 817.37,
   "shares_outstanding": 288434583,
-  "float_shares": 298216315
+  "float_shares": 298222316
  },
  {
   "symbol": "HAL",
   "sector": "Energy",
   "industry": "Oil & Gas Equipment & Services",
-  "market_cap": 24817924096,
-  "price": 30.005,
+  "market_cap": 25781528576,
+  "price": 31.17,
   "shares_outstanding": 827126342,
   "float_shares": 822163584
  },
@@ -1974,8 +1974,8 @@
   "symbol": "HIG",
   "sector": "Financial Services",
   "industry": "Insurance - Diversified",
-  "market_cap": 33563056128,
-  "price": 125.51,
+  "market_cap": 34731651072,
+  "price": 129.88,
   "shares_outstanding": 267413397,
   "float_shares": 266145857
  },
@@ -1983,17 +1983,17 @@
   "symbol": "HAS",
   "sector": "Consumer Cyclical",
   "industry": "Leisure",
-  "market_cap": 14578577408,
-  "price": 104.235,
+  "market_cap": 15151314944,
+  "price": 108.33,
   "shares_outstanding": 139862589,
-  "float_shares": 139188451
+  "float_shares": 139215025
  },
  {
   "symbol": "HCA",
   "sector": "Healthcare",
   "industry": "Medical Care Facilities",
-  "market_cap": 102904619008,
-  "price": 492.62,
+  "market_cap": 107333140480,
+  "price": 513.82,
   "shares_outstanding": 208892500,
   "float_shares": 136937389
  },
@@ -2001,8 +2001,8 @@
   "symbol": "DOC",
   "sector": "Real Estate",
   "industry": "REIT - Healthcare Facilities",
-  "market_cap": 14741811200,
-  "price": 20.305,
+  "market_cap": 15195572224,
+  "price": 20.93,
   "shares_outstanding": 689543752,
   "float_shares": 686833845
  },
@@ -2010,26 +2010,26 @@
   "symbol": "HSIC",
   "sector": "Healthcare",
   "industry": "Medical Distribution",
-  "market_cap": 9526764544,
-  "price": 86.185,
+  "market_cap": 9506315264,
+  "price": 86.0,
   "shares_outstanding": 110538542,
-  "float_shares": 90888105
+  "float_shares": 91041754
  },
  {
   "symbol": "HSY",
   "sector": "Consumer Defensive",
   "industry": "Confectioners",
-  "market_cap": 33893330944,
-  "price": 168.64,
+  "market_cap": 36226715648,
+  "price": 180.25,
   "shares_outstanding": 146366875,
-  "float_shares": 90901420
+  "float_shares": 145600243
  },
  {
   "symbol": "HPE",
   "sector": "Technology",
   "industry": "Communication Equipment",
-  "market_cap": 63498305536,
-  "price": 48.34,
+  "market_cap": 65573752832,
+  "price": 49.92,
   "shares_outstanding": 1313576841,
   "float_shares": 1307613202
  },
@@ -2037,44 +2037,44 @@
   "symbol": "HLT",
   "sector": "Consumer Cyclical",
   "industry": "Lodging",
-  "market_cap": 77849821184,
-  "price": 349.88,
+  "market_cap": 79734439936,
+  "price": 358.35,
   "shares_outstanding": 222504355,
-  "float_shares": 218207796
+  "float_shares": 218210021
  },
  {
   "symbol": "HD",
   "sector": "Consumer Cyclical",
   "industry": "Home Improvement Retail",
-  "market_cap": 326881411072,
-  "price": 327.585,
+  "market_cap": 330837884928,
+  "price": 331.55,
   "shares_outstanding": 997852247,
-  "float_shares": 996205791
+  "float_shares": 996285619
  },
  {
   "symbol": "HONA",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 54548496384,
-  "price": 172.06,
+  "market_cap": 55261818880,
+  "price": 174.31,
   "shares_outstanding": 317031836,
-  "float_shares": 316670420
+  "float_shares": 316679931
  },
  {
   "symbol": "HON",
   "sector": "Industrials",
   "industry": "Conglomerates",
-  "market_cap": 72849653760,
-  "price": 229.55,
+  "market_cap": 74547519488,
+  "price": 234.9,
   "shares_outstanding": 317358518,
-  "float_shares": 297628339
+  "float_shares": 297691811
  },
  {
   "symbol": "HRL",
   "sector": "Consumer Defensive",
   "industry": "Packaged Foods",
-  "market_cap": 10140752896,
-  "price": 18.425,
+  "market_cap": 10418695168,
+  "price": 18.93,
   "shares_outstanding": 550380112,
   "float_shares": 290936431
  },
@@ -2082,8 +2082,8 @@
   "symbol": "HST",
   "sector": "Real Estate",
   "industry": "REIT - Hotel & Motel",
-  "market_cap": 16513015808,
-  "price": 23.775,
+  "market_cap": 16815147008,
+  "price": 24.21,
   "shares_outstanding": 685156063,
   "float_shares": 675378886
  },
@@ -2091,8 +2091,8 @@
   "symbol": "HWM",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 97882136576,
-  "price": 246.145,
+  "market_cap": 99184476160,
+  "price": 249.42,
   "shares_outstanding": 397660490,
   "float_shares": 394089499
  },
@@ -2100,8 +2100,8 @@
   "symbol": "HPQ",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 27393783808,
-  "price": 30.925,
+  "market_cap": 28966105088,
+  "price": 32.7,
   "shares_outstanding": 885813597,
   "float_shares": 882624668
  },
@@ -2109,17 +2109,17 @@
   "symbol": "HUBB",
   "sector": "Industrials",
   "industry": "Electrical Equipment & Parts",
-  "market_cap": 23221526528,
-  "price": 439.51,
+  "market_cap": 23642621952,
+  "price": 447.48,
   "shares_outstanding": 52835035,
-  "float_shares": 52558708
+  "float_shares": 52559764
  },
  {
   "symbol": "HUM",
   "sector": "Healthcare",
   "industry": "Healthcare Plans",
-  "market_cap": 52674879488,
-  "price": 438.58,
+  "market_cap": 52834619392,
+  "price": 439.91,
   "shares_outstanding": 120103250,
   "float_shares": 119840224
  },
@@ -2127,17 +2127,17 @@
   "symbol": "HBAN",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 26855034880,
-  "price": 13.325,
+  "market_cap": 27167420416,
+  "price": 13.48,
   "shares_outstanding": 2015387251,
-  "float_shares": 2002468619
+  "float_shares": 2002488773
  },
  {
   "symbol": "HII",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 12599693312,
-  "price": 319.74,
+  "market_cap": 12604422144,
+  "price": 319.86,
   "shares_outstanding": 39406060,
   "float_shares": 38855163
  },
@@ -2145,17 +2145,17 @@
   "symbol": "IBM",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 266221633536,
-  "price": 281.68,
+  "market_cap": 266325606400,
+  "price": 281.79,
   "shares_outstanding": 945120805,
-  "float_shares": 943202210
+  "float_shares": 943211661
  },
  {
   "symbol": "IEX",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 17006526464,
-  "price": 231.53,
+  "market_cap": 16965393408,
+  "price": 230.97,
   "shares_outstanding": 73452801,
   "float_shares": 73266231
  },
@@ -2163,8 +2163,8 @@
   "symbol": "IDXX",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 56607932416,
-  "price": 718.5,
+  "market_cap": 57521848320,
+  "price": 730.1,
   "shares_outstanding": 78786265,
   "float_shares": 78516816
  },
@@ -2172,26 +2172,26 @@
   "symbol": "ITW",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 78059798528,
-  "price": 274.665,
+  "market_cap": 80297869312,
+  "price": 282.54,
   "shares_outstanding": 284200000,
-  "float_shares": 257147002
+  "float_shares": 257149844
  },
  {
   "symbol": "ILMN",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 36074807296,
-  "price": 238.59,
+  "market_cap": 35408015360,
+  "price": 234.18,
   "shares_outstanding": 151200000,
-  "float_shares": 150740352
+  "float_shares": 150755472
  },
  {
   "symbol": "INCY",
   "sector": "Healthcare",
   "industry": "Biotechnology",
-  "market_cap": 23876937728,
-  "price": 117.14,
+  "market_cap": 23249133568,
+  "price": 114.06,
   "shares_outstanding": 203832492,
   "float_shares": 171712568
  },
@@ -2199,8 +2199,8 @@
   "symbol": "IR",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 32465033216,
-  "price": 84.54,
+  "market_cap": 32760725504,
+  "price": 85.31,
   "shares_outstanding": 384019778,
   "float_shares": 382902280
  },
@@ -2208,26 +2208,26 @@
   "symbol": "PODD",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 9878435840,
-  "price": 142.4,
+  "market_cap": 9979717632,
+  "price": 143.86,
   "shares_outstanding": 69371043,
-  "float_shares": 59670196
+  "float_shares": 59673665
  },
  {
   "symbol": "INTC",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 308482605056,
-  "price": 58.04,
+  "market_cap": 310608592896,
+  "price": 58.44,
   "shares_outstanding": 5315000000,
-  "float_shares": 4872473100
+  "float_shares": 4872526250
  },
  {
   "symbol": "IBKR",
   "sector": "Financial Services",
   "industry": "Capital Markets",
-  "market_cap": 141631799296,
-  "price": 83.125,
+  "market_cap": 139408277504,
+  "price": 81.82,
   "shares_outstanding": 453103399,
   "float_shares": 439261478
  },
@@ -2235,8 +2235,8 @@
   "symbol": "ICE",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 99345465344,
-  "price": 177.765,
+  "market_cap": 101734588416,
+  "price": 182.04,
   "shares_outstanding": 558858412,
   "float_shares": 555203478
  },
@@ -2244,8 +2244,8 @@
   "symbol": "IFF",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 19808454656,
-  "price": 79.11,
+  "market_cap": 19690770432,
+  "price": 78.64,
   "shares_outstanding": 250391293,
   "float_shares": 249737772
  },
@@ -2253,35 +2253,35 @@
   "symbol": "IP",
   "sector": "Consumer Cyclical",
   "industry": "Packaging & Containers",
-  "market_cap": 15191648256,
-  "price": 28.685,
+  "market_cap": 16179356672,
+  "price": 30.55,
   "shares_outstanding": 529602540,
-  "float_shares": 528167317
+  "float_shares": 528177909
  },
  {
   "symbol": "INTU",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 72946761728,
-  "price": 276.87,
+  "market_cap": 73750347776,
+  "price": 279.92,
   "shares_outstanding": 263469358,
-  "float_shares": 257728803
+  "float_shares": 257734083
  },
  {
   "symbol": "ISRG",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 149186789376,
-  "price": 430.375,
+  "market_cap": 151275307008,
+  "price": 436.4,
   "shares_outstanding": 346643718,
-  "float_shares": 344619319
+  "float_shares": 344622785
  },
  {
   "symbol": "IVZ",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 12262856704,
-  "price": 27.9,
+  "market_cap": 12350763008,
+  "price": 28.1,
   "shares_outstanding": 439528938,
   "float_shares": 354559204
  },
@@ -2289,35 +2289,35 @@
   "symbol": "INVH",
   "sector": "Real Estate",
   "industry": "REIT - Residential",
-  "market_cap": 15696448512,
-  "price": 27.14,
+  "market_cap": 16269016064,
+  "price": 28.13,
   "shares_outstanding": 576154556,
-  "float_shares": 522214966
+  "float_shares": 522318674
  },
  {
   "symbol": "IQV",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 44865974272,
-  "price": 272.245,
+  "market_cap": 45385920512,
+  "price": 275.4,
   "shares_outstanding": 164800000,
-  "float_shares": 156444640
+  "float_shares": 156464416
  },
  {
   "symbol": "IRM",
   "sector": "Real Estate",
   "industry": "REIT - Specialty",
-  "market_cap": 33509279744,
-  "price": 112.51,
+  "market_cap": 34510004224,
+  "price": 115.87,
   "shares_outstanding": 297833786,
-  "float_shares": 294968625
+  "float_shares": 294980538
  },
  {
   "symbol": "JBHT",
   "sector": "Industrials",
   "industry": "Integrated Freight & Logistics",
-  "market_cap": 20602734592,
-  "price": 221.015,
+  "market_cap": 21099124736,
+  "price": 226.34,
   "shares_outstanding": 93218722,
   "float_shares": 72536284
  },
@@ -2325,17 +2325,17 @@
   "symbol": "JBL",
   "sector": "Technology",
   "industry": "Electronic Components",
-  "market_cap": 31952889856,
-  "price": 311.305,
+  "market_cap": 30576977920,
+  "price": 297.9,
   "shares_outstanding": 102641755,
-  "float_shares": 102316584
+  "float_shares": 101212307
  },
  {
   "symbol": "JKHY",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 10564639744,
-  "price": 151.75,
+  "market_cap": 11106273280,
+  "price": 159.53,
   "shares_outstanding": 69618713,
   "float_shares": 69258784
  },
@@ -2343,44 +2343,44 @@
   "symbol": "J",
   "sector": "Industrials",
   "industry": "Engineering & Construction",
-  "market_cap": 16874597376,
-  "price": 145.4703,
+  "market_cap": 17028842496,
+  "price": 146.8,
   "shares_outstanding": 116000284,
-  "float_shares": 115259696
+  "float_shares": 115262019
  },
  {
   "symbol": "JNJ",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 611541057536,
-  "price": 254.035,
+  "market_cap": 623806316544,
+  "price": 259.13,
   "shares_outstanding": 2407310266,
-  "float_shares": 2403554862
+  "float_shares": 2403578935
  },
  {
   "symbol": "JCI",
   "sector": "Industrials",
   "industry": "Building Products & Equipment",
-  "market_cap": 84817231872,
-  "price": 141.315,
+  "market_cap": 85246369792,
+  "price": 142.03,
   "shares_outstanding": 600199736,
-  "float_shares": 598237083
+  "float_shares": 598249087
  },
  {
   "symbol": "JPM",
   "sector": "Financial Services",
   "industry": "Banks - Diversified",
-  "market_cap": 812656427008,
-  "price": 306.015,
+  "market_cap": 827009990656,
+  "price": 311.42,
   "shares_outstanding": 2655609509,
-  "float_shares": 2641508223
+  "float_shares": 2642251793
  },
  {
   "symbol": "KDP",
   "sector": "Consumer Defensive",
   "industry": "Beverages - Non-Alcoholic",
-  "market_cap": 46547386368,
-  "price": 32.605,
+  "market_cap": 47610957824,
+  "price": 33.35,
   "shares_outstanding": 1427615017,
   "float_shares": 1354919349
  },
@@ -2388,8 +2388,8 @@
   "symbol": "KEY",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 18991796224,
-  "price": 17.985,
+  "market_cap": 19166031872,
+  "price": 18.15,
   "shares_outstanding": 1055979769,
   "float_shares": 1051502415
  },
@@ -2397,26 +2397,26 @@
   "symbol": "KEYS",
   "sector": "Technology",
   "industry": "Scientific & Technical Instruments",
-  "market_cap": 55784521728,
-  "price": 327.45,
+  "market_cap": 52355166208,
+  "price": 307.32,
   "shares_outstanding": 170360410,
-  "float_shares": 169183220
+  "float_shares": 169196848
  },
  {
   "symbol": "KMB",
   "sector": "Consumer Defensive",
   "industry": "Household & Personal Products",
-  "market_cap": 63024455680,
-  "price": 102.7,
+  "market_cap": 63141052416,
+  "price": 102.89,
   "shares_outstanding": 613675314,
-  "float_shares": 331915984
+  "float_shares": 331919310
  },
  {
   "symbol": "KIM",
   "sector": "Real Estate",
   "industry": "REIT - Retail",
-  "market_cap": 16296583168,
-  "price": 24.525,
+  "market_cap": 16711888896,
+  "price": 25.15,
   "shares_outstanding": 664488625,
   "float_shares": 647365965
  },
@@ -2424,17 +2424,17 @@
   "symbol": "KMI",
   "sector": "Energy",
   "industry": "Oil & Gas Midstream",
-  "market_cap": 73703956480,
-  "price": 33.085,
+  "market_cap": 75207663616,
+  "price": 33.76,
   "shares_outstanding": 2227715229,
-  "float_shares": 1940295410
+  "float_shares": 1940317687
  },
  {
   "symbol": "KKR",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 86108078080,
-  "price": 93.79,
+  "market_cap": 86245793792,
+  "price": 93.94,
   "shares_outstanding": 892139534,
   "float_shares": 685769817
  },
@@ -2442,8 +2442,8 @@
   "symbol": "KLAC",
   "sector": "Technology",
   "industry": "Semiconductor Equipment & Materials",
-  "market_cap": 188864397312,
-  "price": 144.95,
+  "market_cap": 184707940352,
+  "price": 141.76,
   "shares_outstanding": 1302962435,
   "float_shares": 1300161066
  },
@@ -2451,8 +2451,8 @@
   "symbol": "KHC",
   "sector": "Consumer Defensive",
   "industry": "Packaged Foods",
-  "market_cap": 27648325632,
-  "price": 23.355,
+  "market_cap": 29134032896,
+  "price": 24.61,
   "shares_outstanding": 1183828946,
   "float_shares": 854393027
  },
@@ -2460,26 +2460,26 @@
   "symbol": "KR",
   "sector": "Consumer Defensive",
   "industry": "Grocery Stores",
-  "market_cap": 39526150144,
-  "price": 67.81,
+  "market_cap": 40511246336,
+  "price": 69.5,
   "shares_outstanding": 582895608,
-  "float_shares": 580295894
+  "float_shares": 580412473
  },
  {
   "symbol": "LHX",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 50765770752,
-  "price": 272.64,
+  "market_cap": 50890522624,
+  "price": 273.31,
   "shares_outstanding": 186200733,
-  "float_shares": 185193387
+  "float_shares": 185195249
  },
  {
   "symbol": "LH",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 30983890944,
-  "price": 381.575,
+  "market_cap": 31067930624,
+  "price": 382.61,
   "shares_outstanding": 81200000,
   "float_shares": 80819984
  },
@@ -2487,8 +2487,8 @@
   "symbol": "LRCX",
   "sector": "Technology",
   "industry": "Semiconductor Equipment & Materials",
-  "market_cap": 235106467840,
-  "price": 188.21,
+  "market_cap": 232258338816,
+  "price": 185.93,
   "shares_outstanding": 1249171000,
   "float_shares": 1244274250
  },
@@ -2496,8 +2496,8 @@
   "symbol": "LVS",
   "sector": "Consumer Cyclical",
   "industry": "Resorts & Casinos",
-  "market_cap": 21391028224,
-  "price": 35.615,
+  "market_cap": 22060718080,
+  "price": 36.73,
   "shares_outstanding": 600618523,
   "float_shares": 264513121
  },
@@ -2505,8 +2505,8 @@
   "symbol": "LDOS",
   "sector": "Technology",
   "industry": "Information Technology Services",
-  "market_cap": 17064619008,
-  "price": 139.88,
+  "market_cap": 16896265216,
+  "price": 138.5,
   "shares_outstanding": 121994697,
   "float_shares": 121177333
  },
@@ -2514,8 +2514,8 @@
   "symbol": "LEN",
   "sector": "Consumer Cyclical",
   "industry": "Residential Construction",
-  "market_cap": 14897312768,
-  "price": 62.62,
+  "market_cap": 15216099328,
+  "price": 63.96,
   "shares_outstanding": 207876222,
   "float_shares": 180717328
  },
@@ -2523,8 +2523,8 @@
   "symbol": "LII",
   "sector": "Industrials",
   "industry": "Building Products & Equipment",
-  "market_cap": 11813197824,
-  "price": 345.33,
+  "market_cap": 12180596736,
+  "price": 356.07,
   "shares_outstanding": 34208431,
   "float_shares": 28648877
  },
@@ -2532,8 +2532,8 @@
   "symbol": "LLY",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 1167309012992,
-  "price": 1310.4861,
+  "market_cap": 1199156625408,
+  "price": 1346.24,
   "shares_outstanding": 890745031,
   "float_shares": 888473631
  },
@@ -2541,8 +2541,8 @@
   "symbol": "LIN",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 229220515840,
-  "price": 499.3,
+  "market_cap": 234256678912,
+  "price": 510.27,
   "shares_outstanding": 459083779,
   "float_shares": 457573393
  },
@@ -2550,8 +2550,8 @@
   "symbol": "LYV",
   "sector": "Communication Services",
   "industry": "Entertainment",
-  "market_cap": 44919046144,
-  "price": 190.58,
+  "market_cap": 46038605824,
+  "price": 195.33,
   "shares_outstanding": 235696543,
   "float_shares": 157614167
  },
@@ -2559,17 +2559,17 @@
   "symbol": "LMT",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 141414105088,
-  "price": 612.17,
+  "market_cap": 144056795136,
+  "price": 623.61,
   "shares_outstanding": 231004640,
-  "float_shares": 197518207
+  "float_shares": 197520517
  },
  {
   "symbol": "L",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 20999067648,
-  "price": 103.84,
+  "market_cap": 21490475008,
+  "price": 106.27,
   "shares_outstanding": 202225230,
   "float_shares": 162489995
  },
@@ -2577,17 +2577,17 @@
   "symbol": "LOW",
   "sector": "Consumer Cyclical",
   "industry": "Home Improvement Retail",
-  "market_cap": 121138659328,
-  "price": 215.915,
+  "market_cap": 123279056896,
+  "price": 219.73,
   "shares_outstanding": 561047916,
-  "float_shares": 559808000
+  "float_shares": 559836053
  },
  {
   "symbol": "LULU",
   "sector": "Consumer Cyclical",
   "industry": "Apparel Retail",
-  "market_cap": 9735783424,
-  "price": 90.215,
+  "market_cap": 10692473856,
+  "price": 99.08,
   "shares_outstanding": 102801615,
   "float_shares": 98926963
  },
@@ -2595,17 +2595,17 @@
   "symbol": "LITE",
   "sector": "Technology",
   "industry": "Communication Equipment",
-  "market_cap": 62021222400,
-  "price": 683.92,
+  "market_cap": 57452515328,
+  "price": 633.54,
   "shares_outstanding": 90684914,
-  "float_shares": 90224732
+  "float_shares": 90117706
  },
  {
   "symbol": "LYB",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 15248964608,
-  "price": 47.175,
+  "market_cap": 15347553280,
+  "price": 47.48,
   "shares_outstanding": 323242496,
   "float_shares": 258878450
  },
@@ -2613,8 +2613,8 @@
   "symbol": "MTB",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 26931249152,
-  "price": 187.76,
+  "market_cap": 27516461056,
+  "price": 191.84,
   "shares_outstanding": 143434433,
   "float_shares": 142809059
  },
@@ -2622,26 +2622,26 @@
   "symbol": "MPC",
   "sector": "Energy",
   "industry": "Oil & Gas Refining & Marketing",
-  "market_cap": 98833022976,
-  "price": 362.98,
+  "market_cap": 99486498816,
+  "price": 365.38,
   "shares_outstanding": 272282280,
-  "float_shares": 271370134
+  "float_shares": 271372857
  },
  {
   "symbol": "MAR",
   "sector": "Consumer Cyclical",
   "industry": "Lodging",
-  "market_cap": 103130513408,
-  "price": 400.5,
+  "market_cap": 104577687552,
+  "price": 406.12,
   "shares_outstanding": 257504397,
-  "float_shares": 218142275
+  "float_shares": 218144850
  },
  {
   "symbol": "MRSH",
   "sector": "Financial Services",
   "industry": "Insurance Brokers",
-  "market_cap": 98826141696,
-  "price": 207.83,
+  "market_cap": 102111952896,
+  "price": 214.74,
   "shares_outstanding": 475514327,
   "float_shares": 474596584
  },
@@ -2649,8 +2649,8 @@
   "symbol": "MLM",
   "sector": "Basic Materials",
   "industry": "Building Materials",
-  "market_cap": 38797271040,
-  "price": 545.53,
+  "market_cap": 40288624640,
+  "price": 566.5,
   "shares_outstanding": 71118485,
   "float_shares": 59707524
  },
@@ -2658,17 +2658,17 @@
   "symbol": "MRVL",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 154677673984,
-  "price": 172.0,
+  "market_cap": 145603854336,
+  "price": 161.91,
   "shares_outstanding": 877510780,
-  "float_shares": 875170210
+  "float_shares": 875178992
  },
  {
   "symbol": "MAS",
   "sector": "Industrials",
   "industry": "Building Products & Equipment",
-  "market_cap": 14887558144,
-  "price": 77.23,
+  "market_cap": 14862497792,
+  "price": 77.1,
   "shares_outstanding": 192769103,
   "float_shares": 191971039
  },
@@ -2676,17 +2676,17 @@
   "symbol": "MA",
   "sector": "Financial Services",
   "industry": "Credit Services",
-  "market_cap": 574044110848,
-  "price": 658.93,
+  "market_cap": 594150817792,
+  "price": 682.01,
   "shares_outstanding": 864657109,
-  "float_shares": 863562035
+  "float_shares": 863570747
  },
  {
   "symbol": "MKC",
   "sector": "Consumer Defensive",
   "industry": "Packaged Foods",
-  "market_cap": 12290865152,
-  "price": 45.68,
+  "market_cap": 12963526656,
+  "price": 48.18,
   "shares_outstanding": 254541615,
   "float_shares": 265846468
  },
@@ -2694,17 +2694,17 @@
   "symbol": "MCD",
   "sector": "Consumer Cyclical",
   "industry": "Restaurants",
-  "market_cap": 199232454656,
-  "price": 282.285,
+  "market_cap": 203131912192,
+  "price": 287.81,
   "shares_outstanding": 705784744,
-  "float_shares": 704775472
+  "float_shares": 704782530
  },
  {
   "symbol": "MCK",
   "sector": "Healthcare",
   "industry": "Medical Distribution",
-  "market_cap": 122919788544,
-  "price": 1064.64,
+  "market_cap": 126829142016,
+  "price": 1098.5,
   "shares_outstanding": 115456664,
   "float_shares": 115271933
  },
@@ -2712,17 +2712,17 @@
   "symbol": "MDT",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 113619394560,
-  "price": 92.645,
+  "market_cap": 114741551104,
+  "price": 93.56,
   "shares_outstanding": 1226395350,
-  "float_shares": 1224077463
+  "float_shares": 1224101991
  },
  {
   "symbol": "MRK",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 335655534592,
-  "price": 136.155,
+  "market_cap": 340746272768,
+  "price": 138.22,
   "shares_outstanding": 2465245688,
   "float_shares": 2461227338
  },
@@ -2730,8 +2730,8 @@
   "symbol": "META",
   "sector": "Communication Services",
   "industry": "Internet Content & Information",
-  "market_cap": 1849900531712,
-  "price": 723.68,
+  "market_cap": 1863780925440,
+  "price": 729.11,
   "shares_outstanding": 2214472367,
   "float_shares": 2211225371
  },
@@ -2739,8 +2739,8 @@
   "symbol": "MET",
   "sector": "Financial Services",
   "industry": "Insurance - Life",
-  "market_cap": 56578641920,
-  "price": 90.03,
+  "market_cap": 58294292480,
+  "price": 92.76,
   "shares_outstanding": 628442143,
   "float_shares": 525742128
  },
@@ -2748,8 +2748,8 @@
   "symbol": "MTD",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 33473959936,
-  "price": 1682.92,
+  "market_cap": 33552326656,
+  "price": 1686.86,
   "shares_outstanding": 19890405,
   "float_shares": 19780411
  },
@@ -2757,8 +2757,8 @@
   "symbol": "MGM",
   "sector": "Consumer Cyclical",
   "industry": "Resorts & Casinos",
-  "market_cap": 8387299840,
-  "price": 33.15,
+  "market_cap": 8432841728,
+  "price": 33.33,
   "shares_outstanding": 253010547,
   "float_shares": 182428195
  },
@@ -2766,17 +2766,17 @@
   "symbol": "MCHP",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 34650718208,
-  "price": 63.67,
+  "market_cap": 37028974592,
+  "price": 68.04,
   "shares_outstanding": 544223627,
-  "float_shares": 533948685
+  "float_shares": 533916032
  },
  {
   "symbol": "MU",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 896479461376,
-  "price": 792.885,
+  "market_cap": 843762696192,
+  "price": 746.26,
   "shares_outstanding": 1130655076,
   "float_shares": 1126901301
  },
@@ -2784,8 +2784,8 @@
   "symbol": "MSFT",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 3409105911808,
-  "price": 459.065,
+  "market_cap": 3443749289984,
+  "price": 463.73,
   "shares_outstanding": 7426194552,
   "float_shares": 7415500832
  },
@@ -2793,8 +2793,8 @@
   "symbol": "MAA",
   "sector": "Real Estate",
   "industry": "REIT - Residential",
-  "market_cap": 14073371648,
-  "price": 118.34,
+  "market_cap": 14643014656,
+  "price": 123.13,
   "shares_outstanding": 115993211,
   "float_shares": 101919755
  },
@@ -2802,8 +2802,8 @@
   "symbol": "MRNA",
   "sector": "Healthcare",
   "industry": "Biotechnology",
-  "market_cap": 99016818688,
-  "price": 244.715,
+  "market_cap": 95013093376,
+  "price": 234.82,
   "shares_outstanding": 404620975,
   "float_shares": 377507323
  },
@@ -2811,8 +2811,8 @@
   "symbol": "MDLZ",
   "sector": "Consumer Defensive",
   "industry": "Confectioners",
-  "market_cap": 79481987072,
-  "price": 62.79,
+  "market_cap": 81418723328,
+  "price": 64.32,
   "shares_outstanding": 1265838379,
   "float_shares": 1262572516
  },
@@ -2820,8 +2820,8 @@
   "symbol": "MPWR",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 73326346240,
-  "price": 1503.575,
+  "market_cap": 70454157312,
+  "price": 1444.68,
   "shares_outstanding": 48768000,
   "float_shares": 47013327
  },
@@ -2829,8 +2829,8 @@
   "symbol": "MNST",
   "sector": "Consumer Defensive",
   "industry": "Beverages - Non-Alcoholic",
-  "market_cap": 85787959296,
-  "price": 43.825,
+  "market_cap": 86815653888,
+  "price": 44.35,
   "shares_outstanding": 1957511922,
   "float_shares": 1811442382
  },
@@ -2838,8 +2838,8 @@
   "symbol": "MCO",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 82732523520,
-  "price": 479.82,
+  "market_cap": 83815350272,
+  "price": 486.1,
   "shares_outstanding": 172424082,
   "float_shares": 157821486
  },
@@ -2847,35 +2847,26 @@
   "symbol": "MS",
   "sector": "Financial Services",
   "industry": "Capital Markets",
-  "market_cap": 262732038144,
-  "price": 168.09,
+  "market_cap": 262513213440,
+  "price": 167.95,
   "shares_outstanding": 1563043865,
   "float_shares": 1184771619
- },
- {
-  "symbol": "MOS",
-  "sector": "Basic Materials",
-  "industry": "Agricultural Inputs",
-  "market_cap": 7028849664,
-  "price": 22.11,
-  "shares_outstanding": 317903655,
-  "float_shares": 295672652
  },
  {
   "symbol": "MSI",
   "sector": "Technology",
   "industry": "Communication Equipment",
-  "market_cap": 92772179968,
-  "price": 561.12,
+  "market_cap": 94207270912,
+  "price": 569.8,
   "shares_outstanding": 165333940,
-  "float_shares": 164685831
+  "float_shares": 164687484
  },
  {
   "symbol": "MSCI",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 45524049920,
-  "price": 636.7,
+  "market_cap": 46638735360,
+  "price": 652.29,
   "shares_outstanding": 71500000,
   "float_shares": 67608255
  },
@@ -2883,17 +2874,17 @@
   "symbol": "NDAQ",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 62366711808,
-  "price": 112.38,
+  "market_cap": 63548784640,
+  "price": 114.51,
   "shares_outstanding": 554962751,
-  "float_shares": 492396250
+  "float_shares": 492401800
  },
  {
   "symbol": "NTAP",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 38972203008,
-  "price": 199.4,
+  "market_cap": 39232147456,
+  "price": 200.73,
   "shares_outstanding": 195447354,
   "float_shares": 194505298
  },
@@ -2901,17 +2892,17 @@
   "symbol": "NFLX",
   "sector": "Communication Services",
   "industry": "Entertainment",
-  "market_cap": 258760130560,
-  "price": 63.015,
+  "market_cap": 265268658176,
+  "price": 64.6,
   "shares_outstanding": 4106325903,
-  "float_shares": 4077417369
+  "float_shares": 4077458432
  },
  {
   "symbol": "NEM",
   "sector": "Basic Materials",
   "industry": "Gold",
-  "market_cap": 110466244608,
-  "price": 106.3,
+  "market_cap": 112212090880,
+  "price": 107.98,
   "shares_outstanding": 1039193185,
   "float_shares": 1036730297
  },
@@ -2919,26 +2910,26 @@
   "symbol": "NWSA",
   "sector": "Communication Services",
   "industry": "Entertainment",
-  "market_cap": 14137577472,
-  "price": 26.395,
+  "market_cap": 14354501632,
+  "price": 26.8,
   "shares_outstanding": 357183940,
-  "float_shares": 472816181
+  "float_shares": 472805438
  },
  {
   "symbol": "NEE",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 172629262336,
-  "price": 82.31,
+  "market_cap": 176467329024,
+  "price": 84.14,
   "shares_outstanding": 2097306049,
-  "float_shares": 2092712949
+  "float_shares": 2092922679
  },
  {
   "symbol": "NKE",
   "sector": "Consumer Cyclical",
   "industry": "Footwear & Accessories",
-  "market_cap": 48101724160,
-  "price": 32.385,
+  "market_cap": 50040049664,
+  "price": 33.69,
   "shares_outstanding": 1203921077,
   "float_shares": 1179701460
  },
@@ -2946,8 +2937,8 @@
   "symbol": "NI",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Gas",
-  "market_cap": 20520224768,
-  "price": 42.78,
+  "market_cap": 20975908864,
+  "price": 43.73,
   "shares_outstanding": 479668642,
   "float_shares": 477855495
  },
@@ -2955,26 +2946,26 @@
   "symbol": "NDSN",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 18132824064,
-  "price": 327.1,
+  "market_cap": 17937690624,
+  "price": 323.58,
   "shares_outstanding": 55435108,
-  "float_shares": 52216546
+  "float_shares": 52208785
  },
  {
   "symbol": "NSC",
   "sector": "Industrials",
   "industry": "Railroads",
-  "market_cap": 71825678336,
-  "price": 319.77,
+  "market_cap": 75163484160,
+  "price": 334.63,
   "shares_outstanding": 224616686,
-  "float_shares": 224248315
+  "float_shares": 224250561
  },
  {
   "symbol": "NTRS",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 27852296192,
-  "price": 153.78,
+  "market_cap": 28346746880,
+  "price": 156.51,
   "shares_outstanding": 181117806,
   "float_shares": 178015258
  },
@@ -2982,17 +2973,17 @@
   "symbol": "NOC",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 81108885504,
-  "price": 570.93,
+  "market_cap": 82434342912,
+  "price": 580.26,
   "shares_outstanding": 142064489,
-  "float_shares": 141592835
+  "float_shares": 141604200
  },
  {
   "symbol": "NCLH",
   "sector": "Consumer Cyclical",
   "industry": "Travel Services",
-  "market_cap": 8870905856,
-  "price": 19.315,
+  "market_cap": 8221030400,
+  "price": 17.9,
   "shares_outstanding": 459275445,
   "float_shares": 455431310
  },
@@ -3000,8 +2991,8 @@
   "symbol": "NRG",
   "sector": "Utilities",
   "industry": "Utilities - Independent Power Producers",
-  "market_cap": 22932224000,
-  "price": 109.19,
+  "market_cap": 22623492096,
+  "price": 107.72,
   "shares_outstanding": 210021280,
   "float_shares": 209067783
  },
@@ -3009,35 +3000,35 @@
   "symbol": "NUE",
   "sector": "Basic Materials",
   "industry": "Steel",
-  "market_cap": 59711434752,
-  "price": 265.45,
+  "market_cap": 62682943488,
+  "price": 278.66,
   "shares_outstanding": 224944177,
-  "float_shares": 221803956
+  "float_shares": 221812954
  },
  {
   "symbol": "NVDA",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 3381271461888,
-  "price": 140.8863,
+  "market_cap": 3404400164864,
+  "price": 141.85,
   "shares_outstanding": 24000000000,
-  "float_shares": 23082720000
+  "float_shares": 23084640000
  },
  {
   "symbol": "NVR",
   "sector": "Consumer Cyclical",
   "industry": "Residential Construction",
-  "market_cap": 12753122304,
-  "price": 4820.16,
+  "market_cap": 12819741696,
+  "price": 4845.34,
   "shares_outstanding": 2645788,
-  "float_shares": 2601815
+  "float_shares": 2601894
  },
  {
   "symbol": "NXPI",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 67388882944,
-  "price": 267.36,
+  "market_cap": 68545814528,
+  "price": 271.95,
   "shares_outstanding": 252052988,
   "float_shares": 251531238
  },
@@ -3045,17 +3036,17 @@
   "symbol": "ORLY",
   "sector": "Consumer Cyclical",
   "industry": "Auto Parts",
-  "market_cap": 69497520128,
-  "price": 86.65,
+  "market_cap": 72689672192,
+  "price": 90.63,
   "shares_outstanding": 802048733,
-  "float_shares": 796915621
+  "float_shares": 796923642
  },
  {
   "symbol": "OXY",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 51024625664,
-  "price": 51.03,
+  "market_cap": 53054414848,
+  "price": 53.06,
   "shares_outstanding": 999894745,
   "float_shares": 995835172
  },
@@ -3063,17 +3054,17 @@
   "symbol": "OKTA",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 39239344128,
-  "price": 224.27,
+  "market_cap": 40411607040,
+  "price": 230.97,
   "shares_outstanding": 167333173,
-  "float_shares": 166961847
+  "float_shares": 166981093
  },
  {
   "symbol": "ODFL",
   "sector": "Industrials",
   "industry": "Trucking",
-  "market_cap": 34981453824,
-  "price": 169.78,
+  "market_cap": 35564544000,
+  "price": 172.61,
   "shares_outstanding": 206039886,
   "float_shares": 184432483
  },
@@ -3081,8 +3072,8 @@
   "symbol": "OMC",
   "sector": "Communication Services",
   "industry": "Advertising Agencies",
-  "market_cap": 23835953152,
-  "price": 87.36,
+  "market_cap": 24719978496,
+  "price": 90.6,
   "shares_outstanding": 272847468,
   "float_shares": 270189934
  },
@@ -3090,8 +3081,8 @@
   "symbol": "ON",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 27341395968,
-  "price": 70.235,
+  "market_cap": 26934593536,
+  "price": 69.19,
   "shares_outstanding": 389284489,
   "float_shares": 387653387
  },
@@ -3099,35 +3090,35 @@
   "symbol": "OKE",
   "sector": "Energy",
   "industry": "Oil & Gas Midstream",
-  "market_cap": 57850134528,
-  "price": 91.76,
+  "market_cap": 59621695488,
+  "price": 94.57,
   "shares_outstanding": 630450437,
-  "float_shares": 628748221
+  "float_shares": 628760830
  },
  {
   "symbol": "ORCL",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 379669020672,
-  "price": 120.935,
+  "market_cap": 369544298496,
+  "price": 117.71,
   "shares_outstanding": 3139447000,
-  "float_shares": 1974743557
+  "float_shares": 1974774952
  },
  {
   "symbol": "OTIS",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 26533619712,
-  "price": 69.695,
+  "market_cap": 27167504384,
+  "price": 71.36,
   "shares_outstanding": 380710513,
-  "float_shares": 380002391
+  "float_shares": 380017620
  },
  {
   "symbol": "PCAR",
   "sector": "Industrials",
   "industry": "Farm & Heavy Construction Machinery",
-  "market_cap": 54430121984,
-  "price": 103.38,
+  "market_cap": 56578265088,
+  "price": 107.46,
   "shares_outstanding": 526505329,
   "float_shares": 516264800
  },
@@ -3135,17 +3126,17 @@
   "symbol": "PKG",
   "sector": "Consumer Cyclical",
   "industry": "Packaging & Containers",
-  "market_cap": 20248989696,
-  "price": 227.275,
+  "market_cap": 20735893504,
+  "price": 232.74,
   "shares_outstanding": 89094661,
-  "float_shares": 86972000
+  "float_shares": 86973771
  },
  {
   "symbol": "PLTR",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 502573006848,
-  "price": 208.58,
+  "market_cap": 498332303360,
+  "price": 206.82,
   "shares_outstanding": 2306705341,
   "float_shares": 2115032788
  },
@@ -3153,17 +3144,17 @@
   "symbol": "PANW",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 406562963456,
-  "price": 495.2046,
+  "market_cap": 410590281728,
+  "price": 500.11,
   "shares_outstanding": 821000000,
-  "float_shares": 815745600
+  "float_shares": 815762020
  },
  {
   "symbol": "PH",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 119303954432,
-  "price": 946.13,
+  "market_cap": 120822161408,
+  "price": 958.17,
   "shares_outstanding": 126096795,
   "float_shares": 125729853
  },
@@ -3171,17 +3162,17 @@
   "symbol": "PAYX",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 38333755392,
-  "price": 107.685,
+  "market_cap": 40553295872,
+  "price": 113.92,
   "shares_outstanding": 355980473,
-  "float_shares": 319585029
+  "float_shares": 319668403
  },
  {
   "symbol": "PYPL",
   "sector": "Financial Services",
   "industry": "Credit Services",
-  "market_cap": 45968629760,
-  "price": 55.34,
+  "market_cap": 47189700608,
+  "price": 56.81,
   "shares_outstanding": 830658298,
   "float_shares": 828756090
  },
@@ -3189,35 +3180,35 @@
   "symbol": "PNR",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 10415872000,
-  "price": 65.24,
+  "market_cap": 10629809152,
+  "price": 66.58,
   "shares_outstanding": 159654682,
-  "float_shares": 158466851
+  "float_shares": 158525923
  },
  {
   "symbol": "PEP",
   "sector": "Consumer Defensive",
   "industry": "Beverages - Non-Alcoholic",
-  "market_cap": 187404156928,
-  "price": 137.52,
+  "market_cap": 192609828864,
+  "price": 141.34,
   "shares_outstanding": 1362741092,
-  "float_shares": 1359702179
+  "float_shares": 1359729434
  },
  {
   "symbol": "PFE",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - General",
-  "market_cap": 148509687808,
-  "price": 26.055,
+  "market_cap": 152300093440,
+  "price": 26.72,
   "shares_outstanding": 5699853733,
-  "float_shares": 5692557920
+  "float_shares": 5692671917
  },
  {
   "symbol": "PCG",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 32276606976,
-  "price": 14.655,
+  "market_cap": 32992395264,
+  "price": 14.98,
   "shares_outstanding": 2202429703,
   "float_shares": 2195403952
  },
@@ -3225,8 +3216,8 @@
   "symbol": "PM",
   "sector": "Consumer Defensive",
   "industry": "Tobacco",
-  "market_cap": 281586728960,
-  "price": 180.66,
+  "market_cap": 289442332672,
+  "price": 185.7,
   "shares_outstanding": 1558655629,
   "float_shares": 1554992788
  },
@@ -3234,17 +3225,17 @@
   "symbol": "PSX",
   "sector": "Energy",
   "industry": "Oil & Gas Refining & Marketing",
-  "market_cap": 97295745024,
-  "price": 249.43,
+  "market_cap": 99062775808,
+  "price": 253.96,
   "shares_outstanding": 390072362,
-  "float_shares": 389101082
+  "float_shares": 389104983
  },
  {
   "symbol": "PNW",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 11976498176,
-  "price": 98.815,
+  "market_cap": 12120120320,
+  "price": 100.0,
   "shares_outstanding": 121201207,
   "float_shares": 120617017
  },
@@ -3252,17 +3243,17 @@
   "symbol": "PNC",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 79516295168,
-  "price": 200.405,
+  "market_cap": 80597516288,
+  "price": 203.13,
   "shares_outstanding": 396778009,
-  "float_shares": 394103725
+  "float_shares": 394107693
  },
  {
   "symbol": "PPG",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 25386932224,
-  "price": 114.925,
+  "market_cap": 25898315776,
+  "price": 117.24,
   "shares_outstanding": 220900000,
   "float_shares": 220449364
  },
@@ -3270,8 +3261,8 @@
   "symbol": "PPL",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 24750274560,
-  "price": 32.8799,
+  "market_cap": 25217052672,
+  "price": 33.5,
   "shares_outstanding": 752747825,
   "float_shares": 750369142
  },
@@ -3279,17 +3270,17 @@
   "symbol": "PFG",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 20504969216,
-  "price": 96.5501,
+  "market_cap": 21105973248,
+  "price": 99.38,
   "shares_outstanding": 212376467,
-  "float_shares": 211057609
+  "float_shares": 211059733
  },
  {
   "symbol": "PG",
   "sector": "Consumer Defensive",
   "industry": "Household & Personal Products",
-  "market_cap": 402042650624,
-  "price": 173.46,
+  "market_cap": 406423273472,
+  "price": 175.35,
   "shares_outstanding": 2317783143,
   "float_shares": 2313564778
  },
@@ -3297,17 +3288,17 @@
   "symbol": "PGR",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 129618272256,
-  "price": 224.525,
+  "market_cap": 133414027264,
+  "price": 231.1,
   "shares_outstanding": 577300000,
-  "float_shares": 577160599
+  "float_shares": 577166392
  },
  {
   "symbol": "PLD",
   "sector": "Real Estate",
   "industry": "REIT - Industrial",
-  "market_cap": 125666025472,
-  "price": 129.25,
+  "market_cap": 129516224512,
+  "price": 133.21,
   "shares_outstanding": 950513000,
   "float_shares": 945912517
  },
@@ -3315,26 +3306,26 @@
   "symbol": "PRU",
   "sector": "Financial Services",
   "industry": "Insurance - Life",
-  "market_cap": 37232652288,
-  "price": 108.55,
+  "market_cap": 38402281472,
+  "price": 111.96,
   "shares_outstanding": 343000000,
-  "float_shares": 341995010
+  "float_shares": 342005300
  },
  {
   "symbol": "PTC",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 21415370752,
-  "price": 196.425,
+  "market_cap": 21472608256,
+  "price": 196.95,
   "shares_outstanding": 109025686,
-  "float_shares": 108339914
+  "float_shares": 108299575
  },
  {
   "symbol": "PEG",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 36785455104,
-  "price": 73.79,
+  "market_cap": 37637914624,
+  "price": 75.5,
   "shares_outstanding": 498515417,
   "float_shares": 497169425
  },
@@ -3342,8 +3333,8 @@
   "symbol": "PSA",
   "sector": "Real Estate",
   "industry": "REIT - Industrial",
-  "market_cap": 59991695360,
-  "price": 321.08,
+  "market_cap": 60841836544,
+  "price": 325.63,
   "shares_outstanding": 186843449,
   "float_shares": 168702819
  },
@@ -3351,8 +3342,8 @@
   "symbol": "PHM",
   "sector": "Consumer Cyclical",
   "industry": "Residential Construction",
-  "market_cap": 20602988544,
-  "price": 111.92,
+  "market_cap": 20950913024,
+  "price": 113.81,
   "shares_outstanding": 184086754,
   "float_shares": 182660082
  },
@@ -3360,26 +3351,26 @@
   "symbol": "Q",
   "sector": "Technology",
   "industry": "Semiconductor Equipment & Materials",
-  "market_cap": 23628693504,
-  "price": 113.0325,
+  "market_cap": 22932056064,
+  "price": 109.7,
   "shares_outstanding": 209043355,
-  "float_shares": 208476848
+  "float_shares": 208478938
  },
  {
   "symbol": "QCOM",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 174827307008,
-  "price": 163.39,
+  "market_cap": 175918710784,
+  "price": 164.41,
   "shares_outstanding": 1070000000,
-  "float_shares": 1068063300
+  "float_shares": 1068074000
  },
  {
   "symbol": "PWR",
   "sector": "Industrials",
   "industry": "Engineering & Construction",
-  "market_cap": 99432611840,
-  "price": 659.905,
+  "market_cap": 100824113152,
+  "price": 669.14,
   "shares_outstanding": 150677145,
   "float_shares": 149312010
  },
@@ -3387,8 +3378,8 @@
   "symbol": "DGX",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 29663342592,
-  "price": 269.62,
+  "market_cap": 29861378048,
+  "price": 271.42,
   "shares_outstanding": 110019073,
   "float_shares": 109459076
  },
@@ -3396,8 +3387,8 @@
   "symbol": "RL",
   "sector": "Consumer Cyclical",
   "industry": "Apparel Manufacturing",
-  "market_cap": 22522183680,
-  "price": 381.075,
+  "market_cap": 22692691968,
+  "price": 383.96,
   "shares_outstanding": 37220433,
   "float_shares": 36791996
  },
@@ -3405,8 +3396,8 @@
   "symbol": "RJF",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 29128411136,
-  "price": 152.4025,
+  "market_cap": 29475786752,
+  "price": 154.22,
   "shares_outstanding": 191128182,
   "float_shares": 170587636
  },
@@ -3414,26 +3405,26 @@
   "symbol": "RDDT",
   "sector": "Communication Services",
   "industry": "Internet Content & Information",
-  "market_cap": 21879449600,
-  "price": 113.31,
+  "market_cap": 21641945088,
+  "price": 112.08,
   "shares_outstanding": 146942127,
-  "float_shares": 141445020
+  "float_shares": 141450813
  },
  {
   "symbol": "O",
   "sector": "Real Estate",
   "industry": "REIT - Retail",
-  "market_cap": 55504109568,
-  "price": 58.2,
+  "market_cap": 57316098048,
+  "price": 60.1,
   "shares_outstanding": 950997048,
-  "float_shares": 948971424
+  "float_shares": 948980934
  },
  {
   "symbol": "REG",
   "sector": "Real Estate",
   "industry": "REIT - Retail",
-  "market_cap": 13591293952,
-  "price": 72.695,
+  "market_cap": 13805366272,
+  "price": 73.84,
   "shares_outstanding": 183125078,
   "float_shares": 164381394
  },
@@ -3441,17 +3432,17 @@
   "symbol": "REGN",
   "sector": "Healthcare",
   "industry": "Biotechnology",
-  "market_cap": 106636632064,
-  "price": 1030.825,
+  "market_cap": 107585773568,
+  "price": 1040.0,
   "shares_outstanding": 101630713,
-  "float_shares": 96278753
+  "float_shares": 96279757
  },
  {
   "symbol": "RF",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 20436000768,
-  "price": 24.075,
+  "market_cap": 20847689728,
+  "price": 24.56,
   "shares_outstanding": 848847340,
   "float_shares": 845222762
  },
@@ -3459,17 +3450,17 @@
   "symbol": "RSG",
   "sector": "Industrials",
   "industry": "Waste Management",
-  "market_cap": 73972604928,
-  "price": 242.82,
+  "market_cap": 76406669312,
+  "price": 250.81,
   "shares_outstanding": 304639653,
-  "float_shares": 303987724
+  "float_shares": 304009049
  },
  {
   "symbol": "RMD",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 34076989440,
-  "price": 242.27,
+  "market_cap": 33932111872,
+  "price": 241.24,
   "shares_outstanding": 140657071,
   "float_shares": 139776558
  },
@@ -3477,8 +3468,8 @@
   "symbol": "RVTY",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 17704790016,
-  "price": 158.59,
+  "market_cap": 17647855616,
+  "price": 158.08,
   "shares_outstanding": 111638757,
   "float_shares": 111070516
  },
@@ -3486,8 +3477,8 @@
   "symbol": "HOOD",
   "sector": "Financial Services",
   "industry": "Capital Markets",
-  "market_cap": 67788980224,
-  "price": 75.28,
+  "market_cap": 66483269632,
+  "price": 73.83,
   "shares_outstanding": 793425151,
   "float_shares": 787047386
  },
@@ -3495,8 +3486,8 @@
   "symbol": "RKT",
   "sector": "Financial Services",
   "industry": "Mortgage Finance",
-  "market_cap": 45250256896,
-  "price": 15.945,
+  "market_cap": 44356321280,
+  "price": 15.63,
   "shares_outstanding": 1913456820,
   "float_shares": 742280226
  },
@@ -3504,17 +3495,26 @@
   "symbol": "ROK",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 43488579584,
-  "price": 396.22,
+  "market_cap": 44445675520,
+  "price": 404.94,
   "shares_outstanding": 109758673,
-  "float_shares": 109372322
+  "float_shares": 109374518
+ },
+ {
+  "symbol": "ROIV",
+  "sector": "Healthcare",
+  "industry": "Biotechnology",
+  "market_cap": 31772018688,
+  "price": 43.85,
+  "shares_outstanding": 724561460,
+  "float_shares": 545029621
  },
  {
   "symbol": "ROL",
   "sector": "Consumer Cyclical",
   "industry": "Personal Services",
-  "market_cap": 18141818880,
-  "price": 37.95,
+  "market_cap": 18505132032,
+  "price": 38.71,
   "shares_outstanding": 478045280,
   "float_shares": 305757761
  },
@@ -3522,8 +3522,8 @@
   "symbol": "ROP",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 44817948672,
-  "price": 452.54,
+  "market_cap": 45036818432,
+  "price": 454.75,
   "shares_outstanding": 99036429,
   "float_shares": 98595717
  },
@@ -3531,17 +3531,17 @@
   "symbol": "ROST",
   "sector": "Consumer Cyclical",
   "industry": "Apparel Retail",
-  "market_cap": 62398218240,
-  "price": 196.195,
+  "market_cap": 62581092352,
+  "price": 196.77,
   "shares_outstanding": 318041833,
-  "float_shares": 310809562
+  "float_shares": 310869990
  },
  {
   "symbol": "RCL",
   "sector": "Consumer Cyclical",
   "industry": "Travel Services",
-  "market_cap": 85280432128,
-  "price": 318.84,
+  "market_cap": 80864485376,
+  "price": 302.33,
   "shares_outstanding": 267470925,
   "float_shares": 242927793
  },
@@ -3549,17 +3549,17 @@
   "symbol": "RTX",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 277849800704,
-  "price": 205.9,
+  "market_cap": 283719860224,
+  "price": 210.25,
   "shares_outstanding": 1349440548,
-  "float_shares": 1252388784
+  "float_shares": 1252402278
  },
  {
   "symbol": "SPGI",
   "sector": "Financial Services",
   "industry": "Financial Data & Stock Exchanges",
-  "market_cap": 135458676736,
-  "price": 467.26,
+  "market_cap": 136426938368,
+  "price": 470.6,
   "shares_outstanding": 289900000,
   "float_shares": 289302806
  },
@@ -3567,35 +3567,35 @@
   "symbol": "CRM",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 124048637952,
-  "price": 155.84,
+  "market_cap": 124199878656,
+  "price": 156.03,
   "shares_outstanding": 796000000,
-  "float_shares": 770575760
+  "float_shares": 770567800
  },
  {
   "symbol": "SNDK",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 103625703424,
-  "price": 91.0343,
+  "market_cap": 99830210560,
+  "price": 87.7,
   "shares_outstanding": 1138314920,
-  "float_shares": 1123038734
+  "float_shares": 1123255014
  },
  {
   "symbol": "SBAC",
   "sector": "Real Estate",
   "industry": "REIT - Specialty",
-  "market_cap": 19731668992,
-  "price": 188.95,
+  "market_cap": 20142071808,
+  "price": 192.88,
   "shares_outstanding": 104427989,
-  "float_shares": 103620761
+  "float_shares": 103607185
  },
  {
   "symbol": "SLB",
   "sector": "Energy",
   "industry": "Oil & Gas Equipment & Services",
-  "market_cap": 67520970752,
-  "price": 45.745,
+  "market_cap": 69963800576,
+  "price": 47.4,
   "shares_outstanding": 1476029613,
   "float_shares": 1471202996
  },
@@ -3603,62 +3603,62 @@
   "symbol": "STX",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 139658084352,
-  "price": 608.37,
+  "market_cap": 139231100928,
+  "price": 606.51,
   "shares_outstanding": 229561109,
-  "float_shares": 228782897
+  "float_shares": 228787488
  },
  {
   "symbol": "SRE",
   "sector": "Utilities",
   "industry": "Utilities - Diversified",
-  "market_cap": 51158695936,
-  "price": 78.21,
+  "market_cap": 51786649600,
+  "price": 79.17,
   "shares_outstanding": 654119591,
-  "float_shares": 652811352
+  "float_shares": 652844058
  },
  {
   "symbol": "NOW",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 81777483776,
-  "price": 78.79,
+  "market_cap": 82638954496,
+  "price": 79.62,
   "shares_outstanding": 1037917000,
-  "float_shares": 1035280691
+  "float_shares": 1035311828
  },
  {
   "symbol": "SN",
   "sector": "Consumer Cyclical",
   "industry": "Furnishings, Fixtures & Appliances",
-  "market_cap": 35791523840,
-  "price": 254.0,
+  "market_cap": 35020734464,
+  "price": 248.53,
   "shares_outstanding": 140911501,
-  "float_shares": 87070626
+  "float_shares": 87060762
  },
  {
   "symbol": "SHW",
   "sector": "Basic Materials",
   "industry": "Specialty Chemicals",
-  "market_cap": 81947877376,
-  "price": 339.205,
+  "market_cap": 83292315648,
+  "price": 344.77,
   "shares_outstanding": 241588072,
-  "float_shares": 224781266
+  "float_shares": 224786070
  },
  {
   "symbol": "SPG",
   "sector": "Real Estate",
   "industry": "REIT - Retail",
-  "market_cap": 83304022016,
-  "price": 220.07,
+  "market_cap": 84825718784,
+  "price": 224.09,
   "shares_outstanding": 322462211,
-  "float_shares": 318800500
+  "float_shares": 318803725
  },
  {
   "symbol": "SKYD",
   "sector": "Communication Services",
   "industry": "Entertainment",
-  "market_cap": 42094039040,
-  "price": 8.345,
+  "market_cap": 44994465792,
+  "price": 8.92,
   "shares_outstanding": 5012722281,
   "float_shares": 4097421830
  },
@@ -3666,8 +3666,8 @@
   "symbol": "SWKS",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 18432565248,
-  "price": 78.485,
+  "market_cap": 18558212096,
+  "price": 79.02,
   "shares_outstanding": 234854620,
   "float_shares": 233788380
  },
@@ -3675,8 +3675,8 @@
   "symbol": "SJM",
   "sector": "Consumer Defensive",
   "industry": "Packaged Foods",
-  "market_cap": 13325068288,
-  "price": 124.59,
+  "market_cap": 13980681216,
+  "price": 130.72,
   "shares_outstanding": 106951351,
   "float_shares": 104702164
  },
@@ -3684,8 +3684,8 @@
   "symbol": "SW",
   "sector": "Consumer Cyclical",
   "industry": "Packaging & Containers",
-  "market_cap": 19979233280,
-  "price": 38.09,
+  "market_cap": 20624400384,
+  "price": 39.32,
   "shares_outstanding": 524526976,
   "float_shares": 520641254
  },
@@ -3693,8 +3693,8 @@
   "symbol": "SNA",
   "sector": "Industrials",
   "industry": "Tools & Accessories",
-  "market_cap": 17698035712,
-  "price": 343.11,
+  "market_cap": 18241187840,
+  "price": 353.64,
   "shares_outstanding": 51581233,
   "float_shares": 50265912
  },
@@ -3702,26 +3702,26 @@
   "symbol": "SOLV",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 14927314944,
-  "price": 87.83,
+  "market_cap": 15165254656,
+  "price": 89.23,
   "shares_outstanding": 169956897,
-  "float_shares": 143536674
+  "float_shares": 143545161
  },
  {
   "symbol": "SO",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 107362320384,
-  "price": 92.215,
+  "market_cap": 109941161984,
+  "price": 94.43,
   "shares_outstanding": 1164261029,
-  "float_shares": 1161792796
+  "float_shares": 1161827723
  },
  {
   "symbol": "LUV",
   "sector": "Industrials",
   "industry": "Airlines",
-  "market_cap": 20636739584,
-  "price": 42.15,
+  "market_cap": 21185095680,
+  "price": 43.27,
   "shares_outstanding": 489602380,
   "float_shares": 484490931
  },
@@ -3729,26 +3729,26 @@
   "symbol": "SWK",
   "sector": "Industrials",
   "industry": "Tools & Accessories",
-  "market_cap": 14813860864,
-  "price": 99.625,
+  "market_cap": 15239875584,
+  "price": 102.49,
   "shares_outstanding": 148696226,
-  "float_shares": 148181737
+  "float_shares": 148166867
  },
  {
   "symbol": "SBUX",
   "sector": "Consumer Cyclical",
   "industry": "Restaurants",
-  "market_cap": 117977546752,
-  "price": 103.48,
+  "market_cap": 123005386752,
+  "price": 107.89,
   "shares_outstanding": 1140100000,
-  "float_shares": 1138492459
+  "float_shares": 1138503860
  },
  {
   "symbol": "STT",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 42297253888,
-  "price": 155.46,
+  "market_cap": 43192389632,
+  "price": 158.75,
   "shares_outstanding": 272078043,
   "float_shares": 257238907
  },
@@ -3756,8 +3756,8 @@
   "symbol": "STLD",
   "sector": "Basic Materials",
   "industry": "Steel",
-  "market_cap": 30482894848,
-  "price": 214.34,
+  "market_cap": 32045867008,
+  "price": 225.33,
   "shares_outstanding": 142217487,
   "float_shares": 132482700
  },
@@ -3765,8 +3765,8 @@
   "symbol": "STE",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 24120414208,
-  "price": 248.39,
+  "market_cap": 24392312832,
+  "price": 251.19,
   "shares_outstanding": 97107020,
   "float_shares": 96696257
  },
@@ -3774,26 +3774,26 @@
   "symbol": "SYK",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 110841995264,
-  "price": 291.16,
+  "market_cap": 113917976576,
+  "price": 299.24,
   "shares_outstanding": 380691004,
-  "float_shares": 365897352
+  "float_shares": 365931614
  },
  {
   "symbol": "SMCI",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 17453045760,
-  "price": 26.475,
+  "market_cap": 17621147648,
+  "price": 26.73,
   "shares_outstanding": 659227367,
-  "float_shares": 560316893
+  "float_shares": 560310301
  },
  {
   "symbol": "SYF",
   "sector": "Financial Services",
   "industry": "Credit Services",
-  "market_cap": 19461246976,
-  "price": 62.495,
+  "market_cap": 19861401600,
+  "price": 63.78,
   "shares_outstanding": 311404854,
   "float_shares": 309159625
  },
@@ -3801,26 +3801,26 @@
   "symbol": "SNPS",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 90707804160,
-  "price": 476.685,
+  "market_cap": 80003104768,
+  "price": 420.43,
   "shares_outstanding": 190288762,
-  "float_shares": 189204116
+  "float_shares": 189225048
  },
  {
   "symbol": "SYY",
   "sector": "Consumer Defensive",
   "industry": "Food Distribution",
-  "market_cap": 38146060288,
-  "price": 77.49,
+  "market_cap": 39101067264,
+  "price": 79.43,
   "shares_outstanding": 492270756,
-  "float_shares": 491645572
+  "float_shares": 491635727
  },
  {
   "symbol": "TMUS",
   "sector": "Communication Services",
   "industry": "Telecom Services",
-  "market_cap": 179398410240,
-  "price": 169.36,
+  "market_cap": 181400436736,
+  "price": 171.25,
   "shares_outstanding": 1059272571,
   "float_shares": 472869868
  },
@@ -3828,8 +3828,8 @@
   "symbol": "TROW",
   "sector": "Financial Services",
   "industry": "Asset Management",
-  "market_cap": 19995039744,
-  "price": 93.73,
+  "market_cap": 20242497536,
+  "price": 94.89,
   "shares_outstanding": 213325929,
   "float_shares": 209016745
  },
@@ -3846,8 +3846,8 @@
   "symbol": "TPR",
   "sector": "Consumer Cyclical",
   "industry": "Luxury Goods",
-  "market_cap": 24301230080,
-  "price": 123.66,
+  "market_cap": 25712218112,
+  "price": 130.84,
   "shares_outstanding": 196516496,
   "float_shares": 195476924
  },
@@ -3855,8 +3855,8 @@
   "symbol": "TRGP",
   "sector": "Energy",
   "industry": "Oil & Gas Midstream",
-  "market_cap": 66355290112,
-  "price": 309.4,
+  "market_cap": 67687112704,
+  "price": 315.61,
   "shares_outstanding": 214464414,
   "float_shares": 211140457
  },
@@ -3864,26 +3864,26 @@
   "symbol": "TGT",
   "sector": "Consumer Defensive",
   "industry": "Discount Stores",
-  "market_cap": 72280276992,
-  "price": 159.65,
+  "market_cap": 73421193216,
+  "price": 162.17,
   "shares_outstanding": 452742139,
-  "float_shares": 451284309
+  "float_shares": 451311474
  },
  {
   "symbol": "TEL",
   "sector": "Technology",
   "industry": "Electronic Components",
-  "market_cap": 62364786688,
-  "price": 217.53,
+  "market_cap": 63437025280,
+  "price": 221.27,
   "shares_outstanding": 286695097,
-  "float_shares": 286141775
+  "float_shares": 286144642
  },
  {
   "symbol": "TDY",
   "sector": "Technology",
   "industry": "Scientific & Technical Instruments",
-  "market_cap": 31110260736,
-  "price": 675.775,
+  "market_cap": 30692478976,
+  "price": 666.7,
   "shares_outstanding": 46036417,
   "float_shares": 45553955
  },
@@ -3891,44 +3891,44 @@
   "symbol": "TER",
   "sector": "Technology",
   "industry": "Semiconductor Equipment & Materials",
-  "market_cap": 37587034112,
-  "price": 240.75,
+  "market_cap": 35605811200,
+  "price": 228.06,
   "shares_outstanding": 156124751,
-  "float_shares": 155860900
+  "float_shares": 155862461
  },
  {
   "symbol": "TSLA",
   "sector": "Consumer Cyclical",
   "industry": "Auto Manufacturers",
-  "market_cap": 1559600168960,
-  "price": 394.56,
+  "market_cap": 1525092581376,
+  "price": 385.83,
   "shares_outstanding": 3952757946,
-  "float_shares": 2822387756
+  "float_shares": 3246123408
  },
  {
   "symbol": "TXN",
   "sector": "Technology",
   "industry": "Semiconductors",
-  "market_cap": 270667890688,
-  "price": 296.21,
+  "market_cap": 269735854080,
+  "price": 295.19,
   "shares_outstanding": 913770316,
-  "float_shares": 911577267
+  "float_shares": 911586405
  },
  {
   "symbol": "TPL",
   "sector": "Energy",
   "industry": "Oil & Gas E&P",
-  "market_cap": 19152199680,
-  "price": 277.67,
+  "market_cap": 19459827712,
+  "price": 282.13,
   "shares_outstanding": 68974683,
-  "float_shares": 58980251
+  "float_shares": 58982321
  },
  {
   "symbol": "TXT",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 13546916864,
-  "price": 79.97,
+  "market_cap": 13951782912,
+  "price": 82.36,
   "shares_outstanding": 169399979,
   "float_shares": 168149807
  },
@@ -3936,17 +3936,17 @@
   "symbol": "TMO",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 267675484160,
-  "price": 722.44,
+  "market_cap": 269457670144,
+  "price": 727.25,
   "shares_outstanding": 370515868,
-  "float_shares": 369637745
+  "float_shares": 369641451
  },
  {
   "symbol": "TJX",
   "sector": "Consumer Cyclical",
   "industry": "Apparel Retail",
-  "market_cap": 150296969216,
-  "price": 137.365,
+  "market_cap": 153989709824,
+  "price": 140.74,
   "shares_outstanding": 1094143141,
   "float_shares": 1091539080
  },
@@ -3954,8 +3954,8 @@
   "symbol": "TKO",
   "sector": "Communication Services",
   "industry": "Entertainment",
-  "market_cap": 41433280512,
-  "price": 219.69,
+  "market_cap": 42504519680,
+  "price": 225.37,
   "shares_outstanding": 72440231,
   "float_shares": 59080804
  },
@@ -3963,8 +3963,8 @@
   "symbol": "TSCO",
   "sector": "Consumer Cyclical",
   "industry": "Specialty Retail",
-  "market_cap": 18015250432,
-  "price": 34.74,
+  "market_cap": 19176855552,
+  "price": 36.98,
   "shares_outstanding": 518573690,
   "float_shares": 516924626
  },
@@ -3972,8 +3972,8 @@
   "symbol": "TT",
   "sector": "Industrials",
   "industry": "Building Products & Equipment",
-  "market_cap": 86338887680,
-  "price": 394.43,
+  "market_cap": 86198796288,
+  "price": 393.79,
   "shares_outstanding": 218895337,
   "float_shares": 218317453
  },
@@ -3981,8 +3981,8 @@
   "symbol": "TDG",
   "sector": "Industrials",
   "industry": "Aerospace & Defense",
-  "market_cap": 70135382016,
-  "price": 1284.77,
+  "market_cap": 71195516928,
+  "price": 1304.19,
   "shares_outstanding": 54589836,
   "float_shares": 54291230
  },
@@ -3990,17 +3990,17 @@
   "symbol": "TRV",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 77998481408,
-  "price": 380.58,
+  "market_cap": 79244558336,
+  "price": 386.66,
   "shares_outstanding": 204946347,
-  "float_shares": 203755609
+  "float_shares": 203763807
  },
  {
   "symbol": "TRMB",
   "sector": "Technology",
   "industry": "Scientific & Technical Instruments",
-  "market_cap": 12900651008,
-  "price": 56.275,
+  "market_cap": 13242222592,
+  "price": 57.765,
   "shares_outstanding": 229243001,
   "float_shares": 228046353
  },
@@ -4008,17 +4008,17 @@
   "symbol": "TFC",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 50126778368,
-  "price": 41.825,
+  "market_cap": 51283320832,
+  "price": 42.79,
   "shares_outstanding": 1198488412,
-  "float_shares": 1195216539
+  "float_shares": 1195228524
  },
  {
   "symbol": "TWLO",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 27485407232,
-  "price": 177.63,
+  "market_cap": 26959308800,
+  "price": 174.23,
   "shares_outstanding": 154734032,
   "float_shares": 154107359
  },
@@ -4026,8 +4026,8 @@
   "symbol": "TYL",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 16137595904,
-  "price": 405.88,
+  "market_cap": 16387286016,
+  "price": 412.16,
   "shares_outstanding": 39759524,
   "float_shares": 36705595
  },
@@ -4035,26 +4035,26 @@
   "symbol": "TSN",
   "sector": "Consumer Defensive",
   "industry": "Farm Products",
-  "market_cap": 21527554048,
-  "price": 62.35,
+  "market_cap": 22124871680,
+  "price": 64.08,
   "shares_outstanding": 275260537,
-  "float_shares": 267258940
+  "float_shares": 267586244
  },
  {
   "symbol": "USB",
   "sector": "Financial Services",
   "industry": "Banks - Regional",
-  "market_cap": 82094227456,
-  "price": 52.685,
+  "market_cap": 83317424128,
+  "price": 53.47,
   "shares_outstanding": 1558208825,
-  "float_shares": 1553674437
+  "float_shares": 1553736766
  },
  {
   "symbol": "UBER",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 123810488320,
-  "price": 60.635,
+  "market_cap": 124269920256,
+  "price": 60.86,
   "shares_outstanding": 2041898070,
   "float_shares": 2035833633
  },
@@ -4062,8 +4062,8 @@
   "symbol": "UDR",
   "sector": "Real Estate",
   "industry": "REIT - Residential",
-  "market_cap": 13526775808,
-  "price": 37.265,
+  "market_cap": 14018625536,
+  "price": 38.62,
   "shares_outstanding": 316888770,
   "float_shares": 284753080
  },
@@ -4071,8 +4071,8 @@
   "symbol": "ULTA",
   "sector": "Consumer Cyclical",
   "industry": "Specialty Retail",
-  "market_cap": 25708754944,
-  "price": 612.315,
+  "market_cap": 25360902144,
+  "price": 604.03,
   "shares_outstanding": 41986162,
   "float_shares": 41860204
  },
@@ -4080,17 +4080,17 @@
   "symbol": "UNP",
   "sector": "Industrials",
   "industry": "Railroads",
-  "market_cap": 167545946112,
-  "price": 281.945,
+  "market_cap": 174067843072,
+  "price": 292.92,
   "shares_outstanding": 594250416,
-  "float_shares": 592913353
+  "float_shares": 592919295
  },
  {
   "symbol": "UAL",
   "sector": "Industrials",
   "industry": "Airlines",
-  "market_cap": 34396569600,
-  "price": 105.87,
+  "market_cap": 35121082368,
+  "price": 108.1,
   "shares_outstanding": 324894375,
   "float_shares": 322707836
  },
@@ -4098,35 +4098,35 @@
   "symbol": "UPS",
   "sector": "Industrials",
   "industry": "Integrated Freight & Logistics",
-  "market_cap": 95270912000,
-  "price": 111.89,
+  "market_cap": 98251046912,
+  "price": 115.39,
   "shares_outstanding": 751657335,
-  "float_shares": 750859751
+  "float_shares": 750868266
  },
  {
   "symbol": "URI",
   "sector": "Industrials",
   "industry": "Rental & Leasing Services",
-  "market_cap": 68663017472,
-  "price": 1108.96,
+  "market_cap": 70399164416,
+  "price": 1137.0,
   "shares_outstanding": 61916588,
-  "float_shares": 61562425
+  "float_shares": 61563044
  },
  {
   "symbol": "UNH",
   "sector": "Healthcare",
   "industry": "Healthcare Plans",
-  "market_cap": 312102584320,
-  "price": 348.32,
+  "market_cap": 318276173824,
+  "price": 355.21,
   "shares_outstanding": 896022611,
-  "float_shares": 893424145
+  "float_shares": 893486867
  },
  {
   "symbol": "UHS",
   "sector": "Healthcare",
   "industry": "Medical Care Facilities",
-  "market_cap": 10933723136,
-  "price": 189.65,
+  "market_cap": 11438756864,
+  "price": 198.41,
   "shares_outstanding": 50403612,
   "float_shares": 47432703
  },
@@ -4134,26 +4134,26 @@
   "symbol": "VLO",
   "sector": "Energy",
   "industry": "Oil & Gas Refining & Marketing",
-  "market_cap": 100953366528,
-  "price": 361.99,
+  "market_cap": 102091218944,
+  "price": 366.07,
   "shares_outstanding": 278884400,
-  "float_shares": 277211094
+  "float_shares": 277213882
  },
  {
   "symbol": "VEEV",
   "sector": "Healthcare",
   "industry": "Health Information Services",
-  "market_cap": 44121010176,
-  "price": 269.41,
+  "market_cap": 45472104448,
+  "price": 277.66,
   "shares_outstanding": 163769007,
-  "float_shares": 150125411
+  "float_shares": 150122136
  },
  {
   "symbol": "VTR",
   "sector": "Real Estate",
   "industry": "REIT - Healthcare Facilities",
-  "market_cap": 47726006272,
-  "price": 90.25,
+  "market_cap": 48868257792,
+  "price": 92.41,
   "shares_outstanding": 528820000,
   "float_shares": 526345122
  },
@@ -4161,26 +4161,26 @@
   "symbol": "VLTO",
   "sector": "Industrials",
   "industry": "Pollution & Treatment Controls",
-  "market_cap": 28112058368,
-  "price": 115.62,
+  "market_cap": 28661557248,
+  "price": 117.88,
   "shares_outstanding": 243141824,
-  "float_shares": 242572872
+  "float_shares": 242575304
  },
  {
   "symbol": "VRSN",
   "sector": "Technology",
   "industry": "Software - Infrastructure",
-  "market_cap": 29807308800,
-  "price": 332.3,
+  "market_cap": 30800287744,
+  "price": 343.37,
   "shares_outstanding": 89700000,
-  "float_shares": 84372717
+  "float_shares": 84375408
  },
  {
   "symbol": "VRSK",
   "sector": "Industrials",
   "industry": "Consulting Services",
-  "market_cap": 26500126720,
-  "price": 206.57,
+  "market_cap": 27581579264,
+  "price": 215.0,
   "shares_outstanding": 128286417,
   "float_shares": 127901558
  },
@@ -4188,17 +4188,17 @@
   "symbol": "VZ",
   "sector": "Communication Services",
   "industry": "Telecom Services",
-  "market_cap": 208183164928,
-  "price": 50.23,
+  "market_cap": 212742242304,
+  "price": 51.33,
   "shares_outstanding": 4144598336,
-  "float_shares": 4138837344
+  "float_shares": 4138878790
  },
  {
   "symbol": "VRTX",
   "sector": "Healthcare",
   "industry": "Biotechnology",
-  "market_cap": 133161795584,
-  "price": 525.215,
+  "market_cap": 132475977728,
+  "price": 522.51,
   "shares_outstanding": 253537674,
   "float_shares": 252782132
  },
@@ -4206,17 +4206,17 @@
   "symbol": "VRT",
   "sector": "Industrials",
   "industry": "Electrical Equipment & Parts",
-  "market_cap": 74992443392,
-  "price": 194.755,
+  "market_cap": 72229634048,
+  "price": 187.58,
   "shares_outstanding": 385060421,
-  "float_shares": 383936045
+  "float_shares": 383943746
  },
  {
   "symbol": "VTRS",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - Specialty & Generic",
-  "market_cap": 22499174400,
-  "price": 19.625,
+  "market_cap": 22218293248,
+  "price": 19.38,
   "shares_outstanding": 1146454729,
   "float_shares": 1139461355
  },
@@ -4224,8 +4224,8 @@
   "symbol": "VICI",
   "sector": "Real Estate",
   "industry": "REIT - Diversified",
-  "market_cap": 25936070656,
-  "price": 23.555,
+  "market_cap": 26701324288,
+  "price": 24.25,
   "shares_outstanding": 1101085584,
   "float_shares": 1096439003
  },
@@ -4233,17 +4233,17 @@
   "symbol": "V",
   "sector": "Financial Services",
   "industry": "Credit Services",
-  "market_cap": 806514393088,
-  "price": 432.61,
+  "market_cap": 833490845696,
+  "price": 447.08,
   "shares_outstanding": 1722972355,
-  "float_shares": 1699834616
+  "float_shares": 1699852931
  },
  {
   "symbol": "VST",
   "sector": "Utilities",
   "industry": "Utilities - Independent Power Producers",
-  "market_cap": 50634293248,
-  "price": 149.19,
+  "market_cap": 50227019776,
+  "price": 147.99,
   "shares_outstanding": 339394683,
   "float_shares": 317758272
  },
@@ -4251,8 +4251,8 @@
   "symbol": "VMRK",
   "sector": "Real Estate",
   "industry": "REIT - Residential",
-  "market_cap": 51373015040,
-  "price": 66.305,
+  "market_cap": 53050458112,
+  "price": 68.47,
   "shares_outstanding": 774798545,
   "float_shares": 716510450
  },
@@ -4260,8 +4260,8 @@
   "symbol": "VMC",
   "sector": "Basic Materials",
   "industry": "Building Materials",
-  "market_cap": 35770871808,
-  "price": 278.71,
+  "market_cap": 36979879936,
+  "price": 288.13,
   "shares_outstanding": 128344422,
   "float_shares": 127964523
  },
@@ -4269,8 +4269,8 @@
   "symbol": "VYLR",
   "sector": "Financial Services",
   "industry": "Shell Companies",
-  "market_cap": 45556776960,
-  "price": 68.27,
+  "market_cap": 45103009792,
+  "price": 67.59,
   "shares_outstanding": 667303030,
   "float_shares": 665775874
  },
@@ -4278,8 +4278,8 @@
   "symbol": "WRB",
   "sector": "Financial Services",
   "industry": "Insurance - Property & Casualty",
-  "market_cap": 26927464448,
-  "price": 72.48,
+  "market_cap": 27826532352,
+  "price": 74.9,
   "shares_outstanding": 371515776,
   "float_shares": 248336416
  },
@@ -4287,8 +4287,8 @@
   "symbol": "GWW",
   "sector": "Industrials",
   "industry": "Industrial Distribution",
-  "market_cap": 66555437056,
-  "price": 1421.695,
+  "market_cap": 66624962560,
+  "price": 1423.18,
   "shares_outstanding": 46814148,
   "float_shares": 42818560
  },
@@ -4296,17 +4296,17 @@
   "symbol": "WAB",
   "sector": "Industrials",
   "industry": "Railroads",
-  "market_cap": 47583723520,
-  "price": 283.57,
+  "market_cap": 48672759808,
+  "price": 290.06,
   "shares_outstanding": 167802384,
-  "float_shares": 166515340
+  "float_shares": 166523730
  },
  {
   "symbol": "WMT",
   "sector": "Consumer Defensive",
   "industry": "Discount Stores",
-  "market_cap": 964390486016,
-  "price": 121.79,
+  "market_cap": 984503418880,
+  "price": 124.33,
   "shares_outstanding": 7918469898,
   "float_shares": 4835176089
  },
@@ -4314,26 +4314,26 @@
   "symbol": "DIS",
   "sector": "Communication Services",
   "industry": "Entertainment",
-  "market_cap": 223290720256,
-  "price": 130.73,
+  "market_cap": 231096418304,
+  "price": 135.3,
   "shares_outstanding": 1708029668,
-  "float_shares": 1705143098
+  "float_shares": 1705160178
  },
  {
   "symbol": "WM",
   "sector": "Industrials",
   "industry": "Waste Management",
-  "market_cap": 93754359808,
-  "price": 235.78,
+  "market_cap": 96617332736,
+  "price": 242.98,
   "shares_outstanding": 397634916,
-  "float_shares": 396382366
+  "float_shares": 396386342
  },
  {
   "symbol": "WAT",
   "sector": "Healthcare",
   "industry": "Diagnostics & Research",
-  "market_cap": 47908347904,
-  "price": 487.44,
+  "market_cap": 47674429440,
+  "price": 485.06,
   "shares_outstanding": 98285634,
   "float_shares": 98104788
  },
@@ -4341,26 +4341,26 @@
   "symbol": "WEC",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 37745291264,
-  "price": 114.73,
+  "market_cap": 38788194304,
+  "price": 117.9,
   "shares_outstanding": 328992329,
-  "float_shares": 328002062
+  "float_shares": 328008642
  },
  {
   "symbol": "WFC",
   "sector": "Financial Services",
   "industry": "Banks - Diversified",
-  "market_cap": 236020482048,
-  "price": 78.625,
+  "market_cap": 238977302528,
+  "price": 79.61,
   "shares_outstanding": 3001850317,
-  "float_shares": 2994135562
+  "float_shares": 2994255636
  },
  {
   "symbol": "WELL",
   "sector": "Real Estate",
   "industry": "REIT - Healthcare Facilities",
-  "market_cap": 187451998208,
-  "price": 255.52,
+  "market_cap": 194626682880,
+  "price": 265.3,
   "shares_outstanding": 733609863,
   "float_shares": 732590145
  },
@@ -4368,8 +4368,8 @@
   "symbol": "WST",
   "sector": "Healthcare",
   "industry": "Medical Instruments & Supplies",
-  "market_cap": 26276839424,
-  "price": 377.21,
+  "market_cap": 26496272384,
+  "price": 380.36,
   "shares_outstanding": 69661036,
   "float_shares": 69153904
  },
@@ -4377,17 +4377,17 @@
   "symbol": "WDC",
   "sector": "Technology",
   "industry": "Computer Hardware",
-  "market_cap": 136399912960,
-  "price": 364.3907,
+  "market_cap": 134183657472,
+  "price": 358.47,
   "shares_outstanding": 374323269,
-  "float_shares": 372582666
+  "float_shares": 372590152
  },
  {
   "symbol": "WY",
   "sector": "Real Estate",
   "industry": "REIT - Specialty",
-  "market_cap": 13481238528,
-  "price": 18.715,
+  "market_cap": 14039504896,
+  "price": 19.49,
   "shares_outstanding": 720344000,
   "float_shares": 717484234
  },
@@ -4395,17 +4395,17 @@
   "symbol": "WSM",
   "sector": "Consumer Cyclical",
   "industry": "Specialty Retail",
-  "market_cap": 21278720000,
-  "price": 181.765,
+  "market_cap": 20532418560,
+  "price": 175.39,
   "shares_outstanding": 117067205,
-  "float_shares": 115607377
+  "float_shares": 115610889
  },
  {
   "symbol": "WMB",
   "sector": "Energy",
   "industry": "Oil & Gas Midstream",
-  "market_cap": 92071157760,
-  "price": 73.645,
+  "market_cap": 92777529344,
+  "price": 74.21,
   "shares_outstanding": 1250202516,
   "float_shares": 1244064022
  },
@@ -4413,8 +4413,8 @@
   "symbol": "WTW",
   "sector": "Financial Services",
   "industry": "Insurance Brokers",
-  "market_cap": 32195915776,
-  "price": 349.135,
+  "market_cap": 32854798336,
+  "price": 356.28,
   "shares_outstanding": 92216232,
   "float_shares": 91760684
  },
@@ -4422,8 +4422,8 @@
   "symbol": "WDAY",
   "sector": "Technology",
   "industry": "Software - Application",
-  "market_cap": 39331876864,
-  "price": 165.26,
+  "market_cap": 39591301120,
+  "price": 166.35,
   "shares_outstanding": 194000000,
   "float_shares": 192344460
  },
@@ -4431,8 +4431,8 @@
   "symbol": "WYNN",
   "sector": "Consumer Cyclical",
   "industry": "Resorts & Casinos",
-  "market_cap": 8368724480,
-  "price": 81.605,
+  "market_cap": 8320011776,
+  "price": 81.13,
   "shares_outstanding": 102551611,
   "float_shares": 79755076
  },
@@ -4440,17 +4440,17 @@
   "symbol": "XEL",
   "sector": "Utilities",
   "industry": "Utilities - Regulated Electric",
-  "market_cap": 50239508480,
-  "price": 78.27,
+  "market_cap": 51118878720,
+  "price": 79.64,
   "shares_outstanding": 641874448,
-  "float_shares": 640404556
+  "float_shares": 640507255
  },
  {
   "symbol": "XYL",
   "sector": "Industrials",
   "industry": "Specialty Industrial Machinery",
-  "market_cap": 22027587584,
-  "price": 96.05,
+  "market_cap": 22557349888,
+  "price": 98.36,
   "shares_outstanding": 229334592,
   "float_shares": 228612188
  },
@@ -4458,8 +4458,8 @@
   "symbol": "YUM",
   "sector": "Consumer Cyclical",
   "industry": "Restaurants",
-  "market_cap": 43758350336,
-  "price": 163.12,
+  "market_cap": 44455825408,
+  "price": 165.72,
   "shares_outstanding": 268258657,
   "float_shares": 267647027
  },
@@ -4467,8 +4467,8 @@
   "symbol": "ZBRA",
   "sector": "Technology",
   "industry": "Communication Equipment",
-  "market_cap": 15379233792,
-  "price": 326.61,
+  "market_cap": 15751225344,
+  "price": 334.51,
   "shares_outstanding": 47087454,
   "float_shares": 46643419
  },
@@ -4476,8 +4476,8 @@
   "symbol": "ZBH",
   "sector": "Healthcare",
   "industry": "Medical Devices",
-  "market_cap": 19511130112,
-  "price": 103.095,
+  "market_cap": 20066588672,
+  "price": 106.03,
   "shares_outstanding": 189253888,
   "float_shares": 188688019
  },
@@ -4485,9 +4485,9 @@
   "symbol": "ZTS",
   "sector": "Healthcare",
   "industry": "Drug Manufacturers - Specialty & Generic",
-  "market_cap": 33252913152,
-  "price": 81.84,
+  "market_cap": 34264641536,
+  "price": 84.33,
   "shares_outstanding": 406316147,
-  "float_shares": 405479136
+  "float_shares": 405515704
  }
 ]
